@@ -19,7 +19,7 @@
     <meta name="theme-color" content="#FFFFFF">
     <title>细水长流 - 股息持仓记录</title>
     <!-- 版本号：每次更新文件时修改此版本号，手机端会自动检测并刷新 -->
-    <script>window.APP_VERSION = '20261129.682';</script>
+    <script>window.APP_VERSION = '20261129.683';</script>
 
     <script>
         // ===== 图标体系：统一线性 SVG（stroke 1.8 圆角端点，currentColor 继承颜色，em 继承字号） =====
@@ -6563,6 +6563,689 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             #targetMilestoneConfetti span{display:none!important}
         }
     </style>
+    <style id="home-cash-hero-20261129">
+        /* ===== 首页双模 Hero：默认资产，现金流为第二模式 ===== */
+        #assetHeroCard{
+            --cf-gold:#e8c88a;
+            --cf-gold-soft:#cfc0a6;
+            --cf-gold-dim:rgba(232,200,138,.13);
+            --cf-hair:rgba(232,200,138,.14);
+            --cf-ink:#fffaf3;
+        }
+        #assetHeroCard #heroAssetView{display:block;}
+        #assetHeroCard #heroCashView{display:none;}
+        #assetHeroCard.cf-cash-on #heroAssetView{display:none;}
+        #assetHeroCard.cf-cash-on #heroCashView{display:block;}
+        #assetHeroCard.cf-cash-on{padding:14px 18px 12px!important;}
+        #heroAssetView{animation:cfFade .2s ease both;}
+        #heroCashView{animation:cfFade .24s ease both;}
+
+        /* 资产模式底部的“现金流入口” */
+        #assetHeroCard .cf-asset-teaser{
+            width:100%;
+            display:flex;
+            align-items:center;
+            gap:7px;
+            margin-top:9px;
+            padding:8px 10px;
+            border:1px solid var(--cf-hair);
+            border-radius:10px;
+            background:linear-gradient(90deg,rgba(232,200,138,.075) 0%,rgba(232,200,138,.022) 100%);
+            color:var(--cf-gold-soft);
+            text-align:left;
+            appearance:none;
+            -webkit-appearance:none;
+            transition:border-color .18s ease,background .18s ease,transform .18s ease;
+        }
+        #assetHeroCard .cf-asset-teaser:active{transform:scale(.985);background:rgba(232,200,138,.10);}
+        #assetHeroCard .cf-asset-teaser-dot{
+            width:4px;height:4px;border-radius:50%;
+            background:var(--cf-gold);
+            box-shadow:0 0 9px rgba(232,200,138,.55);
+            flex:0 0 4px;
+        }
+        #assetHeroCard .cf-asset-teaser-label{
+            font-size:10px;
+            letter-spacing:.06em;
+            color:var(--cf-gold-soft);
+            white-space:nowrap;
+            flex:0 0 auto;
+        }
+        #assetHeroCard .cf-asset-teaser-amount{
+            font-family:var(--font-num-inter);
+            font-size:12px;
+            font-weight:600;
+            color:#f1d79c;
+            font-variant-numeric:tabular-nums;
+            white-space:nowrap;
+            flex:0 0 auto;
+        }
+        #assetHeroCard .cf-asset-teaser-sub{
+            min-width:0;
+            overflow:hidden;
+            text-overflow:ellipsis;
+            white-space:nowrap;
+            font-size:9px;
+            color:rgba(207,192,166,.58);
+            flex:1 1 auto;
+        }
+        #assetHeroCard .cf-asset-teaser-arrow{
+            flex:0 0 auto;
+            font-size:10px;
+            color:rgba(232,200,138,.64);
+        }
+
+        /* 现金流 Hero 顶部 */
+        #assetHeroCard .cf-cash-top{
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:10px;
+            padding-top:1px;
+        }
+        #assetHeroCard .cf-cash-eyebrow{
+            display:inline-flex;
+            align-items:center;
+            gap:7px;
+            min-width:0;
+            color:var(--cf-gold-soft);
+            font-size:10.5px;
+            font-weight:400;
+            letter-spacing:.08em;
+            white-space:nowrap;
+        }
+        #assetHeroCard .cf-cash-date{
+            margin-left:1px;
+            font-family:var(--font-num-inter);
+            font-size:9px;
+            letter-spacing:.04em;
+            color:rgba(232,200,138,.46);
+            font-variant-numeric:tabular-nums;
+        }
+        #assetHeroCard .cf-cash-dot{
+            width:4px;height:4px;border-radius:50%;
+            background:var(--cf-gold);
+            box-shadow:0 0 10px rgba(232,200,138,.48);
+            flex:0 0 4px;
+        }
+        #assetHeroCard .cf-mode-link{
+            appearance:none;-webkit-appearance:none;
+            border:0;background:transparent;
+            display:inline-flex;align-items:center;gap:3px;
+            padding:2px 0;
+            color:rgba(232,200,138,.70);
+            font-size:10px;
+            line-height:1.2;
+            letter-spacing:.02em;
+            white-space:nowrap;
+            flex:0 0 auto;
+            transition:color .18s ease,transform .18s ease;
+        }
+        #assetHeroCard .cf-mode-link:active{transform:scale(.96);color:#f1d79c;}
+        #assetHeroCard .cf-mode-link i{font-size:8px;opacity:.76;}
+
+        /* 主数字 */
+        #assetHeroCard .cf-cash-main{margin-top:8px;}
+        #assetHeroCard .cf-cash-amount-row{display:flex;align-items:flex-start;gap:8px;min-width:0;}
+        #assetHeroCard .cf-cash-cur{
+            font-family:"Space Grotesk",Bahnschrift,"DIN Alternate",ui-sans-serif,system-ui,-apple-system,"PingFang SC",sans-serif;
+            font-size:14px;
+            line-height:1;
+            color:rgba(232,200,138,.68);
+            margin-top:5px;
+            flex:0 0 auto;
+        }
+        #assetHeroCard .cf-cash-amount{
+            display:block;
+            min-width:0;
+            max-width:100%;
+            overflow:hidden;
+            text-overflow:ellipsis;
+            font-family:"Space Grotesk",Bahnschrift,"DIN Alternate",ui-sans-serif,system-ui,-apple-system,"PingFang SC",sans-serif;
+            font-size:39px;
+            line-height:.94;
+            font-weight:600;
+            letter-spacing:.2px;
+            color:#fff;
+            font-variant-numeric:tabular-nums lining-nums;
+            font-feature-settings:"tnum" 1,"lnum" 1;
+            white-space:nowrap;
+            flex:0 1 auto;
+        }
+        #assetHeroCard .cf-cash-amount.is-small{font-size:31px;letter-spacing:0;}
+        #assetHeroCard .cf-cash-amount.is-tiny{font-size:25px;}
+        #assetHeroCard .cf-cash-caption{
+            margin-top:5px;
+            color:rgba(207,192,166,.62);
+            font-size:10px;
+            line-height:1.45;
+            letter-spacing:.015em;
+        }
+        #assetHeroCard .cf-why{
+            appearance:none;-webkit-appearance:none;
+            width:20px;height:20px;
+            border-radius:50%;
+            border:1px solid rgba(232,200,138,.30);
+            background:rgba(232,200,138,.08);
+            color:#f1d79c;
+            font-size:10px;
+            line-height:18px;
+            text-align:center;
+            padding:0;
+            flex:0 0 20px;
+            margin-top:4px;
+            transition:background .18s ease,border-color .18s ease,transform .18s ease;
+        }
+        #assetHeroCard .cf-why:active{transform:scale(.92);background:rgba(232,200,138,.16);}
+        #assetHeroCard .cf-why.is-inline{
+            width:18px;height:18px;flex-basis:18px;line-height:16px;
+            font-size:9px;margin-top:0;
+        }
+
+        /* 三枚摘要 */
+        #assetHeroCard .cf-cash-chips{
+            display:flex;
+            align-items:stretch;
+            margin-top:9px;
+            padding:8px 0 7px;
+            border-top:1px solid var(--cf-hair);
+            border-bottom:1px solid rgba(232,200,138,.10);
+        }
+        #assetHeroCard .cf-cash-chip{
+            flex:1 1 0;
+            min-width:0;
+            padding:0 9px;
+            position:relative;
+        }
+        #assetHeroCard .cf-cash-chip:first-child{padding-left:0;}
+        #assetHeroCard .cf-cash-chip:last-child{padding-right:0;}
+        #assetHeroCard .cf-cash-chip + .cf-cash-chip:before{
+            content:"";
+            position:absolute;left:0;top:2px;bottom:2px;width:1px;
+            background:rgba(232,200,138,.10);
+        }
+        #assetHeroCard .cf-cash-chip-label{
+            display:block;
+            color:#B9AA92;
+            font-size:9px;
+            line-height:1.2;
+            letter-spacing:.05em;
+            white-space:nowrap;
+        }
+        #assetHeroCard .cf-cash-chip-value{
+            display:block;
+            margin-top:3px;
+            color:#fff;
+            font-family:var(--font-num-inter);
+            font-size:13px;
+            font-weight:600;
+            line-height:1.15;
+            font-variant-numeric:tabular-nums;
+            white-space:nowrap;
+            overflow:hidden;
+            text-overflow:ellipsis;
+        }
+        #assetHeroCard .cf-cash-chip.is-gold .cf-cash-chip-value{color:#f1d79c;}
+        #assetHeroCard .cf-cash-chip.is-muted .cf-cash-chip-value{color:rgba(255,255,255,.52);}
+
+        /* 12 个月股息柱 */
+        #assetHeroCard .cf-div-zone{margin-top:10px;}
+        #assetHeroCard .cf-div-zone.is-empty{display:none;}
+        #assetHeroCard .cf-div-bars{
+            position:relative;
+            display:flex;
+            align-items:stretch;
+            gap:5px;
+            height:62px;
+        }
+        #assetHeroCard .cf-div-bars:before{
+            content:"";
+            position:absolute;left:0;right:0;bottom:0;height:1px;
+            background:rgba(232,200,138,.13);
+        }
+        #assetHeroCard .cf-div-col{
+            flex:1 1 0;
+            min-width:0;
+            position:relative;
+            display:flex;
+            flex-direction:column;
+            justify-content:flex-end;
+            align-items:stretch;
+            height:100%;
+        }
+        #assetHeroCard .cf-div-stack{
+            display:flex;
+            flex-direction:column;
+            justify-content:flex-end;
+            width:100%;
+            min-height:3px;
+            border-radius:3px 3px 0 0;
+            overflow:hidden;
+            background:rgba(255,255,255,.035);
+            animation:cfBarGrow .28s cubic-bezier(.2,.7,.2,1) both;
+            transform-origin:bottom;
+        }
+        #assetHeroCard .cf-div-actual{
+            width:100%;
+            background:linear-gradient(180deg,rgba(232,200,138,.58),rgba(232,200,138,.20));
+            flex:0 0 auto;
+        }
+        #assetHeroCard .cf-div-pending{
+            width:100%;
+            background:repeating-linear-gradient(135deg,rgba(232,200,138,.34) 0 3px,rgba(232,200,138,.12) 3px 6px);
+            flex:0 0 auto;
+        }
+        #assetHeroCard .cf-div-col.is-current .cf-div-actual{
+            background:linear-gradient(180deg,#f1d79c,rgba(232,200,138,.30));
+            box-shadow:0 0 12px rgba(232,200,138,.12);
+        }
+        #assetHeroCard .cf-div-col.is-current .cf-div-stack{
+            box-shadow:0 0 0 1px rgba(232,200,138,.20);
+        }
+        #assetHeroCard .cf-div-col.is-zero .cf-div-stack{background:rgba(255,255,255,.055);box-shadow:none;}
+        #assetHeroCard .cf-div-axis{
+            display:flex;
+            gap:5px;
+            margin-top:5px;
+        }
+        #assetHeroCard .cf-div-axis span{
+            flex:1 1 0;
+            min-width:0;
+            text-align:center;
+            font-family:var(--font-num-inter);
+            font-size:8.5px;
+            line-height:1;
+            color:rgba(207,192,166,.42);
+            font-variant-numeric:tabular-nums;
+            white-space:nowrap;
+            overflow:hidden;
+        }
+        #assetHeroCard .cf-div-axis span.is-current{color:rgba(241,215,156,.92);font-weight:600;}
+
+        /* 微 Bento：2×2 */
+        #assetHeroCard .cf-bento{
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            gap:8px;
+            margin-top:11px;
+        }
+        #assetHeroCard .cf-bento-cell{
+            appearance:none;-webkit-appearance:none;
+            position:relative;
+            min-width:0;
+            min-height:58px;
+            padding:8px 10px 8px;
+            border:1px solid var(--cf-hair);
+            border-radius:12px;
+            background:linear-gradient(180deg,rgba(255,255,255,.055) 0%,rgba(255,255,255,.022) 100%);
+            text-align:left;
+            color:#fff;
+            font-family:inherit;
+            overflow:hidden;
+            transition:border-color .18s ease,background .18s ease,transform .18s ease;
+        }
+        #assetHeroCard .cf-bento-cell:active{transform:scale(.985);background:rgba(255,255,255,.065);}
+        #assetHeroCard .cf-bento-cell[data-cf-cell="next"]{
+            border-color:rgba(232,200,138,.19);
+            background:linear-gradient(180deg,rgba(232,200,138,.075) 0%,rgba(232,200,138,.025) 100%);
+        }
+        #assetHeroCard .cf-bento-cell.is-cf-hidden{display:none;}
+        #assetHeroCard .cf-bento-label{
+            display:flex;
+            align-items:center;
+            gap:5px;
+            min-width:0;
+            color:#B9AA92;
+            font-size:9.5px;
+            line-height:1.2;
+            letter-spacing:.05em;
+            white-space:nowrap;
+        }
+        #assetHeroCard .cf-bento-spark{
+            color:rgba(232,200,138,.58);
+            font-size:9px;
+            line-height:1;
+            flex:0 0 auto;
+        }
+        #assetHeroCard .cf-bento-value{
+            display:block;
+            margin-top:5px;
+            font-family:var(--font-num-inter);
+            font-size:16px;
+            font-weight:600;
+            line-height:1.05;
+            color:#fff;
+            font-variant-numeric:tabular-nums lining-nums;
+            white-space:nowrap;
+            overflow:hidden;
+            text-overflow:ellipsis;
+        }
+        #assetHeroCard .cf-bento-value.is-small{font-size:13px;}
+        #assetHeroCard .cf-bento-cell[data-cf-cell="next"] .cf-bento-value{color:#f1d79c;}
+        #assetHeroCard .cf-bento-sub{
+            display:block;
+            margin-top:3px;
+            font-size:9px;
+            line-height:1.25;
+            color:rgba(207,192,166,.58);
+            white-space:nowrap;
+            overflow:hidden;
+            text-overflow:ellipsis;
+        }
+        #assetHeroCard .cf-bento-progress{
+            position:absolute;
+            left:10px;right:10px;bottom:6px;
+            height:2px;
+            border-radius:2px;
+            background:rgba(232,200,138,.12);
+            overflow:hidden;
+        }
+        #assetHeroCard .cf-bento-progress i{
+            display:block;
+            height:100%;
+            width:0;
+            border-radius:2px;
+            background:linear-gradient(90deg,rgba(232,200,138,.38),#e8c88a);
+            transition:width .3s ease;
+        }
+        #assetHeroCard .cf-bento-editbar{
+            display:none;
+            align-items:center;
+            gap:6px;
+            margin-top:7px;
+            min-height:24px;
+        }
+        #assetHeroCard .cf-bento-editbar.is-open{display:flex;}
+        #assetHeroCard .cf-bento-edit-hint{
+            flex:1 1 auto;
+            min-width:0;
+            overflow:hidden;
+            text-overflow:ellipsis;
+            white-space:nowrap;
+            font-size:9px;
+            color:rgba(207,192,166,.60);
+        }
+        #assetHeroCard .cf-bento-edit-btn{
+            appearance:none;-webkit-appearance:none;
+            border:1px solid rgba(232,200,138,.18);
+            background:rgba(232,200,138,.055);
+            color:rgba(232,200,138,.82);
+            font-size:9px;
+            line-height:1;
+            height:22px;
+            padding:0 8px;
+            border-radius:999px;
+            white-space:nowrap;
+            flex:0 0 auto;
+            transition:background .18s ease,border-color .18s ease,opacity .18s ease;
+        }
+        #assetHeroCard .cf-bento-edit-btn:disabled{
+            opacity:.34;
+            pointer-events:none;
+        }
+        #assetHeroCard .cf-bento-edit-btn:active{background:rgba(232,200,138,.12);}
+        #assetHeroCard .cf-bento-edit-btn.is-primary{
+            background:rgba(232,200,138,.14);
+            border-color:rgba(232,200,138,.32);
+            color:#f1d79c;
+        }
+        #assetHeroCard #cfBentoGrid.is-editing .cf-bento-cell{
+            border-style:dashed;
+            border-color:rgba(232,200,138,.34);
+        }
+        #assetHeroCard #cfBentoGrid.is-editing .cf-bento-cell.is-selected{
+            border-color:rgba(241,215,156,.72);
+            background:rgba(232,200,138,.13);
+            box-shadow:inset 0 0 0 1px rgba(241,215,156,.12);
+        }
+        #assetHeroCard.cf-bento-editing #cfCashEmpty{display:none!important;}
+        #assetHeroCard.cf-bento-editing .cf-cash-foot .cf-cash-foot-action{display:none;}
+
+        /* 现金流底部 */
+        #assetHeroCard .cf-cash-foot{
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:8px;
+            margin-top:9px;
+            padding-top:8px;
+            border-top:1px solid rgba(232,200,138,.10);
+        }
+        #assetHeroCard .cf-asset-link{
+            appearance:none;-webkit-appearance:none;
+            border:0;background:transparent;
+            display:inline-flex;align-items:center;gap:5px;
+            min-width:0;
+            padding:0;
+            color:rgba(207,192,166,.64);
+            font-size:9.5px;
+            line-height:1.2;
+            white-space:nowrap;
+        }
+        #assetHeroCard .cf-asset-link b{
+            font-family:var(--font-num-inter);
+            font-size:10.5px;
+            font-weight:600;
+            color:rgba(255,255,255,.84);
+            font-variant-numeric:tabular-nums;
+        }
+        #assetHeroCard .cf-asset-link .cf-mini-pnl{
+            font-family:var(--font-num-inter);
+            font-size:9.5px;
+            font-weight:600;
+            font-variant-numeric:tabular-nums;
+        }
+        #assetHeroCard .cf-cash-foot-action{
+            appearance:none;-webkit-appearance:none;
+            border:0;background:transparent;
+            display:inline-flex;align-items:center;gap:3px;
+            padding:0;
+            color:rgba(232,200,138,.70);
+            font-size:9.5px;
+            line-height:1.2;
+            white-space:nowrap;
+            flex:0 0 auto;
+        }
+
+        /* 现金流空态 */
+        #assetHeroCard .cf-cash-empty{
+            margin-top:9px;
+            padding:9px 10px;
+            border:1px dashed rgba(232,200,138,.18);
+            border-radius:10px;
+            color:rgba(207,192,166,.62);
+            font-size:10px;
+            line-height:1.5;
+            background:rgba(232,200,138,.025);
+        }
+        #assetHeroCard .cf-cash-empty b{color:#f1d79c;font-weight:600;}
+
+        /* ===== ✦ 便签 ===== */
+        .cf-sheet-backdrop{
+            display:none;
+            position:fixed;
+            inset:0;
+            z-index:9998;
+            background:rgba(15,9,11,.48);
+            -webkit-backdrop-filter:blur(2px);
+            backdrop-filter:blur(2px);
+        }
+        .cf-sheet-backdrop.is-open{display:block;animation:cfFade .18s ease both;}
+        .cf-sheet{
+            display:none;
+            position:fixed;
+            left:0;right:0;bottom:0;
+            z-index:9999;
+            width:100%;
+            max-width:480px;
+            margin:0 auto;
+            max-height:74vh;
+            overflow-y:auto;
+            -webkit-overflow-scrolling:touch;
+            padding:9px 18px calc(18px + env(safe-area-inset-bottom));
+            border-radius:22px 22px 0 0;
+            background:linear-gradient(180deg,#fffaf3 0%,#fff7ed 100%);
+            box-shadow:0 -18px 50px rgba(31,18,20,.24);
+            color:#2d2925;
+        }
+        .cf-sheet.is-open{display:block;animation:cfSheetUp .26s cubic-bezier(.2,.8,.2,1) both;}
+        .cf-sheet-grab{
+            width:36px;height:4px;border-radius:999px;
+            margin:0 auto 12px;
+            background:rgba(143,36,55,.16);
+        }
+        .cf-sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+        .cf-sheet-kicker{
+            display:flex;align-items:center;gap:5px;
+            color:#8f2437;
+            font-size:9.5px;
+            letter-spacing:.08em;
+            line-height:1.3;
+        }
+        .cf-sheet-kicker span{color:#b07a35;font-size:10px;}
+        .cf-sheet-title{
+            margin-top:4px;
+            font-family:"Noto Serif SC",Georgia,serif;
+            font-size:17px;
+            line-height:1.35;
+            font-weight:600;
+            color:#2d2925;
+            letter-spacing:.01em;
+        }
+        .cf-sheet-close{
+            appearance:none;-webkit-appearance:none;
+            width:26px;height:26px;
+            border-radius:50%;
+            border:1px solid #eadfce;
+            background:#fffdf8;
+            color:#8f8071;
+            font-size:14px;
+            line-height:1;
+            flex:0 0 26px;
+        }
+        .cf-sheet-conclusion{
+            margin-top:12px;
+            padding:11px 12px 11px 13px;
+            border-left:2px solid rgba(143,36,55,.55);
+            border-radius:0 10px 10px 0;
+            background:rgba(143,36,55,.045);
+            color:#4a3b35;
+            font-size:12.5px;
+            line-height:1.7;
+        }
+        .cf-sheet-rows{margin-top:10px;}
+        .cf-sheet-row{
+            display:flex;
+            align-items:flex-start;
+            justify-content:space-between;
+            gap:12px;
+            padding:8px 0;
+            border-bottom:1px solid #f0e6d8;
+            font-size:11.5px;
+            line-height:1.45;
+        }
+        .cf-sheet-row:last-child{border-bottom:0;}
+        .cf-sheet-row .cf-sheet-row-k{
+            min-width:0;
+            color:#7a6d61;
+        }
+        .cf-sheet-row .cf-sheet-row-k b{
+            display:block;
+            color:#3f332b;
+            font-size:12px;
+            font-weight:600;
+            margin-bottom:1px;
+        }
+        .cf-sheet-row .cf-sheet-row-k small{
+            display:block;
+            color:#9b8b7d;
+            font-size:9.5px;
+            line-height:1.35;
+        }
+        .cf-sheet-row .cf-sheet-row-v{
+            flex:0 0 auto;
+            font-family:var(--font-num-inter);
+            font-size:12px;
+            font-weight:600;
+            color:#3f332b;
+            font-variant-numeric:tabular-nums;
+            white-space:nowrap;
+            text-align:right;
+        }
+        .cf-sheet-row .cf-sheet-row-v.is-received{color:#2f7d5a;}
+        .cf-sheet-row .cf-sheet-row-v.is-pending{color:#a06b2a;}
+        .cf-sheet-row .cf-sheet-row-v.is-up{color:#bd3b36;}
+        .cf-sheet-row .cf-sheet-row-v.is-down{color:#2f7d5a;}
+        .cf-sheet-tag{
+            display:inline-block;
+            margin-left:4px;
+            padding:1px 5px;
+            border-radius:999px;
+            font-family:inherit;
+            font-size:8.5px;
+            font-weight:500;
+            line-height:1.3;
+            vertical-align:1px;
+        }
+        .cf-sheet-tag.is-received{color:#2f7d5a;background:#e8f5ee;}
+        .cf-sheet-tag.is-pending{color:#9a6424;background:#fbf0dc;}
+        .cf-sheet-actions{
+            display:flex;
+            gap:8px;
+            margin-top:14px;
+        }
+        .cf-sheet-actions button{
+            appearance:none;-webkit-appearance:none;
+            flex:1 1 0;
+            height:38px;
+            border-radius:12px;
+            font-size:12px;
+            font-weight:600;
+            line-height:1;
+            transition:transform .18s ease,background .18s ease;
+        }
+        .cf-sheet-actions button:active{transform:scale(.98);}
+        .cf-sheet-actions .is-primary{
+            border:1px solid #8f2437;
+            background:#8f2437;
+            color:#fff;
+            box-shadow:0 6px 16px rgba(143,36,55,.16);
+        }
+        .cf-sheet-actions .is-ghost{
+            border:1px solid #e4d6c4;
+            background:#fffdf8;
+            color:#6f5a4c;
+        }
+        .cf-sheet-note{
+            margin-top:9px;
+            color:#9b8b7d;
+            font-size:9px;
+            line-height:1.45;
+        }
+        body.cf-sheet-open{overflow:hidden;}
+
+        @keyframes cfFade{from{opacity:0}to{opacity:1}}
+        @keyframes cfBarGrow{from{transform:scaleY(.2);opacity:.4}to{transform:scaleY(1);opacity:1}}
+        @keyframes cfSheetUp{from{transform:translateY(18px);opacity:.6}to{transform:translateY(0);opacity:1}}
+
+        @media (max-width:400px){
+            #assetHeroCard.cf-cash-on{padding:13px 16px 11px!important;}
+            #assetHeroCard .cf-cash-amount{font-size:35px;}
+            #assetHeroCard .cf-cash-amount.is-small{font-size:28px;}
+            #assetHeroCard .cf-cash-amount.is-tiny{font-size:23px;}
+            #assetHeroCard .cf-bento{gap:7px;}
+            #assetHeroCard .cf-bento-cell{padding-left:9px;padding-right:9px;}
+            #assetHeroCard .cf-asset-teaser-sub{display:none;}
+            #assetHeroCard .cf-cash-chip{padding-left:7px;padding-right:7px;}
+        }
+        @media (max-width:360px){
+            #assetHeroCard .cf-cash-amount{font-size:31px;}
+            #assetHeroCard .cf-bento{grid-template-columns:1fr;}
+        }
+        @media (prefers-reduced-motion:reduce){
+            #heroAssetView,#heroCashView,#assetHeroCard .cf-div-stack,.cf-sheet,.cf-sheet-backdrop{animation:none!important;}
+        }
+    </style>
 </head>
 <body class="bg-pageBg min-h-screen pb-28">
     <!-- max‑2xl 加宽页面容器，电脑端更宽，手机自动适配 -->
@@ -6584,6 +7267,89 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         <div id="assetHeroCard" data-peek-card="asset" class="relative rounded-3xl px-[18px] py-2.5 mb-4 overflow-hidden" style="background:linear-gradient(155deg,#1a1215 0%,#1f1418 58%,#27171d 100%);box-shadow:0 2px 5px rgba(0,0,0,.55),0 10px 26px rgba(24,12,16,.16),inset 0 1px 0 rgba(255,255,255,.05);">
             <div class="absolute -top-24 -right-20 w-64 h-64 rounded-full pointer-events-none" style="background:radial-gradient(circle,rgba(143,36,55,.16) 0%,transparent 72%);"></div>
             <div class="relative z-10">
+                <!-- ===== 第二模式：本月股息现金流（默认仍为资产视图） ===== -->
+                <div id="heroCashView" aria-label="本月股息现金流">
+                    <div class="cf-cash-top">
+                        <div class="cf-cash-eyebrow">
+                            <span class="cf-cash-dot" aria-hidden="true"></span>
+                            <span>本月股息现金流</span>
+                            <span class="cf-cash-date" id="cfCashMonth">--</span>
+                        </div>
+                        <button type="button" class="cf-mode-link" onclick="cfSwitchHeroMode('asset')" aria-label="切换到资产视图">
+                            <span>资产</span><i class="fa fa-chevron-right" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="cf-cash-main">
+                        <div class="cf-cash-amount-row">
+                            <span class="cf-cash-cur" aria-hidden="true">¥</span>
+                            <span class="cf-cash-amount" id="cfCashTotal">0.00</span>
+                            <button type="button" class="cf-why" onclick="cfOpenWhy('month', event)" aria-label="为什么本月是这个数" title="为什么本月是这个数">✦</button>
+                        </div>
+                        <div class="cf-cash-caption" id="cfCashCaption">本月已确定 · 含已到账与已公告待派发</div>
+                    </div>
+                    <div class="cf-cash-chips">
+                        <div class="cf-cash-chip">
+                            <span class="cf-cash-chip-label">已到账</span>
+                            <span class="cf-cash-chip-value" id="cfCashReceived">¥0.00</span>
+                        </div>
+                        <div class="cf-cash-chip is-gold">
+                            <span class="cf-cash-chip-label">待派发</span>
+                            <span class="cf-cash-chip-value" id="cfCashPending">¥0.00</span>
+                        </div>
+                        <div class="cf-cash-chip is-muted">
+                            <span class="cf-cash-chip-label">本月</span>
+                            <span class="cf-cash-chip-value" id="cfCashCount">0 笔</span>
+                        </div>
+                    </div>
+                    <div class="cf-div-zone" id="cfDivZone">
+                        <div class="cf-div-bars" id="cfDivBars" role="img" aria-label="近 12 个月股息现金流"></div>
+                        <div class="cf-div-axis" id="cfDivAxis" aria-hidden="true"></div>
+                    </div>
+                    <div class="cf-bento" id="cfBentoGrid" aria-label="本月现金流四格">
+                        <button type="button" class="cf-bento-cell" data-cf-cell="received" onclick="cfBentoCellAction('received', event)" onpointerdown="cfBentoPressStart(event)" onpointerup="cfBentoPressEnd(event)" onpointercancel="cfBentoPressEnd(event)" onpointerleave="cfBentoPressEnd(event)">
+                            <span class="cf-bento-label">已到账 <span class="cf-bento-spark" aria-hidden="true">✦</span></span>
+                            <span class="cf-bento-value" id="cfBentoReceived">¥0.00</span>
+                            <span class="cf-bento-sub" id="cfBentoReceivedSub">暂无流水</span>
+                        </button>
+                        <button type="button" class="cf-bento-cell" data-cf-cell="pending" onclick="cfBentoCellAction('pending', event)" onpointerdown="cfBentoPressStart(event)" onpointerup="cfBentoPressEnd(event)" onpointercancel="cfBentoPressEnd(event)" onpointerleave="cfBentoPressEnd(event)">
+                            <span class="cf-bento-label">待派发 <span class="cf-bento-spark" aria-hidden="true">✦</span></span>
+                            <span class="cf-bento-value" id="cfBentoPending">¥0.00</span>
+                            <span class="cf-bento-sub" id="cfBentoPendingSub">暂无已公告</span>
+                        </button>
+                        <button type="button" class="cf-bento-cell" data-cf-cell="next" onclick="cfBentoCellAction('next', event)" onpointerdown="cfBentoPressStart(event)" onpointerup="cfBentoPressEnd(event)" onpointercancel="cfBentoPressEnd(event)" onpointerleave="cfBentoPressEnd(event)">
+                            <span class="cf-bento-label">下一笔 <span class="cf-bento-spark" aria-hidden="true">✦</span></span>
+                            <span class="cf-bento-value" id="cfNextDivDate">--</span>
+                            <span class="cf-bento-sub" id="cfNextDivLine">暂无预告</span>
+                        </button>
+                        <button type="button" class="cf-bento-cell" data-cf-cell="target" onclick="cfBentoCellAction('target', event)" onpointerdown="cfBentoPressStart(event)" onpointerup="cfBentoPressEnd(event)" onpointercancel="cfBentoPressEnd(event)" onpointerleave="cfBentoPressEnd(event)">
+                            <span class="cf-bento-label">目标达成 <span class="cf-bento-spark" aria-hidden="true">✦</span></span>
+                            <span class="cf-bento-value" id="cfBentoTarget">--</span>
+                            <span class="cf-bento-sub" id="cfBentoTargetSub">未设目标</span>
+                            <span class="cf-bento-progress" aria-hidden="true"><i id="cfBentoTargetBar"></i></span>
+                        </button>
+                    </div>
+                    <div class="cf-bento-editbar" id="cfBentoEditBar">
+                        <span class="cf-bento-edit-hint" id="cfBentoEditHint">长按进入编辑 · 点选两格交换</span>
+                        <button type="button" class="cf-bento-edit-btn" id="cfBentoHideBtn" onclick="cfBentoHideSelected()">隐藏</button>
+                        <button type="button" class="cf-bento-edit-btn" id="cfBentoRestoreBtn" onclick="cfBentoRestoreAll()">恢复</button>
+                        <button type="button" class="cf-bento-edit-btn is-primary" onclick="cfBentoExitEdit()">完成</button>
+                    </div>
+                    <div class="cf-cash-empty hidden" id="cfCashEmpty">
+                        <b>本月暂无确定现金流。</b> 已公告的待派发会在到账后自动进入这里；也可以先在分红页记一笔。
+                    </div>
+                    <div class="cf-cash-foot">
+                        <button type="button" class="cf-asset-link" onclick="cfSwitchHeroMode('asset')" aria-label="切回资产视图">
+                            <span>总资产</span><b id="cfAssetMini">¥0.00</b>
+                            <span class="cf-mini-pnl" id="cfAssetMiniPnl">--</span>
+                            <i class="fa fa-chevron-right" aria-hidden="true"></i>
+                        </button>
+                        <div class="flex items-center gap-2">
+                            <button type="button" class="cf-cash-foot-action" onclick="cfBentoEnterEdit()" aria-label="编辑四格布局">编辑</button>
+                            <button type="button" class="cf-cash-foot-action" onclick="cfOpenWhy('detail', event)" aria-label="查看本月明细">本月明细 <i class="fa fa-chevron-right" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
+                </div>
+                <div id="heroAssetView">
                 <!-- 第一层：总资产（主数字）｜今日盈亏（金额与百分比同行） -->
                 <div class="pt-2.5 pb-1 flex items-start justify-between gap-3">
                     <div class="min-w-0 flex-1">
@@ -6601,11 +7367,14 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                         </div>
                     </div>
                     <div class="shrink-0 text-right max-w-[55%]">
-                        <button type="button" onclick="openStatsFromHold()" title="查看今日盈亏详情" class="ml-auto relative flex items-center justify-end gap-1.5 whitespace-nowrap text-[10px] font-normal tracking-[.06em] text-[#cfc0a6] active:scale-95 transition-transform">
-                            <span class="hero-metric-label tracking-[.06em] font-serif">今日盈亏</span>
-                            <i class="fa fa-chevron-right text-[9px]"></i>
-                            <span class="absolute rounded-lg" style="inset:-8px;"></span>
-                        </button>
+                        <div class="flex items-center justify-end gap-1.5">
+                            <button type="button" onclick="openStatsFromHold()" title="查看今日盈亏详情" class="relative flex items-center justify-end gap-1.5 whitespace-nowrap text-[10px] font-normal tracking-[.06em] text-[#cfc0a6] active:scale-95 transition-transform">
+                                <span class="hero-metric-label tracking-[.06em] font-serif">今日盈亏</span>
+                                <i class="fa fa-chevron-right text-[9px]"></i>
+                                <span class="absolute rounded-lg" style="inset:-8px;"></span>
+                            </button>
+                            <button type="button" class="cf-why is-inline" onclick="cfOpenWhy('today', event)" aria-label="为什么今日盈亏是这个数" title="为什么今日盈亏是这个数">✦</button>
+                        </div>
                         <div class="mt-1.5 flex flex-wrap items-baseline justify-end gap-x-1 gap-y-0.5">
                             <span class="text-[18px] font-medium tabular-nums num-transition text-gray-400 leading-none" id="todayPnl">--</span>
                             <span class="text-[13px] font-medium tabular-nums num-transition text-gray-400 leading-none" id="todayPnlPct">--</span>
@@ -6738,6 +7507,14 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                         </div>
                     </div>
                 </div>
+                <button type="button" id="cfAssetTeaser" class="cf-asset-teaser" onclick="cfSwitchHeroMode('cash')" aria-label="查看本月股息现金流">
+                    <span class="cf-asset-teaser-dot" aria-hidden="true"></span>
+                    <span class="cf-asset-teaser-label">本月股息</span>
+                    <span class="cf-asset-teaser-amount" id="cfTeaserAmount">¥0.00</span>
+                    <span class="cf-asset-teaser-sub" id="cfTeaserSub">已到账 0 · 待派发 0</span>
+                    <span class="cf-asset-teaser-arrow" aria-hidden="true">›</span>
+                </button>
+                </div><!-- /heroAssetView -->
             </div>
         </div>
 
@@ -23739,6 +24516,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             return s;
         }
         function switchTab(tab){
+            const prevTab = activeTab;
             activeTab = tab;
             // 详情页内点击底部导航：先恢复被详情页隐藏的宿主 chrome 与外层滚动，再正常切页
             if(!document.querySelector('#pageStockDetail').classList.contains('hidden')){
@@ -23862,6 +24640,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             // 切换到持仓页：结构未变 → 增量更新（DOM 缓存，切回零重建）；首次/结构变化 → 全量渲染。
             // 均延后一帧执行，避免切换点击处理内同步大渲染造成首帧卡顿（与详情页关闭同款策略）
             if(tab === 'hold'){
+                if(prevTab !== 'hold'){ try{ cfSwitchHeroMode('asset'); }catch(e){} }
                 renderMarketMovers();
                 const holdListDomNow = document.querySelector('#holdList');
                 const fp = holdStructFingerprint();
@@ -46506,6 +47285,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const stNumEl = document.querySelector('#stockNum');
             if(stNumEl) stNumEl.innerText = sum.holdLen;
             updateSummaryCard(sum);
+            try{ renderHomeCashflowHero(sum, true); }catch(e){}
             // 目标持仓摘要常驻：无目标时显示简单空态，有预警时在下方追加一行。
             renderMarketMovers();
             updateTargetSummaryStrip();
@@ -47198,10 +47978,14 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             });
             const emptyEl = document.querySelector('#nextDivEmpty');
             const detailEl = document.querySelector('#nextDivDetail');
+            const cfDateEl = document.querySelector('#cfNextDivDate');
+            const cfLineEl = document.querySelector('#cfNextDivLine');
             if(!best){
                 card.removeAttribute('title');
                 if(emptyEl) emptyEl.classList.remove('hidden');
                 if(detailEl) detailEl.classList.add('hidden');
+                if(cfDateEl) cfDateEl.innerText = '--';
+                if(cfLineEl) cfLineEl.innerText = '暂无预告';
                 return;
             }
             if(emptyEl) emptyEl.classList.add('hidden');
@@ -47214,8 +47998,669 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             if(dateEl) dateEl.innerText = String(best.date || '').slice(5);
             const sEl = document.querySelector('#nextDivStock');
             if(sEl) sEl.innerText = best.name || '--';
+            if(cfDateEl) cfDateEl.innerText = String(best.date || '').slice(5).replace('-', '/');
+            if(cfLineEl) cfLineEl.innerText = (best.name || '--') + (best.per * best.count > 0 ? ' · ' + fmtMoneyTop(best.per * best.count, true) : '');
             card.title = (best.name || '') + (best.per > 0 ? ' 每股 ' + best.per.toFixed(2) + ' 元' : '') + ' · ' + best.date;
         }
+
+        /* ===== 首页双模 Hero / ✦ 便签 / 微 Bento ===== */
+        const CF_BENTO_ORDER_KEY = 'dividendHeroBentoOrderV1';
+        const CF_BENTO_HIDDEN_KEY = 'dividendHeroBentoHiddenV1';
+        const CF_BENTO_DEFAULT = ['received','pending','next','target'];
+        let _cfBentoEditing = false;
+        let _cfBentoSelected = null;
+        let _cfBentoPressTimer = null;
+        let _cfBentoPressCell = null;
+        let _cfBentoPressX = 0;
+        let _cfBentoPressY = 0;
+        let _cfLongPressed = false;
+        let _cfLastHeroFp = '';
+        let _cfWhyType = 'month';
+        let _cfLastSnap = null;
+
+        function cfEsc(s){
+            return String(s == null ? '' : s).replace(/[&<>"']/g, function(ch){
+                return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch];
+            });
+        }
+        function cfPad2(n){ return String(n).padStart(2, '0'); }
+        function cfMonthKey(y, m){ return String(y) + '-' + cfPad2(m); }
+        function cfMonthLabel(y, m){ return String(y) + '.' + cfPad2(m); }
+
+        // 单月分红统计：只读本地持仓与分红缓存，不发起任何网络请求。
+        // received：已到账流水；pending：本月已公告实施、尚未到账的 A 股税前估算。
+        function cfMonthStats(y, m, dayLimit, includePending){
+            const key = cfMonthKey(y, m);
+            const today = todayStr();
+            const curY = String(y);
+            const isCurrentMonth = key === today.slice(0, 7);
+            let received = 0, recCount = 0, pending = 0, pendCount = 0;
+            const recItems = [], pendingItems = [];
+            const allHold = (holdDataList || []).concat(typeof closedForDivStat === 'function' ? closedForDivStat() : []);
+            allHold.forEach(function(it){
+                (it.divPaidRecords || []).forEach(function(rec){
+                    const d = String(rec.exDate || rec.date || '').slice(0, 10);
+                    if(!d || d.slice(0, 7) !== key) return;
+                    if(dayLimit && Number(d.slice(8, 10)) > dayLimit) return;
+                    if(typeof divDueNow === 'function' && !divDueNow(d)) return;
+                    const amt = Number(rec.amount) || 0;
+                    if(Math.abs(amt) < 0.005) return;
+                    received += amt;
+                    recCount += 1;
+                    recItems.push({
+                        name: it.name || it.code || '--',
+                        code: it.code || '',
+                        market: it.marketType || 'A',
+                        date: d,
+                        amount: amt,
+                        type: 'received'
+                    });
+                });
+            });
+            if(includePending && isCurrentMonth){
+                (holdDataList || []).forEach(function(it){
+                    if(it.marketType !== 'A') return;
+                    const c = divCacheMap[it.code];
+                    if(!c || !c.records) return;
+                    const seen = {};
+                    c.records.forEach(function(r){
+                        const prog = String(r.ASSIGN_PROGRESS || '');
+                        if(/取消|终止|停止/.test(prog)) return;
+                        if(!/实施/.test(prog)) return;
+                        const per10 = Number(r.PRETAX_BONUS_RMB);
+                        if(!isFinite(per10) || per10 <= 0) return;
+                        const eq = String(r.EQUITY_RECORD_DATE || '').slice(0, 10);
+                        const ex = String(r.EX_DIVIDEND_DATE || '').slice(0, 10);
+                        const d = eq || ex;
+                        if(!d || d.slice(0, 7) !== key) return;
+                        if(d < today) return;
+                        if(d === today && typeof divDueNow === 'function' && divDueNow(d)) return;
+                        const dedup = d + '|' + per10;
+                        if(seen[dedup]) return;
+                        seen[dedup] = 1;
+                        const count = Number(it.count) || 0;
+                        if(count <= 0) return;
+                        const amount = per10 / 10 * count;
+                        pending += amount;
+                        pendCount += 1;
+                        pendingItems.push({
+                            name: it.name || it.code || '--',
+                            code: it.code || '',
+                            market: it.marketType || 'A',
+                            date: d,
+                            amount: amount,
+                            perShare: per10 / 10,
+                            type: 'pending'
+                        });
+                    });
+                });
+            }
+            const manualVal = (historyData.manualYearlyDiv && historyData.manualYearlyDiv[curY])
+                ? (Number(historyData.yearlyDiv[curY]) || 0) : null;
+            const manualUnsplit = !!(manualVal != null && manualVal > 0 && recCount === 0);
+            return {
+                key: key, y: y, m: m,
+                received: received, pending: pending,
+                total: received + pending,
+                recCount: recCount, pendCount: pendCount,
+                recItems: recItems, pendingItems: pendingItems,
+                manualVal: manualVal,
+                manualUnsplit: manualUnsplit
+            };
+        }
+
+        function cfPrevSameDayStats(){
+            const now = new Date();
+            const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+            const lastDay = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
+            const dayLimit = Math.min(now.getDate(), lastDay);
+            return cfMonthStats(prev.getFullYear(), prev.getMonth() + 1, dayLimit, false);
+        }
+
+        function cfStockDelta(cur, prev){
+            if(!cur || !prev || cur.manualUnsplit || prev.manualUnsplit) return null;
+            const a = {}, b = {};
+            (cur.recItems || []).forEach(function(it){ a[it.name] = (a[it.name] || 0) + Number(it.amount || 0); });
+            (prev.recItems || []).forEach(function(it){ b[it.name] = (b[it.name] || 0) + Number(it.amount || 0); });
+            const names = Object.keys(a).concat(Object.keys(b)).filter(function(n, i, arr){ return arr.indexOf(n) === i; });
+            let top = null;
+            names.forEach(function(n){
+                const diff = (a[n] || 0) - (b[n] || 0);
+                if(!top || Math.abs(diff) > Math.abs(top.diff)) top = { name: n, diff: diff };
+            });
+            return { diff: Number(cur.received) - Number(prev.received), top: top };
+        }
+
+        function cfTargetSummary(){
+            let rows = [];
+            try{ rows = targetRows() || []; }catch(e){ rows = []; }
+            const total = rows.length;
+            const done = rows.filter(function(r){ return !!r.achieved; }).length;
+            const openRows = rows.filter(function(r){ return !r.achieved; });
+            const nearest = openRows.slice().sort(function(a, b){ return Number(a.gap) - Number(b.gap); })[0] || null;
+            const farthest = openRows.slice().sort(function(a, b){ return Number(b.gap) - Number(a.gap); })[0] || null;
+            const fp = rows.map(function(r){
+                return (r.item.marketType || 'A') + '|' + (r.item.code || '') + '|' + (r.current || 0) + '|' + (r.target || 0) + '|' + (r.achieved ? 1 : 0);
+            }).join(',');
+            return {
+                rows: rows, total: total, done: done,
+                open: total - done,
+                nearest: nearest, farthest: farthest,
+                pct: total ? (done / total * 100) : 0,
+                fp: fp
+            };
+        }
+
+        function cfBentoOrder(){
+            let arr = [];
+            try{
+                arr = JSON.parse(lsGet(CF_BENTO_ORDER_KEY) || '[]');
+            }catch(e){ arr = []; }
+            if(!Array.isArray(arr)) arr = [];
+            const out = [];
+            arr.forEach(function(k){
+                if(CF_BENTO_DEFAULT.indexOf(k) >= 0 && out.indexOf(k) < 0) out.push(k);
+            });
+            CF_BENTO_DEFAULT.forEach(function(k){ if(out.indexOf(k) < 0) out.push(k); });
+            return out;
+        }
+        function cfBentoHidden(){
+            let arr = [];
+            try{
+                arr = JSON.parse(lsGet(CF_BENTO_HIDDEN_KEY) || '[]');
+            }catch(e){ arr = []; }
+            if(!Array.isArray(arr)) arr = [];
+            const out = [];
+            arr.forEach(function(k){
+                if(CF_BENTO_DEFAULT.indexOf(k) >= 0 && out.indexOf(k) < 0) out.push(k);
+            });
+            // 至少保留 2 格，避免 Hero 空白
+            return out.slice(0, 2);
+        }
+        function cfSaveBentoOrder(arr){
+            try{ lsSet(CF_BENTO_ORDER_KEY, JSON.stringify(arr)); }catch(e){}
+        }
+        function cfSaveBentoHidden(arr){
+            try{ lsSet(CF_BENTO_HIDDEN_KEY, JSON.stringify(arr)); }catch(e){}
+        }
+        function cfApplyBentoOrder(){
+            const grid = document.querySelector('#cfBentoGrid');
+            if(!grid) return;
+            const order = cfBentoOrder();
+            order.forEach(function(k){
+                const cell = grid.querySelector('[data-cf-cell="' + k + '"]');
+                if(cell) grid.appendChild(cell);
+            });
+            const hidden = cfBentoHidden();
+            grid.querySelectorAll('.cf-bento-cell').forEach(function(cell){
+                const k = cell.getAttribute('data-cf-cell');
+                cell.classList.toggle('is-cf-hidden', hidden.indexOf(k) >= 0);
+            });
+            cfBentoRenderSelection();
+        }
+        function cfBentoRenderSelection(){
+            const grid = document.querySelector('#cfBentoGrid');
+            if(!grid) return;
+            grid.querySelectorAll('.cf-bento-cell').forEach(function(cell){
+                cell.classList.toggle('is-selected', _cfBentoEditing && cell.getAttribute('data-cf-cell') === _cfBentoSelected);
+            });
+            const hideBtn = document.querySelector('#cfBentoHideBtn');
+            if(hideBtn) hideBtn.disabled = !_cfBentoSelected;
+        }
+        function cfBentoUpdateHint(){
+            const hint = document.querySelector('#cfBentoEditHint');
+            if(!hint) return;
+            const hidden = cfBentoHidden().length;
+            hint.innerText = (_cfBentoSelected ? '再点另一格交换' : '点选两格交换') + (hidden ? ' · 已隐藏 ' + hidden + ' 格' : '');
+            const restore = document.querySelector('#cfBentoRestoreBtn');
+            if(restore) restore.style.display = hidden ? '' : 'none';
+        }
+        function cfBentoEnterEdit(fromLongPress){
+            _cfBentoEditing = true;
+            const grid = document.querySelector('#cfBentoGrid');
+            const bar = document.querySelector('#cfBentoEditBar');
+            const card = document.querySelector('#assetHeroCard');
+            if(grid) grid.classList.add('is-editing');
+            if(bar) bar.classList.add('is-open');
+            if(card) card.classList.add('cf-bento-editing');
+            cfBentoRenderSelection();
+            cfBentoUpdateHint();
+        }
+        function cfBentoExitEdit(){
+            _cfBentoEditing = false;
+            _cfBentoSelected = null;
+            const grid = document.querySelector('#cfBentoGrid');
+            const bar = document.querySelector('#cfBentoEditBar');
+            const card = document.querySelector('#assetHeroCard');
+            if(grid) grid.classList.remove('is-editing');
+            if(bar) bar.classList.remove('is-open');
+            if(card) card.classList.remove('cf-bento-editing');
+            cfSaveBentoOrder(cfBentoOrder());
+            cfSaveBentoHidden(cfBentoHidden());
+            cfBentoRenderSelection();
+            cfBentoUpdateHint();
+        }
+        function cfBentoPressStart(e){
+            if(_cfBentoEditing) return;
+            if(e.pointerType === 'mouse' && e.button !== 0) return;
+            cfBentoClearPress();
+            _cfBentoPressCell = e.currentTarget;
+            _cfBentoPressX = Number(e.clientX) || 0;
+            _cfBentoPressY = Number(e.clientY) || 0;
+            _cfBentoPressTimer = setTimeout(function(){
+                _cfBentoPressTimer = null;
+                _cfLongPressed = true;
+                _cfBentoSelected = _cfBentoPressCell ? _cfBentoPressCell.getAttribute('data-cf-cell') : null;
+                cfBentoEnterEdit(true);
+                setTimeout(function(){ _cfLongPressed = false; }, 700);
+            }, 450);
+        }
+        function cfBentoClearPress(){
+            if(_cfBentoPressTimer){ clearTimeout(_cfBentoPressTimer); _cfBentoPressTimer = null; }
+        }
+        function cfBentoPressEnd(){
+            cfBentoClearPress();
+        }
+        function cfBentoCellAction(cell, e){
+            if(e && typeof e.stopPropagation === 'function') e.stopPropagation();
+            if(_cfLongPressed){ _cfLongPressed = false; return; }
+            if(_cfBentoEditing){
+                if(!_cfBentoSelected){
+                    _cfBentoSelected = cell;
+                }else if(_cfBentoSelected === cell){
+                    _cfBentoSelected = null;
+                }else{
+                    const order = cfBentoOrder();
+                    const i = order.indexOf(_cfBentoSelected);
+                    const j = order.indexOf(cell);
+                    if(i >= 0 && j >= 0){
+                        const tmp = order[i];
+                        order[i] = order[j];
+                        order[j] = tmp;
+                        cfSaveBentoOrder(order);
+                        cfApplyBentoOrder();
+                    }
+                    _cfBentoSelected = null;
+                }
+                cfBentoRenderSelection();
+                cfBentoUpdateHint();
+                return;
+            }
+            if(cell === 'received') cfOpenWhy('month', e);
+            else if(cell === 'pending') cfOpenWhy('pending', e);
+            else if(cell === 'target') cfOpenWhy('target', e);
+            else if(cell === 'next'){
+                try{ openDivScheduleFromHold(); }catch(err){}
+            }
+        }
+        function cfBentoHideSelected(){
+            if(!_cfBentoSelected) return;
+            const hidden = cfBentoHidden();
+            if(hidden.length >= 2){
+                const hint = document.querySelector('#cfBentoEditHint');
+                if(hint) hint.innerText = '至少保留 2 格';
+                return;
+            }
+            if(hidden.indexOf(_cfBentoSelected) < 0) hidden.push(_cfBentoSelected);
+            cfSaveBentoHidden(hidden);
+            _cfBentoSelected = null;
+            cfApplyBentoOrder();
+            cfBentoUpdateHint();
+        }
+        function cfBentoRestoreAll(){
+            cfSaveBentoHidden([]);
+            _cfBentoSelected = null;
+            cfApplyBentoOrder();
+            cfBentoUpdateHint();
+        }
+        function cfBentoBind(){
+            const grid = document.querySelector('#cfBentoGrid');
+            if(!grid || grid.__cfBentoBound) return;
+            grid.__cfBentoBound = true;
+            grid.addEventListener('pointermove', function(e){
+                if(!_cfBentoPressTimer) return;
+                if(Math.abs(Number(e.clientX) - _cfBentoPressX) > 8 || Math.abs(Number(e.clientY) - _cfBentoPressY) > 8){
+                    cfBentoClearPress();
+                }
+            }, {passive:true});
+        }
+
+        function cfUpdateAssetMini(sum){
+            const sumNow = sum || calcSummary();
+            const assetEl = document.querySelector('#cfAssetMini');
+            if(assetEl) assetEl.innerText = fmtMoneyTop(sumNow.totalAsset, true);
+            const pnlEl = document.querySelector('#cfAssetMiniPnl');
+            if(pnlEl){
+                if(_todayPnlNow == null){
+                    pnlEl.innerText = '今日 --';
+                    pnlEl.style.color = 'rgba(255,255,255,.46)';
+                }else{
+                    const v = Number(_todayPnlNow) || 0;
+                    pnlEl.innerText = '今日 ' + fmtPnlTop(v, false);
+                    pnlEl.style.color = v > 0.005 ? '#e03131' : (v < -0.005 ? '#00a05c' : 'rgba(255,255,255,.56)');
+                }
+            }
+        }
+
+        function cfHeroSnapshot(){
+            const now = new Date();
+            const stats = cfMonthStats(now.getFullYear(), now.getMonth() + 1, null, true);
+            const targets = cfTargetSummary();
+            const order = cfBentoOrder();
+            const hidden = cfBentoHidden();
+            const fp = [
+                stats.key,
+                Number(stats.received).toFixed(2),
+                Number(stats.pending).toFixed(2),
+                stats.recCount,
+                stats.pendCount,
+                stats.manualUnsplit ? 1 : 0,
+                targets.done,
+                targets.total,
+                targets.fp,
+                order.join(','),
+                hidden.join(',')
+            ].join('|');
+            return { stats: stats, targets: targets, order: order, hidden: hidden, fp: fp };
+        }
+
+        function cfRenderBars(snap){
+            const bars = document.querySelector('#cfDivBars');
+            const axis = document.querySelector('#cfDivAxis');
+            const zone = document.querySelector('#cfDivZone');
+            if(!bars || !axis) return;
+            const now = new Date();
+            const months = [];
+            for(let i = 11; i >= 0; i--){
+                const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                const y = d.getFullYear();
+                const m = d.getMonth() + 1;
+                const st = cfMonthStats(y, m, null, i === 0);
+                months.push({ y: y, m: m, stats: st, current: i === 0 });
+            }
+            const hasAny = months.some(function(x){ return Number(x.stats.total) > 0.005; });
+            if(zone) zone.classList.toggle('is-empty', !hasAny);
+            const max = Math.max(1, Math.max.apply(null, months.map(function(x){ return Number(x.stats.total) || 0; })));
+            bars.innerHTML = months.map(function(x){
+                const total = Number(x.stats.total) || 0;
+                const h = total > 0 ? Math.max(6, Math.round(total / max * 100)) : 0;
+                const recH = total > 0 ? Math.max(0, (Number(x.stats.received) || 0) / total * 100) : 0;
+                const pendH = total > 0 ? Math.max(0, (Number(x.stats.pending) || 0) / total * 100) : 0;
+                const zero = total <= 0;
+                return '<div class="cf-div-col' + (x.current ? ' is-current' : '') + (zero ? ' is-zero' : '') + '" title="' + cfEsc(cfMonthLabel(x.y, x.m)) + ' · ' + cfEsc(fmtMoneyTop(total, true)) + '">'
+                    + '<div class="cf-div-stack" style="' + (zero ? 'height:4px' : 'height:' + h + '%') + '">'
+                    + (recH > 0 ? '<div class="cf-div-actual" style="height:' + recH.toFixed(2) + '%"></div>' : '')
+                    + (pendH > 0 ? '<div class="cf-div-pending" style="height:' + pendH.toFixed(2) + '%"></div>' : '')
+                    + '</div></div>';
+            }).join('');
+            axis.innerHTML = months.map(function(x){
+                return '<span class="' + (x.current ? 'is-current' : '') + '">' + x.m + (x.current ? '月' : '') + '</span>';
+            }).join('');
+            bars.setAttribute('aria-label', '近 12 个月股息现金流，本月 ' + fmtMoneyTop(snap.stats.total, true));
+        }
+
+        function cfRenderStats(snap){
+            const s = snap.stats;
+            const t = snap.targets;
+            _cfLastSnap = snap;
+            const totalText = (s.manualUnsplit && s.total <= 0.005) ? '--' : fmtMoneyTop(s.total);
+            const totalEl = document.querySelector('#cfCashTotal');
+            if(totalEl){
+                totalEl.innerText = totalText;
+                totalEl.className = 'cf-cash-amount' + (totalText.length >= 11 ? ' is-tiny' : (totalText.length >= 8 ? ' is-small' : ''));
+            }
+            const monthEl = document.querySelector('#cfCashMonth');
+            if(monthEl) monthEl.innerText = cfMonthLabel(s.y, s.m);
+            const recEl = document.querySelector('#cfCashReceived');
+            if(recEl) recEl.innerText = (s.manualUnsplit && s.recCount === 0) ? '--' : fmtMoneyTop(s.received, true);
+            const pendEl = document.querySelector('#cfCashPending');
+            if(pendEl) pendEl.innerText = fmtMoneyTop(s.pending, true);
+            const countEl = document.querySelector('#cfCashCount');
+            if(countEl) countEl.innerText = (s.recCount + s.pendCount) + ' 笔';
+            const captionEl = document.querySelector('#cfCashCaption');
+            if(captionEl){
+                if(s.manualUnsplit) captionEl.innerText = '本月流水未按月拆分' + (s.pending > 0 ? ' · 仅含已公告待派发' : '');
+                else if(s.total <= 0.005) captionEl.innerText = '本月暂无确定现金流 · 待派发会自动进入';
+                else captionEl.innerText = '本月已确定 · 已到账 + 已公告待派发';
+            }
+
+            const bRecEl = document.querySelector('#cfBentoReceived');
+            if(bRecEl) bRecEl.innerText = (s.manualUnsplit && s.recCount === 0) ? '--' : fmtMoneyTop(s.received, true);
+            const bRecSub = document.querySelector('#cfBentoReceivedSub');
+            if(bRecSub) bRecSub.innerText = s.manualUnsplit && s.recCount === 0 ? '年度值未拆分' : (s.recCount + ' 笔 · 分红流水');
+            const bPendEl = document.querySelector('#cfBentoPending');
+            if(bPendEl) bPendEl.innerText = fmtMoneyTop(s.pending, true);
+            const bPendSub = document.querySelector('#cfBentoPendingSub');
+            if(bPendSub) bPendSub.innerText = s.pendCount ? (s.pendCount + ' 笔 · 税前') : '暂无已公告';
+
+            const bTargetEl = document.querySelector('#cfBentoTarget');
+            if(bTargetEl) bTargetEl.innerText = t.total ? (t.done + '/' + t.total) : '--';
+            const bTargetSub = document.querySelector('#cfBentoTargetSub');
+            if(bTargetSub){
+                if(!t.total) bTargetSub.innerText = '未设目标';
+                else if(!t.open) bTargetSub.innerText = '全部达成';
+                else if(t.nearest) bTargetSub.innerText = '最近 ' + t.nearest.item.name + ' 差 ' + fmtSharesShort(t.nearest.gap) + ' 股';
+                else bTargetSub.innerText = '待更新';
+            }
+            const bTargetBar = document.querySelector('#cfBentoTargetBar');
+            if(bTargetBar) bTargetBar.style.width = Math.max(0, Math.min(100, Number(t.pct) || 0)) + '%';
+
+            const emptyEl = document.querySelector('#cfCashEmpty');
+            if(emptyEl) emptyEl.classList.toggle('hidden', !(s.total <= 0.005 && s.recCount === 0 && s.pendCount === 0 && !s.manualUnsplit));
+
+            const teaserAmount = document.querySelector('#cfTeaserAmount');
+            if(teaserAmount) teaserAmount.innerText = (s.manualUnsplit && s.total <= 0.005) ? '--' : fmtMoneyTop(s.total, true);
+            const teaserSub = document.querySelector('#cfTeaserSub');
+            if(teaserSub){
+                teaserSub.innerText = s.manualUnsplit ? '月度未拆分'
+                    : ('已到账 ' + fmtMoneyTop(s.received, true) + ' · 待派发 ' + fmtMoneyTop(s.pending, true));
+            }
+            const hideBtn = document.querySelector('#cfBentoHideBtn');
+            if(hideBtn) hideBtn.disabled = !_cfBentoSelected;
+            const restoreBtn = document.querySelector('#cfBentoRestoreBtn');
+            if(restoreBtn) restoreBtn.style.display = snap.hidden.length ? '' : 'none';
+            cfBentoUpdateHint();
+            cfRenderBars(snap);
+        }
+        function fmtSharesShort(n){
+            const v = Math.round(Number(n) || 0);
+            if(v >= 10000) return (v / 10000).toFixed(v % 10000 === 0 ? 0 : 1) + '万';
+            return v.toLocaleString('en-US');
+        }
+
+        // force=true：结构/数据变化时全量重绘；false：行情 tick 只在数据指纹变化时重绘。
+        function renderHomeCashflowHero(sum, force){
+            const sumNow = sum || calcSummary();
+            if(force){ try{ renderNextDivCountdown(); }catch(e){} }
+            cfUpdateAssetMini(sumNow);
+            try{ cfBentoBind(); }catch(e){}
+            const snap = cfHeroSnapshot();
+            if(!force && snap.fp === _cfLastHeroFp) return;
+            _cfLastHeroFp = snap.fp;
+            cfApplyBentoOrder();
+            cfRenderStats(snap);
+        }
+
+        function cfSwitchHeroMode(mode){
+            const card = document.querySelector('#assetHeroCard');
+            if(!card) return;
+            const cash = mode === 'cash';
+            card.classList.toggle('cf-cash-on', cash);
+            if(cash){
+                try{ renderHomeCashflowHero(calcSummary(), true); }catch(e){}
+            }else if(_cfBentoEditing){
+                cfBentoExitEdit();
+            }
+        }
+
+        function cfWhyRow(k, v, sub, cls){
+            return '<div class="cf-sheet-row"><div class="cf-sheet-row-k"><b>' + cfEsc(k) + '</b>'
+                + (sub ? '<small>' + cfEsc(sub) + '</small>' : '')
+                + '</div><div class="cf-sheet-row-v ' + (cls || '') + '">' + cfEsc(v) + '</div></div>';
+        }
+        function cfWhyItemRow(item){
+            const pending = item.type === 'pending';
+            const tag = pending ? '待派发' : '已到账';
+            const cls = pending ? 'is-pending' : 'is-received';
+            return '<div class="cf-sheet-row"><div class="cf-sheet-row-k"><b>' + cfEsc(item.name)
+                + ' <span class="cf-sheet-tag ' + cls + '">' + tag + '</span></b>'
+                + '<small>' + cfEsc(item.date) + ' · ' + (item.market === 'HK' ? '港股' : 'A 股') + '</small></div>'
+                + '<div class="cf-sheet-row-v ' + cls + '">' + cfEsc(fmtMoneyTop(item.amount, true)) + '</div></div>';
+        }
+        function cfWhySet(type, kicker, title, conclusion, rowsHtml, primaryText, note){
+            _cfWhyType = type;
+            const kickerEl = document.querySelector('#cfWhyKicker');
+            if(kickerEl) kickerEl.innerText = kicker;
+            const titleEl = document.querySelector('#cfWhyTitle');
+            if(titleEl) titleEl.innerText = title;
+            const conEl = document.querySelector('#cfWhyConclusion');
+            if(conEl) conEl.innerText = conclusion;
+            const rowsEl = document.querySelector('#cfWhyRows');
+            if(rowsEl) rowsEl.innerHTML = rowsHtml || '';
+            const primary = document.querySelector('#cfWhyPrimary');
+            if(primary) primary.innerText = primaryText || '知道了';
+            const noteEl = document.querySelector('#cfWhyNote');
+            if(noteEl) noteEl.innerText = note || '数据来自本地持仓与分红流水；待派发为税前，不预测未公告分红。';
+        }
+        function cfOpenWhy(type, ev){
+            if(ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+            const now = new Date();
+            const cur = cfMonthStats(now.getFullYear(), now.getMonth() + 1, null, true);
+            const backdrop = document.querySelector('#cfWhyBackdrop');
+            const sheet = document.querySelector('#cfWhySheet');
+            if(backdrop) backdrop.classList.add('is-open');
+            if(sheet) sheet.classList.add('is-open');
+            document.body.classList.add('cf-sheet-open');
+            if(type === 'today'){
+                const snap = calcTodayPnlSnapshot();
+                const pnl = Number(snap.totalDayPnl) || 0;
+                const top = (snap.contributors || []).slice().filter(function(c){ return Math.abs(Number(c.pnl) || 0) > 0.005; })
+                    .sort(function(a, b){ return Math.abs(Number(b.pnl) || 0) - Math.abs(Number(a.pnl) || 0); });
+                const first = top[0], second = top[1];
+                const topSum = (first ? Number(first.pnl) || 0 : 0) + (second ? Number(second.pnl) || 0 : 0);
+                const others = pnl - topSum;
+                let conclusion = '今天还没有有效的昨收基准，暂时无法拆解今日盈亏。';
+                if(snap.hasValidDayPct){
+                    if(top.length){
+                        conclusion = '今天 ' + fmtPnlTop(pnl, true) + '，前两大贡献：'
+                            + cfEsc(first.name) + ' ' + fmtPnlTop(first.pnl, true)
+                            + (second ? '、' + cfEsc(second.name) + ' ' + fmtPnlTop(second.pnl, true) : '')
+                            + (top.length > 2 || Math.abs(others) > 0.005 ? '；其余合计 ' + fmtPnlTop(others, true) : '') + '。';
+                    }else{
+                        conclusion = '今天 ' + fmtPnlTop(pnl, true) + '，暂无明显贡献个股。';
+                    }
+                }
+                const cls = pnl > 0.005 ? 'is-up' : (pnl < -0.005 ? 'is-down' : '');
+                cfWhySet('today', '今日盈亏', '为什么今天 ' + fmtPnlTop(pnl, true) + '？', conclusion,
+                    cfWhyRow('今日盈亏', fmtPnlTop(pnl, true), '按个股当日盈亏汇总', cls)
+                    + cfWhyRow('上涨 / 下跌 / 平', (snap.winCount || 0) + ' / ' + (snap.loseCount || 0) + ' / ' + (snap.flatCount || 0), '仅统计有昨收基准的持仓')
+                    + cfWhyRow('昨日收盘总资产', snap.prevCloseAssetTotal ? fmtMoneyTop(snap.prevCloseAssetTotal, true) : '--', '今日盈亏百分比的分母')
+                    + cfWhyRow('今日交易', String(snap.tradeCount || 0) + ' 笔', '买入 ' + fmtMoneyTop(snap.buyAmt || 0, true) + ' · 卖出 ' + fmtMoneyTop(snap.sellAmt || 0, true)),
+                    '查看今日详情', '按昨日收盘总资产计算百分比；贡献按个股当日盈亏排序。');
+                return;
+            }
+            if(type === 'target'){
+                const t = cfTargetSummary();
+                if(!t.total){
+                    cfWhySet('target', '目标持仓', '还没有目标持仓', '设置目标后，这里会显示达成进度和最近缺口。', '', '去设置目标', '目标进度与首页目标轨道同口径。');
+                }else{
+                    const nearest = t.nearest;
+                    const farthest = t.farthest;
+                    let conclusion = '已达成 ' + t.done + '/' + t.total + '。';
+                    if(nearest) conclusion += '最近的是 ' + nearest.item.name + '，还差 ' + fmtSharesShort(nearest.gap) + ' 股。';
+                    if(farthest && (!nearest || farthest.item.code !== nearest.item.code || farthest.item.marketType !== nearest.item.marketType)){
+                        conclusion += '最远的是 ' + farthest.item.name + '，差 ' + fmtSharesShort(farthest.gap) + ' 股。';
+                    }
+                    cfWhySet('target', '目标持仓', '为什么是 ' + t.done + '/' + t.total + ' 达成？', conclusion,
+                        cfWhyRow('已达成', t.done + ' 个', '当前持仓达到目标股数')
+                        + cfWhyRow('未达成', t.open + ' 个', '还差股数按当前持仓计算')
+                        + (nearest ? cfWhyRow('最近目标', nearest.item.name, '当前 ' + fmtSharesShort(nearest.current) + ' / 目标 ' + fmtSharesShort(nearest.target) + ' 股，差 ' + fmtSharesShort(nearest.gap)) : '')
+                        + (farthest ? cfWhyRow('最远目标', farthest.item.name, '当前 ' + fmtSharesShort(farthest.current) + ' / 目标 ' + fmtSharesShort(farthest.target) + ' 股，差 ' + fmtSharesShort(farthest.gap)) : '')
+                        + cfWhyRow('完成率', (Number(t.pct) || 0).toFixed(1) + '%', '已达成个数 ÷ 目标总数'),
+                        '进入目标管理', '与首页目标轨道、目标卡同口径；按当前持仓股数计算。');
+                }
+                return;
+            }
+            if(type === 'pending'){
+                const items = cur.pendingItems.slice().sort(function(a, b){ return a.date < b.date ? -1 : 1; });
+                const nearest = items[0];
+                const conclusion = items.length
+                    ? ('本月有 ' + items.length + ' 笔已公告待派发，合计 ' + fmtMoneyTop(cur.pending, true) + '（税前）；最近一笔 '
+                        + nearest.date + ' ' + nearest.name + '，约 ' + fmtMoneyTop(nearest.amount, true) + '。')
+                    : '本月没有已公告待派发；下一笔预告可以到分红日历查看。';
+                cfWhySet('pending', '待派发', '为什么待派发是 ' + fmtMoneyTop(cur.pending, true) + '？', conclusion,
+                    items.slice(0, 8).map(cfWhyItemRow).join('') || cfWhyRow('本月待派发', fmtMoneyTop(0, true), '暂无已实施公告'),
+                    '查看本月明细', '只统计已公告实施的 A 股记录，金额为税前；未公告预测不计入。');
+                return;
+            }
+            if(type === 'detail'){
+                const items = cur.recItems.concat(cur.pendingItems).sort(function(a, b){
+                    if(a.date !== b.date) return a.date < b.date ? 1 : -1;
+                    return a.type === 'pending' ? 1 : -1;
+                });
+                const conclusion = '本月确定 ' + fmtMoneyTop(cur.total, true) + ' = 已到账 ' + fmtMoneyTop(cur.received, true)
+                    + ' + 待派发 ' + fmtMoneyTop(cur.pending, true) + '。';
+                const shown = items.slice(0, 14);
+                const more = items.length > shown.length ? ('仅展示前 ' + shown.length + ' 笔，共 ' + items.length + ' 笔。') : '按日期从近到远排列。';
+                cfWhySet('detail', '本月明细', '本月分红明细', conclusion,
+                    shown.map(cfWhyItemRow).join('') || cfWhyRow('本月记录', '0 笔', '暂无分红流水'),
+                    '打开分红日历', more + ' 已到账按流水，待派发为税前。');
+                return;
+            }
+
+            // 默认：本月现金流
+            const prev = cfPrevSameDayStats();
+            const delta = cfStockDelta(cur, prev);
+            let conclusion;
+            if(cur.manualUnsplit){
+                conclusion = cur.pending > 0
+                    ? '本月已到账流水未拆分；已公告待派发 ' + fmtMoneyTop(cur.pending, true) + ' 已计入。'
+                    : '本月只有年度手动值，月度流水还没拆分。先记一笔到账，这里就能解释差额。';
+            }else if(cur.total <= 0.005){
+                conclusion = '本月暂无确定现金流；已公告的待派发会在到账后自动进入这里。';
+            }else if(delta && delta.diff > 0.005){
+                const topPart = delta.top && delta.top.diff > 0
+                    ? ((Math.abs(delta.diff - delta.top.diff) < 0.005)
+                        ? '，主要来自 ' + delta.top.name + '（+' + fmtMoneyTop(delta.top.diff, true) + '）'
+                        : '，其中 ' + delta.top.name + ' 贡献 +' + fmtMoneyTop(delta.top.diff, true) + '，其余来自新增或变动到账')
+                    : '';
+                conclusion = '本月已到账比上月同期多 ' + fmtMoneyTop(delta.diff, true) + topPart + '。';
+            }else if(delta && delta.diff < -0.005){
+                const topPart = delta.top && delta.top.diff < 0
+                    ? ((Math.abs(delta.diff - delta.top.diff) < 0.005)
+                        ? '，主要是 ' + delta.top.name + ' 比上月同期少 ' + fmtMoneyTop(Math.abs(delta.top.diff), true)
+                        : '，其中 ' + delta.top.name + ' 少 ' + fmtMoneyTop(Math.abs(delta.top.diff), true) + '，其余为到账节奏变化')
+                    : '';
+                conclusion = '本月已到账比上月同期少 ' + fmtMoneyTop(Math.abs(delta.diff), true) + topPart + '。';
+            }else{
+                conclusion = '本月到账节奏与上月同期接近；待派发还有 ' + fmtMoneyTop(cur.pending, true) + '。';
+            }
+            const rows = cfWhyRow('本月已到账', cur.manualUnsplit ? '--' : fmtMoneyTop(cur.received, true), cur.manualUnsplit ? '年度值未拆分' : (cur.recCount + ' 笔 · 按分红流水'), 'is-received')
+                + cfWhyRow('本月待派发', fmtMoneyTop(cur.pending, true), cur.pendCount + ' 笔 · 税前', 'is-pending')
+                + cfWhyRow('上月同期已到账', prev.manualUnsplit ? '未拆分' : (prev.recCount ? fmtMoneyTop(prev.received, true) : '--'), '按上月同一日截断', '')
+                + cfWhyRow('较上月同期', (delta && (cur.recCount || prev.recCount)) ? fmtPnlTop(delta.diff, true) : '--', '只比较已到账，不含待派发', (delta && (cur.recCount || prev.recCount) && delta.diff > 0.005) ? 'is-up' : ((delta && (cur.recCount || prev.recCount) && delta.diff < -0.005) ? 'is-down' : ''))
+                + cfWhyRow('本月笔数', (cur.recCount + cur.pendCount) + ' 笔', '已到账 ' + cur.recCount + ' · 待派发 ' + cur.pendCount);
+            cfWhySet('month', '本月现金流', (cur.manualUnsplit && cur.total <= 0.005) ? '为什么本月还没有流水？' : ('为什么是 ' + fmtMoneyTop(cur.total, true) + '？'), conclusion, rows,
+                '查看本月明细', '已到账按分红流水；待派发为税前，不含未公告预测。手动年度值不摊到月份。');
+        }
+
+        function cfCloseWhy(ev){
+            if(ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+            const backdrop = document.querySelector('#cfWhyBackdrop');
+            const sheet = document.querySelector('#cfWhySheet');
+            if(backdrop) backdrop.classList.remove('is-open');
+            if(sheet) sheet.classList.remove('is-open');
+            document.body.classList.remove('cf-sheet-open');
+        }
+        function cfWhyPrimaryAction(){
+            const type = _cfWhyType;
+            cfCloseWhy();
+            if(type === 'today'){ try{ openStatsFromHold(); }catch(e){} return; }
+            if(type === 'target'){ try{ openTargetOverview(); }catch(e){} return; }
+            if(type === 'detail'){ try{ openDivScheduleFromHold(); }catch(e){} return; }
+            cfOpenWhy('detail');
+        }
+
         function calcTodayPnlSnapshot(){
             let totalDayPnl = 0, totalMarketValue = 0, totalPrevMv = 0, hasValidDayPct = false;
             let totalDayT = 0, hasDayT = false;
@@ -48442,6 +49887,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             if(!holdDataList.length) return;
             const sumQ = calcSummary();
             updateSummaryCard(sumQ);
+            try{ renderHomeCashflowHero(sumQ, false); }catch(e){}
             if(holdViewMode === 'list') updateListHoldNumbers(sumQ);
             else updateCardHoldNumbers(sumQ);
             if(holdCardDetailKey) updateHoldCardDetailNumbers(sumQ);
@@ -52927,5 +54373,24 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
     })();
     </script>
 
+    <!-- ===== ✦ 私人银行便签：数字解释 / 本月明细 ===== -->
+    <div id="cfWhyBackdrop" class="cf-sheet-backdrop" onclick="cfCloseWhy(event)"></div>
+    <div id="cfWhySheet" class="cf-sheet" role="dialog" aria-modal="true" aria-labelledby="cfWhyTitle">
+        <div class="cf-sheet-grab" aria-hidden="true"></div>
+        <div class="cf-sheet-head">
+            <div class="min-w-0">
+                <div class="cf-sheet-kicker"><span aria-hidden="true">✦</span><span id="cfWhyKicker">本月现金流</span></div>
+                <div class="cf-sheet-title" id="cfWhyTitle">为什么是这个数？</div>
+            </div>
+            <button type="button" class="cf-sheet-close" onclick="cfCloseWhy()" aria-label="关闭">×</button>
+        </div>
+        <div class="cf-sheet-conclusion" id="cfWhyConclusion"></div>
+        <div class="cf-sheet-rows" id="cfWhyRows"></div>
+        <div class="cf-sheet-actions">
+            <button type="button" class="is-primary" id="cfWhyPrimary" onclick="cfWhyPrimaryAction()">查看本月明细</button>
+            <button type="button" class="is-ghost" onclick="cfCloseWhy()">知道了</button>
+        </div>
+        <div class="cf-sheet-note" id="cfWhyNote">数据来自本地持仓与分红流水；待派发为税前，不预测未公告分红。</div>
+    </div>
 </body>
 </html>

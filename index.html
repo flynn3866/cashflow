@@ -19,7 +19,7 @@
     <meta name="theme-color" content="#FFFFFF">
     <title>细水长流 - 股息持仓记录</title>
     <!-- 版本号：每次更新文件时修改此版本号，手机端会自动检测并刷新 -->
-    <script>window.APP_VERSION = '20261129.683';</script>
+    <script>window.APP_VERSION = '20261129.688';</script>
 
     <script>
         // ===== 图标体系：统一线性 SVG（stroke 1.8 圆角端点，currentColor 继承颜色，em 继承字号） =====
@@ -4417,35 +4417,75 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;
         }
         .mm-card{
-            position:relative;overflow:hidden;isolation:isolate;
+            position:relative;
             min-width:0;
-            display:flex;flex-direction:column;
-            padding:8px 8px 6px;border-radius:13px;
+            display:block;
+            padding:0;border-radius:13px;
+            perspective:820px;-webkit-perspective:820px;
+            cursor:pointer;-webkit-tap-highlight-color:transparent;
+            transition:box-shadow .24s ease;
+        }
+        .mm-card.is-static{cursor:default;}
+        .mm-card:focus-visible{outline:2px solid rgba(176,72,94,.42);outline-offset:2px;}
+        .mm-card.is-down:focus-visible{outline-color:rgba(47,125,90,.42);}
+        .mm-flip{
+            position:relative;display:grid;
+            transform-style:preserve-3d;-webkit-transform-style:preserve-3d;
+            transition:transform .56s cubic-bezier(.4,0,.2,1);
+            will-change:transform;
+        }
+        .mm-face{
+            grid-area:1/1;position:relative;
+            display:flex;flex-direction:column;min-width:0;
+            box-sizing:border-box;
+            padding:8px 8px 6px;
+            border-radius:13px;
             border:1px solid rgba(126,58,68,.13);
             background:
                 radial-gradient(120% 82% at 100% 0%,rgba(168,45,67,.085) 0%,rgba(168,45,67,0) 62%),
                 linear-gradient(160deg,#FFFEFC 0%,#FFF8F6 56%,#FCEFED 100%);
             box-shadow:0 5px 16px rgba(80,52,38,.055),0 1.5px 3px rgba(80,52,38,.025),inset 0 1px 0 rgba(255,255,255,.98);
+            overflow:hidden;isolation:isolate;
+            backface-visibility:hidden;-webkit-backface-visibility:hidden;
+            transform:translateZ(.02px);
         }
-        .mm-card.is-down{
+        .mm-face-back{transform:rotateY(180deg) translateZ(.02px);}
+        .mm-card.is-flipped .mm-flip{transform:rotateY(180deg);}
+        .mm-card.is-flipping .mm-face{
+            box-shadow:0 12px 28px rgba(80,52,38,.13),0 2px 6px rgba(80,52,38,.06),inset 0 1px 0 rgba(255,255,255,.98);
+        }
+        .mm-card.is-flipping .mm-flip{pointer-events:none;}
+        @media (prefers-reduced-motion:reduce){
+            .mm-flip{transition:none!important;}
+        }
+        .mm-card.is-down .mm-face{
             border-color:rgba(47,125,90,.14);
             background:
                 radial-gradient(120% 82% at 100% 0%,rgba(47,125,90,.075) 0%,rgba(47,125,90,0) 62%),
                 linear-gradient(160deg,#FDFFFE 0%,#F7FCF9 56%,#EEF8F2 100%);
         }
-        .mm-card::before{
+        .mm-face::before{
             content:"";position:absolute;left:12px;right:12px;top:0;height:1px;z-index:1;
             background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.98) 18%,rgba(255,255,255,.98) 82%,rgba(255,255,255,0));
             pointer-events:none;
         }
-        .mm-card::after{
+        .mm-face::after{
             content:"";position:absolute;right:-20px;top:-28px;width:70px;height:70px;border-radius:50%;
             background:radial-gradient(circle,rgba(176,72,94,.12) 0%,rgba(176,72,94,0) 68%);
             pointer-events:none;z-index:0;
         }
-        .mm-card.is-down::after{
+        .mm-card.is-down .mm-face::after{
             background:radial-gradient(circle,rgba(47,125,90,.10) 0%,rgba(47,125,90,0) 68%);
         }
+        .mm-flip-mark{
+            flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+            width:12px;height:12px;margin-left:0;border-radius:50%;
+            font-size:9px;line-height:1;font-weight:600;
+            color:#B49A8C;opacity:.82;
+            background:rgba(176,72,94,.055);border:1px solid rgba(176,72,94,.08);
+        }
+        .mm-card.is-down .mm-flip-mark{color:#86A898;background:rgba(47,125,90,.05);border-color:rgba(47,125,90,.08);}
+
         .mm-head{
             position:relative;z-index:2;display:flex;align-items:center;gap:4px;min-width:0;height:14px;
         }
@@ -4474,7 +4514,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         .mm-list{position:relative;z-index:2;margin-top:4px;}
         .mm-row{
-            display:flex;align-items:center;gap:4px;height:18px;min-width:0;
+            display:flex;align-items:center;gap:4px;height:22px;min-width:0;
         }
         .mm-row + .mm-row{border-top:1px solid rgba(126,58,68,.045);}
         .mm-card.is-down .mm-row + .mm-row{border-top-color:rgba(47,125,90,.045);}
@@ -4504,6 +4544,12 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             color:#B23B4D;font-variant-numeric:tabular-nums;
         }
         .mm-card.is-down .mm-pct{color:#2F7D5A;}
+        .mm-amt{
+            flex:0 0 auto;min-width:44px;text-align:right;
+            font-size:9.5px;line-height:1;font-weight:600;letter-spacing:-.01em;
+            color:#B23B4D;font-variant-numeric:tabular-nums;white-space:nowrap;
+        }
+        .mm-card.is-down .mm-amt{color:#2F7D5A;}
         .mm-empty{
             position:relative;z-index:2;flex:1;display:flex;flex-direction:column;
             align-items:center;justify-content:center;gap:5px;padding:6px 2px 10px;text-align:center;
@@ -4520,10 +4566,11 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             .mm-fold-time,.mm-fold-sub,.mm-fold-action{font-size:8.5px;}
             .mm-body{max-height:230px;}
             .mm-grid{gap:10px;}
-            .mm-card{padding:9px 9px 7px;}
-            .mm-row{height:19px;}
+            .mm-face{padding:9px 9px 7px;}
+            .mm-row{height:23px;}
             .mm-name{font-size:10.5px;}
             .mm-pct{font-size:11.5px;}
+            .mm-amt{font-size:10px;}
         }
         .tring-rail{
             display:flex;align-items:stretch;gap:9px;
@@ -7246,6 +7293,281 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             #heroAssetView,#heroCashView,#assetHeroCard .cf-div-stack,.cf-sheet,.cf-sheet-backdrop{animation:none!important;}
         }
     </style>
+    <style id="goal-forecast-monthly-story-20261129">
+        /* ===== 目标预测：目标卡上的预测入口 ===== */
+        .tring-forecast{
+            appearance:none;-webkit-appearance:none;
+            display:flex;align-items:center;justify-content:flex-end;gap:4px;
+            width:100%;height:14px;min-height:0;max-height:14px;margin:1px 0 -1px;padding:0;
+            border:0;background:transparent;color:#9b7a52;
+            font-family:var(--font-num-inter);
+            font-size:8px;line-height:1;letter-spacing:.04em;
+            white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+            position:relative;z-index:3;
+            -webkit-tap-highlight-color:transparent;
+            transition:color .18s ease,opacity .18s ease;
+        }
+        .tring-forecast::after{content:"";position:absolute;left:-8px;right:-8px;top:-5px;bottom:-5px;}
+        .tring-forecast:active{opacity:.58;}
+        .tring-forecast .tf-k{color:#b08b62;font-size:7px;letter-spacing:.10em;}
+        .tring-forecast .tf-v{color:#8f2437;font-size:8.5px;font-weight:650;letter-spacing:.01em;}
+        .tring-forecast .tf-arrow{flex:0 0 auto;display:inline-block;color:#a88358;font-size:10px;line-height:1;font-weight:400;transform:translateY(-.5px);}
+        .tring-card.is-achieved .tring-forecast .tf-v{color:#2f7d5a;}
+        #targetSummaryStrip .tring-forecast[onclick]{height:14px!important;min-height:14px!important;max-height:14px!important;padding:0!important;}
+        #targetSummaryStrip .tring-card.has-forecast{padding-bottom:0!important;}
+        #targetSummaryStrip .tring-card.has-forecast .tring-forecast{margin-bottom:0!important;}
+
+        /* ===== 目标预测：运行道抽屉 ===== */
+        #gfSheet{max-height:86vh;padding:10px 18px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;}
+        #gfSheet .gf-head-line{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+        #gfSheet .gf-title{font-family:"Noto Serif SC",Georgia,serif;font-size:17px;line-height:1.35;font-weight:600;color:#2d2925;margin-top:4px;}
+        #gfSheet .gf-hero{
+            position:relative;overflow:hidden;margin-top:13px;padding:15px 15px 13px;
+            border-radius:16px;color:#f7f1e8;
+            background:
+                radial-gradient(120% 95% at 88% 0%,rgba(143,36,55,.34) 0%,rgba(143,36,55,0) 60%),
+                linear-gradient(142deg,#171012 0%,#0d090a 100%);
+            border:1px solid rgba(232,200,138,.20);
+            box-shadow:0 12px 28px rgba(37,20,20,.16),inset 0 1px 0 rgba(255,255,255,.06);
+        }
+        #gfSheet .gf-hero-kicker{font-size:9px;letter-spacing:.12em;color:#c9ad84;}
+        #gfSheet .gf-hero-gap{display:flex;align-items:baseline;gap:5px;margin-top:6px;}
+        #gfSheet .gf-hero-gap b{font-family:var(--font-num-inter);font-size:33px;line-height:1;letter-spacing:-.035em;color:#f5e9d3;font-variant-numeric:tabular-nums;}
+        #gfSheet .gf-hero-gap span{font-size:10px;color:#bca88e;}
+        #gfSheet .gf-hero-sub{margin-top:4px;font-size:10px;color:#bca88e;line-height:1.45;}
+        #gfSheet .gf-runway{margin-top:13px;padding-top:2px;}
+        #gfSheet .gf-track{position:relative;height:5px;border-radius:99px;background:rgba(245,233,211,.15);overflow:visible;}
+        #gfSheet .gf-track-fill{position:absolute;left:0;top:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#b98e49,#e6c887);box-shadow:0 0 10px rgba(230,200,135,.30);transition:width .45s cubic-bezier(.2,.8,.2,1);}
+        #gfSheet .gf-track-dot{position:absolute;top:50%;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:#f4e3c5;border:1.5px solid #b98e49;box-shadow:0 0 0 3px rgba(230,200,135,.13),0 2px 7px rgba(0,0,0,.25);transform:translateY(-50%);transition:left .45s cubic-bezier(.2,.8,.2,1);}
+        #gfSheet .gf-track-tick{position:absolute;top:50%;width:1px;height:9px;background:rgba(245,233,211,.22);transform:translateY(-50%);}
+        #gfSheet .gf-track-labels{display:flex;justify-content:space-between;margin-top:7px;font-size:8.5px;color:#a99175;letter-spacing:.02em;}
+        #gfSheet .gf-track-labels .is-target{color:#e0c08b;}
+        #gfSheet .gf-sc-list{margin-top:13px;border-top:1px solid #efe3d4;}
+        #gfSheet .gf-sc-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f1e7da;}
+        #gfSheet .gf-sc-k{min-width:0;font-size:11.5px;color:#55463b;line-height:1.45;}
+        #gfSheet .gf-sc-k small{display:block;font-size:9px;color:#9e8d7c;margin-top:1px;}
+        #gfSheet .gf-sc-v{flex:0 0 auto;text-align:right;font-family:var(--font-num-inter);font-size:11px;font-weight:650;color:#8f2437;font-variant-numeric:tabular-nums;white-space:nowrap;}
+        #gfSheet .gf-sc-v small{display:block;font-family:inherit;font-size:8.5px;font-weight:450;color:#a0836c;margin-top:2px;}
+        #gfSheet .gf-sc-value{color:#8f2437;}
+        #gfSheet .gf-sc-value.is-muted{color:#9b8979;}
+        #gfSheet .gf-plan{margin-top:13px;padding:11px 12px 12px;border-radius:12px;background:#fffaf2;border:1px solid #eee0cd;}
+        #gfSheet .gf-plan-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
+        #gfSheet .gf-plan-head b{font-size:11.5px;color:#3f332b;}
+        #gfSheet .gf-plan-head span{font-size:9px;color:#9d8b78;}
+        #gfSheet .gf-plan-row{display:flex;align-items:center;gap:7px;margin-top:8px;}
+        #gfSheet .gf-plan-cur{font-family:var(--font-num-inter);font-size:15px;font-weight:700;color:#8f2437;}
+        #gfSheet .gf-plan-input{flex:1;min-width:0;height:32px;border:1px solid #e7d8c3;border-radius:9px;background:#fffdf8;display:flex;align-items:center;padding:0 9px;gap:2px;}
+        #gfSheet .gf-plan-input input{width:100%;min-width:0;border:0;outline:0;background:transparent;font-family:var(--font-num-inter);font-size:14px;color:#3f332b;font-variant-numeric:tabular-nums;}
+        #gfSheet .gf-plan-input input::placeholder{color:#c0ad98;font-size:11px;}
+        #gfSheet .gf-plan-input span{font-size:10px;color:#a38e77;}
+        #gfSheet .gf-plan-btn{appearance:none;-webkit-appearance:none;height:32px;padding:0 11px;border-radius:9px;border:1px solid #d9c19a;background:linear-gradient(135deg,#b58a4b,#8f672c);color:#fff8ea;font-size:10.5px;font-weight:650;white-space:nowrap;flex:0 0 auto;}
+        #gfSheet .gf-plan-btn:active{transform:scale(.97);}
+        #gfSheet .gf-plan-clear{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:#a18870;font-size:9px;padding:0;margin-left:2px;}
+        #gfSheet .gf-plan-hint{margin-top:7px;font-size:9.5px;line-height:1.45;color:#8d7a65;}
+        #gfSheet .gf-plan-hint b{color:#8f2437;font-weight:650;}
+        #gfSheet .gf-sheet-note{margin-top:12px;font-size:9px;line-height:1.5;color:#a08d79;}
+
+        /* ===== 月度回顾入口 ===== */
+        .ms-entry{
+            appearance:none;-webkit-appearance:none;width:100%;display:flex;align-items:center;gap:12px;
+            margin:2px 0 12px;padding:13px 14px;border-radius:16px;text-align:left;position:relative;overflow:hidden;
+            background:
+                radial-gradient(120% 160% at 100% 0%,rgba(143,36,55,.34) 0%,rgba(143,36,55,0) 54%),
+                linear-gradient(142deg,#171012 0%,#0b0809 100%);
+            border:1px solid rgba(232,200,138,.17);
+            box-shadow:0 8px 22px rgba(43,24,24,.12),inset 0 1px 0 rgba(255,255,255,.06);
+            color:#f7f1e8;-webkit-tap-highlight-color:transparent;
+            transition:transform .18s ease,opacity .18s ease;
+        }
+        .ms-entry:active{transform:scale(.985);opacity:.92;}
+        .ms-entry-orb{
+            width:37px;height:37px;border-radius:14px;flex:0 0 37px;display:flex;align-items:center;justify-content:center;
+            background:linear-gradient(145deg,rgba(232,200,138,.24),rgba(143,36,55,.24));
+            border:1px solid rgba(232,200,138,.28);
+            box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 12px rgba(0,0,0,.12);
+            color:#e9cf9e;
+        }
+        .ms-entry-orb svg{width:17px;height:17px;}
+        .ms-entry-main{min-width:0;flex:1;display:block;}
+        .ms-entry-kicker{display:block;font-size:8px;letter-spacing:.18em;color:#b99a6c;line-height:1.2;}
+        .ms-entry-title{display:block;margin-top:2px;font-family:"Noto Serif SC",Georgia,serif;font-size:16px;line-height:1.2;font-weight:600;color:#f7f1e8;}
+        .ms-entry-sub{display:block;margin-top:3px;font-size:9px;line-height:1.35;color:#a9947a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .ms-entry-side{flex:0 0 auto;text-align:right;display:flex;flex-direction:column;align-items:flex-end;}
+        .ms-entry-amount{display:block;font-family:var(--font-num-inter);font-size:18px;font-weight:700;line-height:1;color:#e9cf9e;font-variant-numeric:tabular-nums;letter-spacing:-.03em;}
+        .ms-entry-side small{display:block;margin-top:4px;font-size:8.5px;color:#a9947a;letter-spacing:.03em;}
+        .ms-entry-chev{margin-left:1px;color:#8f7b63;font-size:10px;flex:0 0 auto;}
+
+        /* ===== 月度回顾 Story ===== */
+        .ms-stage{
+            display:none;position:fixed;inset:0;z-index:10050;overflow:hidden;
+            background:
+                radial-gradient(120% 72% at 78% -8%,rgba(94,24,36,.46) 0%,rgba(94,24,36,0) 62%),
+                radial-gradient(90% 55% at 0% 108%,rgba(200,162,79,.09) 0%,rgba(200,162,79,0) 68%),
+                #0b0809;
+            color:#f7f1e8;-webkit-tap-highlight-color:transparent;
+            opacity:0;transition:opacity .24s ease;
+        }
+        .ms-stage.is-open{display:block;opacity:1;}
+        .ms-stage::after{
+            content:"";position:absolute;inset:0;pointer-events:none;opacity:.20;
+            background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+            mix-blend-mode:screen;
+        }
+        .ms-shell{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(18px + env(safe-area-inset-top)) 22px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box;}
+        .ms-top{position:relative;z-index:3;display:flex;align-items:center;gap:9px;flex:0 0 auto;}
+        .ms-progress{display:flex;gap:3px;flex:1;min-width:0;}
+        .ms-progress i{display:block;height:2px;flex:1;border-radius:99px;background:rgba(247,241,232,.20);transition:background .25s ease;}
+        .ms-progress i.is-done{background:#e0c28e;}
+        .ms-progress i.is-active{background:#f2dfbd;box-shadow:0 0 9px rgba(232,200,138,.45);}
+        .ms-close{appearance:none;-webkit-appearance:none;width:29px;height:29px;flex:0 0 29px;border-radius:50%;border:1px solid rgba(232,200,138,.20);background:rgba(255,255,255,.06);color:#d9c3a0;font-size:14px;line-height:1;}
+        .ms-pages{position:relative;flex:1;min-height:0;z-index:2;}
+        .ms-page{
+            position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;
+            opacity:0;transform:translateY(12px);pointer-events:none;
+            transition:opacity .42s cubic-bezier(.2,.8,.2,1),transform .42s cubic-bezier(.2,.8,.2,1);
+        }
+        .ms-page.is-active{opacity:1;transform:none;pointer-events:auto;}
+        .ms-page-kicker{display:flex;align-items:center;gap:7px;font-size:9px;letter-spacing:.16em;color:#b99a6c;line-height:1.3;}
+        .ms-page-kicker::before{content:"";width:18px;height:1px;background:linear-gradient(90deg,#d5b477,rgba(213,180,119,0));}
+        .ms-page-title{margin-top:11px;font-family:"Noto Serif SC",Georgia,serif;font-size:25px;line-height:1.35;font-weight:600;letter-spacing:.01em;color:#f7f1e8;}
+        .ms-page-sub{margin-top:9px;font-size:11px;line-height:1.7;color:#aa947b;}
+        .ms-page-foot{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:baseline;font-size:8px;letter-spacing:.12em;color:#7f6b55;}
+        .ms-cover-mark{font-size:9px;letter-spacing:.20em;color:#b99a6c;line-height:1.4;}
+        .ms-cover-month{position:absolute;top:30px;right:-4px;font-family:"Noto Serif SC",Georgia,serif;font-size:118px;line-height:.78;font-weight:600;letter-spacing:-.07em;color:rgba(224,194,142,.10);pointer-events:none;}
+        .ms-cover-title{margin-top:18px;font-family:"Noto Serif SC",Georgia,serif;font-size:31px;line-height:1.42;font-weight:600;color:#f7f1e8;letter-spacing:.01em;}
+        .ms-cover-amount{display:flex;align-items:baseline;gap:4px;margin-top:22px;font-family:var(--font-num-inter);font-size:50px;line-height:1;font-weight:750;letter-spacing:-.055em;color:#eed7a8;font-variant-numeric:tabular-nums;}
+        .ms-cover-amount.is-small{font-size:39px;}
+        .ms-cover-amount span{font-size:22px;font-weight:600;letter-spacing:-.02em;color:#d6b474;}
+        .ms-cover-meta{margin-top:9px;font-size:10px;line-height:1.5;color:#a9947a;}
+        .ms-cover-rule{width:48px;height:1px;margin-top:24px;background:linear-gradient(90deg,#c8a25a,rgba(200,162,90,0));}
+        .ms-cover-foot{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;color:#8e7b65;font-size:9px;letter-spacing:.06em;}
+        .ms-big{display:flex;align-items:baseline;gap:5px;margin-top:18px;font-family:var(--font-num-inter);font-size:39px;line-height:1;font-weight:750;letter-spacing:-.04em;color:#eed7a8;font-variant-numeric:tabular-nums;}
+        .ms-big small{font-size:12px;font-weight:500;color:#a9947a;letter-spacing:0;}
+        .ms-bars{margin-top:22px;}
+        .ms-bar-row{padding:11px 0;border-bottom:1px solid rgba(232,200,138,.12);}
+        .ms-bar-row:last-child{border-bottom:0;}
+        .ms-bar-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;}
+        .ms-bar-label{font-size:11.5px;color:#d9c9b5;}
+        .ms-bar-label small{display:block;font-size:8.5px;color:#9e8a73;margin-top:2px;}
+        .ms-bar-val{font-family:var(--font-num-inter);font-size:13px;font-weight:650;color:#eed7a8;font-variant-numeric:tabular-nums;white-space:nowrap;}
+        .ms-bar-val.is-received{color:#8fceb0;}
+        .ms-bar-val.is-pending{color:#e5bd7d;}
+        .ms-bar-track{height:3px;border-radius:99px;background:rgba(247,241,232,.13);margin-top:9px;overflow:hidden;}
+        .ms-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#b98e49,#e6c887);}
+        .ms-bar-fill.is-received{background:linear-gradient(90deg,#4d8d72,#8fceb0);}
+        .ms-bar-fill.is-pending{background:linear-gradient(90deg,#a47a3c,#d8ad64);}
+        .ms-list{margin-top:18px;}
+        .ms-list-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid rgba(232,200,138,.10);}
+        .ms-list-row:last-child{border-bottom:0;}
+        .ms-list-name{min-width:0;flex:1;}
+        .ms-list-name b{display:block;font-size:13px;font-weight:550;color:#f0e5d5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .ms-list-name small{display:block;margin-top:2px;font-size:8.5px;color:#9f8b74;letter-spacing:.02em;}
+        .ms-list-amt{flex:0 0 auto;text-align:right;font-family:var(--font-num-inter);font-size:14px;font-weight:650;color:#eed7a8;font-variant-numeric:tabular-nums;white-space:nowrap;}
+        .ms-list-amt small{display:block;margin-top:2px;font-size:8.5px;font-weight:400;color:#a9947a;}
+        .ms-target{margin-top:20px;display:flex;align-items:flex-end;gap:14px;}
+        .ms-target-num{font-family:var(--font-num-inter);font-size:48px;line-height:1;font-weight:750;letter-spacing:-.05em;color:#eed7a8;font-variant-numeric:tabular-nums;}
+        .ms-target-num small{font-size:19px;font-weight:500;color:#a9947a;letter-spacing:0;}
+        .ms-target-side{flex:1;min-width:0;padding-bottom:2px;}
+        .ms-target-label{font-size:10px;color:#a9947a;}
+        .ms-dots{display:flex;gap:5px;margin-top:8px;}
+        .ms-dots i{display:block;height:5px;flex:1;border-radius:99px;background:rgba(247,241,232,.16);}
+        .ms-dots i.is-done{background:#8fceb0;}
+        .ms-dots i.is-current{background:#e0c28e;}
+        .ms-target-line{margin-top:10px;font-size:11px;line-height:1.6;color:#c7b49a;}
+        .ms-target-line b{color:#eed7a8;font-weight:650;}
+        .ms-actions{margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+        .ms-action-cell{padding:13px 13px 12px;border-radius:13px;background:rgba(255,255,255,.045);border:1px solid rgba(232,200,138,.13);}
+        .ms-action-cell b{display:block;font-family:var(--font-num-inter);font-size:22px;line-height:1;font-weight:700;color:#eed7a8;font-variant-numeric:tabular-nums;}
+        .ms-action-cell span{display:block;margin-top:5px;font-size:9px;color:#a9947a;letter-spacing:.05em;}
+        .ms-empty{margin-top:22px;padding:18px 16px;border-radius:13px;background:rgba(255,255,255,.045);border:1px solid rgba(232,200,138,.13);font-size:11.5px;line-height:1.75;color:#c0ac92;}
+        .ms-empty b{display:block;font-family:"Noto Serif SC",Georgia,serif;font-size:17px;font-weight:600;color:#f0e5d5;margin-bottom:5px;}
+        .ms-foot{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto;margin-top:10px;}
+        .ms-nav{appearance:none;-webkit-appearance:none;width:40px;height:40px;border-radius:50%;border:1px solid rgba(232,200,138,.22);background:rgba(255,255,255,.045);color:#e6cf9e;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;transition:opacity .2s ease,transform .18s ease;}
+        .ms-nav:active{transform:scale(.94);}
+        .ms-nav.is-hidden{opacity:0;pointer-events:none;}
+        .ms-hint{font-size:9px;letter-spacing:.08em;color:#8f7b64;text-align:center;flex:1;}
+        .ms-poster-page{justify-content:center;padding-top:0;}
+        .ms-poster{
+            width:100%;max-width:318px;aspect-ratio:4/5;margin:0 auto;padding:23px 20px 20px;box-sizing:border-box;
+            border-radius:19px;background:
+                radial-gradient(110% 95% at 92% 0%,rgba(143,36,55,.34) 0%,rgba(143,36,55,0) 56%),
+                #100b0c;
+            border:1px solid rgba(232,200,138,.20);
+            box-shadow:0 20px 45px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.06);
+            display:flex;flex-direction:column;
+        }
+        .ms-poster span{display:block;}
+        .ms-poster-kicker{font-size:8px;letter-spacing:.20em;color:#b99a6c;}
+        .ms-poster-month{margin-top:6px;font-family:"Noto Serif SC",Georgia,serif;font-size:24px;line-height:1.3;font-weight:600;color:#f7f1e8;}
+        .ms-poster-amount{margin-top:22px;font-family:var(--font-num-inter);font-size:38px;line-height:1;font-weight:750;letter-spacing:-.04em;color:#eed7a8;font-variant-numeric:tabular-nums;}
+        .ms-poster-caption{margin-top:7px;font-size:9px;color:#a9947a;}
+        .ms-poster-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px;}
+        .ms-poster-grid span{font-size:8px;color:#9e8a73;letter-spacing:.06em;}
+        .ms-poster-grid b{display:block;margin-top:4px;font-family:var(--font-num-inter);font-size:15px;font-weight:650;color:#f0e5d5;font-variant-numeric:tabular-nums;}
+        .ms-poster-quote{display:block;margin-top:14px;font-family:"Noto Serif SC",Georgia,serif;font-size:15px;line-height:1.6;color:rgba(247,241,232,.74);letter-spacing:.01em;}
+        .ms-poster-rule{height:1px;margin:auto 0 13px;background:linear-gradient(90deg,rgba(200,162,90,.55),rgba(200,162,90,0));}
+        .ms-poster-brand{display:flex;justify-content:space-between;gap:8px;font-size:8px;letter-spacing:.08em;color:#9c876f;}
+        .ms-poster-save{appearance:none;-webkit-appearance:none;height:35px;margin:14px auto 0;display:flex;align-items:center;justify-content:center;padding:0 18px;border-radius:10px;border:1px solid rgba(232,200,138,.28);background:linear-gradient(135deg,#b58a4b,#8f672c);color:#fff8ea;font-size:10px;font-weight:650;letter-spacing:.04em;}
+        .ms-poster-save:active{transform:scale(.97);}
+        body.ms-open{overflow:hidden;}
+        body.gf-sheet-open{overflow:hidden;}
+
+        @media (max-width:360px){
+            .ms-shell{padding-left:18px;padding-right:18px;}
+            .ms-cover-title{font-size:27px;}
+            .ms-cover-amount{font-size:43px;}
+            .ms-page-title{font-size:23px;}
+            .ms-big{font-size:34px;}
+            .ms-target-num{font-size:42px;}
+        }
+        @media (prefers-reduced-motion:reduce){
+            .ms-stage,.ms-page,.ms-progress i,.ms-bar-fill,.ms-track-fill{animation:none!important;transition:none!important;}
+        }
+    </style>
+    <style id="hero-flip-20261129">
+        /* ===== Hero 资产/现金流双模：克制的翻页感，不改变卡片结构与高度逻辑 ===== */
+        #assetHeroCard.cf-flip-cash #heroCashView{
+            animation:cfHeroFlipCashIn .42s cubic-bezier(.22,.61,.36,1) both;
+            transform-origin:50% 50%;
+            backface-visibility:hidden;
+        }
+        #assetHeroCard.cf-flip-asset #heroAssetView{
+            animation:cfHeroFlipAssetIn .42s cubic-bezier(.22,.61,.36,1) both;
+            transform-origin:50% 50%;
+            backface-visibility:hidden;
+        }
+        /* 翻页结束后冻结在稳定帧，避免基础 cfFade 因动画类移除而二次重播 */
+        #assetHeroCard.cf-flip-settled #heroCashView,
+        #assetHeroCard.cf-flip-settled #heroAssetView{animation:none!important;opacity:1!important;transform:none!important;}
+        #assetHeroCard.cf-flip-cash::after,
+        #assetHeroCard.cf-flip-asset::after{
+            content:"";position:absolute;inset:0;z-index:12;pointer-events:none;
+            border-radius:inherit;
+            background:linear-gradient(105deg,transparent 34%,rgba(255,242,216,.11) 47%,rgba(255,242,216,.025) 56%,transparent 66%);
+            animation:cfHeroFlipSweep .52s cubic-bezier(.22,.61,.36,1) both;
+        }
+        @keyframes cfHeroFlipCashIn{
+            0%{opacity:.22;transform:perspective(1200px) rotateY(-13deg) scale(.986);}
+            58%{opacity:1;transform:perspective(1200px) rotateY(2deg) scale(1);}
+            100%{opacity:1;transform:none;}
+        }
+        @keyframes cfHeroFlipAssetIn{
+            0%{opacity:.22;transform:perspective(1200px) rotateY(13deg) scale(.986);}
+            58%{opacity:1;transform:perspective(1200px) rotateY(-2deg) scale(1);}
+            100%{opacity:1;transform:none;}
+        }
+        @keyframes cfHeroFlipSweep{
+            0%{transform:translateX(-62%);opacity:0;}
+            26%{opacity:1;}
+            100%{transform:translateX(62%);opacity:0;}
+        }
+        @media (prefers-reduced-motion:reduce){
+            #assetHeroCard.cf-flip-cash #heroCashView,
+            #assetHeroCard.cf-flip-asset #heroAssetView,
+            #assetHeroCard.cf-flip-cash::after,
+            #assetHeroCard.cf-flip-asset::after{animation:none!important;}
+        }
+    </style>
 </head>
 <body class="bg-pageBg min-h-screen pb-28">
     <!-- max‑2xl 加宽页面容器，电脑端更宽，手机自动适配 -->
@@ -9202,6 +9524,23 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 </button>
             </div>
         </div>
+
+        <!-- 月度回顾 Story：深色入口卡，打开全屏月末回顾 -->
+        <button type="button" id="msEntry" class="ms-entry hidden" onclick="openMonthlyStory()" aria-label="打开月度回顾">
+            <span class="ms-entry-orb" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 19V8.5M9 19V5M14 19v-7M19 19V9.5"/><path d="M3 19h18"/></svg>
+            </span>
+            <span class="ms-entry-main">
+                <span class="ms-entry-kicker" id="msEntryKicker">MONTHLY STORY</span>
+                <span class="ms-entry-title" id="msEntryTitle">本月回顾</span>
+                <span class="ms-entry-sub" id="msEntrySub">正在汇总本月现金流</span>
+            </span>
+            <span class="ms-entry-side">
+                <span class="ms-entry-amount" id="msEntryAmount">--</span>
+                <small id="msEntryTag">查看</small>
+            </span>
+            <span class="ms-entry-chev" aria-hidden="true">›</span>
+        </button>
 
         <!-- 统计板块宫格：点击进入对应详情页 -->
         <div class="grid grid-cols-3 gap-3">
@@ -24640,7 +24979,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             // 切换到持仓页：结构未变 → 增量更新（DOM 缓存，切回零重建）；首次/结构变化 → 全量渲染。
             // 均延后一帧执行，避免切换点击处理内同步大渲染造成首帧卡顿（与详情页关闭同款策略）
             if(tab === 'hold'){
-                if(prevTab !== 'hold'){ try{ cfSwitchHeroMode('asset'); }catch(e){} }
+                if(prevTab !== 'hold'){ try{ cfSwitchHeroMode('asset', false); }catch(e){} }
                 renderMarketMovers();
                 const holdListDomNow = document.querySelector('#holdList');
                 const fp = holdStructFingerprint();
@@ -30872,7 +31211,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const gapText = achieved
                 ? '<span class="tring-done"><i class="fa fa-check"></i>已达成</span>'
                 : '<span>还差</span><span class="tring-gap-val">' + targetFmtSharesShort(row.gap) + '</span><span class="tring-gap-unit">股</span>';
-            return '<div class="tring-card' + doneCls + '" data-target-key="' + targetEsc(key) + '" role="button" tabindex="0" aria-label="' + name + ' 目标进度 ' + visualPct + '%，' + (achieved ? '已达成' : '还差 ' + targetFmtSharesShort(row.gap) + ' 股') + '，打开持仓详情" onclick="openTargetDashboardDetail(\'' + targetRingJs(it.id) + '\',event)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openTargetDashboardDetail(\'' + targetRingJs(it.id) + '\',event);}">'
+            const forecast = (typeof gfCardForecast === 'function') ? gfCardForecast(row) : '';
+            const forecastCls = (forecast && !achieved) ? ' has-forecast' : '';
+            return '<div class="tring-card' + doneCls + forecastCls + '" data-target-key="' + targetEsc(key) + '" role="button" tabindex="0" aria-label="' + name + ' 目标进度 ' + visualPct + '%，' + (achieved ? '已达成' : '还差 ' + targetFmtSharesShort(row.gap) + ' 股') + '，打开持仓详情" onclick="openTargetDashboardDetail(\'' + targetRingJs(it.id) + '\',event)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openTargetDashboardDetail(\'' + targetRingJs(it.id) + '\',event);}">'
                 + '<div class="tring-card-top">'
                 + (priority ? '<span class="tring-priority-dot" title="最高优先"></span>' : '')
                 + '<span class="tring-name">' + name + '</span>'
@@ -30886,6 +31227,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 + '<div class="tring-ring-center"><span class="tring-pct">' + visualPct + '<span class="tring-pct-sign">%</span></span></div>'
                 + '</div>'
                 + '<div class="tring-gap-line">' + gapText + '</div>'
+                + (forecast && !achieved ? '<button type="button" class="tring-forecast" data-no-rail-drag="1" data-gf-key="' + targetEsc(key) + '" title="查看目标预测" onclick="openGoalForecast(event,\'' + targetRingJs(key) + '\')" onkeydown="event.stopPropagation()"><span class="tf-k">预测</span><span class="tf-v">' + targetEsc(forecast) + '</span><span class="tf-arrow" aria-hidden="true">›</span></button>' : '')
                 + '</div>';
         }
         function targetDashboardPerView(){
@@ -31116,6 +31458,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         function tringRailPointerDown(ev){
             if(_tringRailDrag || !ev || ev.isPrimary === false) return;
             if(ev.pointerType === 'mouse' && ev.button !== 0) return;
+            // 预测入口是卡内的独立按钮：不启动长按拖拽，也不阻断卡片自身点击
+            if(ev.target && ev.target.closest && ev.target.closest('[data-no-rail-drag]')) return;
             const card = ev.target && ev.target.closest ? ev.target.closest('.tring-card[data-target-key]') : null;
             if(!card) return;
             const rail = card.closest('.tring-rail');
@@ -31241,6 +31585,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         // 与持仓列表同一轮刷新、同一时间口径，不进入目标持仓管理，也不参与目标卡拖拽/分页。
         const MM_FOLD_KEY = 'dividendMarketMoversCollapsed';
         let marketMoverState = { ts: 0 };
+        let marketMoverFlipState = { up: false, down: false };
         function marketMoverEsc(s){
             return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         }
@@ -31265,6 +31610,44 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 return diff || String(a.code).localeCompare(String(b.code));
             });
             return rows.slice(0, 5);
+        }
+        // 卡片背面：按今日涨跌额贡献排序，与正面涨幅榜共用同一批持仓。
+        // 只取当前仍有持仓的标的，金额使用全站统一的今日盈亏口径（含当日交易影响、港股折算）。
+        function marketMoverContribRows(direction, snap){
+            const isUp = direction === 'up';
+            const contributors = (snap && Array.isArray(snap.contributors)) ? snap.contributors : [];
+            const rows = [];
+            contributors.forEach(function(it){
+                if(!it || !(Number(it.count) > 0)) return;
+                const pnl = Number(it.pnl) || 0;
+                if(isUp ? pnl <= 0.005 : pnl >= -0.005) return;
+                const name = String(it.name || it.code || '').trim();
+                const code = String(it.code || '');
+                if(!name) return;
+                rows.push({ name: name, code: code, pnl: pnl });
+            });
+            rows.sort(function(a, b){
+                const diff = isUp ? (b.pnl - a.pnl) : (a.pnl - b.pnl);
+                return diff || String(a.code).localeCompare(String(b.code));
+            });
+            const maxAbs = rows.reduce(function(m, r){ return Math.max(m, Math.abs(Number(r.pnl) || 0)); }, 0);
+            return { rows: rows.slice(0, 5), maxAbs: maxAbs, hasData: !!contributors.length };
+        }
+        function marketMoverContribEmptyText(direction, contrib){
+            const isUp = direction === 'up';
+            if(!marketMoverHoldings().length) return '暂无持仓';
+            if(!contrib || !contrib.hasData) return '贡献数据同步中…';
+            return isUp ? '暂无正贡献' : '暂无负贡献';
+        }
+        function marketMoverContribRowHtml(row, idx, maxAbs){
+            const pnl = Number(row.pnl) || 0;
+            const width = maxAbs > 0 ? Math.max(7, Math.min(100, Math.abs(pnl) / maxAbs * 100)) : 0;
+            return '<div class="mm-row mm-row-amt' + (idx === 0 ? ' is-first' : '') + '" role="listitem">'
+                + '<span class="mm-rank">' + String(idx + 1).padStart(2, '0') + '</span>'
+                + '<span class="mm-stock"><span class="mm-name">' + marketMoverEsc(row.name) + '</span>'
+                + '<span class="mm-bar"><i style="width:' + width.toFixed(1) + '%"></i></span></span>'
+                + '<span class="mm-amt">' + fmtPnlTop(pnl, true) + '</span>'
+                + '</div>';
         }
         function marketMoverHasQuoteData(){
             return marketMoverHoldings().some(function(it){ return getEffectiveChangePct(it && it.changePct) != null; });
@@ -31295,7 +31678,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 + '<span class="mm-pct">' + sign + Math.abs(pct).toFixed(2) + '%</span>'
                 + '</div>';
         }
-        function marketMoverCardHtml(direction, rows){
+        function marketMoverCardHtml(direction, rows, contrib){
             const isUp = direction === 'up';
             const maxAbs = rows.reduce(function(m, r){ return Math.max(m, Math.abs(Number(r.pct) || 0)); }, 0);
             let body = '';
@@ -31306,22 +31689,86 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 body = '<div class="mm-empty"><span class="mm-empty-dot"></span><span class="mm-empty-text">'
                     + marketMoverEsc(marketMoverEmptyText(direction)) + '</span></div>';
             }
-            return '<div class="mm-card ' + (isUp ? 'is-up' : 'is-down') + '" role="region" aria-label="我的持仓今日' + (isUp ? '涨幅' : '跌幅') + '前五">'
-                + '<div class="mm-head">'
+            let backBody = '';
+            if(contrib.rows.length){
+                const list = contrib.rows.map(function(r, idx){ return marketMoverContribRowHtml(r, idx, contrib.maxAbs); }).join('');
+                backBody = '<div class="mm-list" role="list">' + list + '</div>';
+            }else{
+                backBody = '<div class="mm-empty"><span class="mm-empty-dot"></span><span class="mm-empty-text">'
+                    + marketMoverEsc(marketMoverContribEmptyText(direction, contrib)) + '</span></div>';
+            }
+            const canFlip = !!(rows.length || contrib.rows.length);
+            if(!canFlip) marketMoverFlipState[direction] = false;
+            const flipped = canFlip && !!marketMoverFlipState[direction];
+            const frontLabel = '我的持仓今日' + (isUp ? '涨幅' : '跌幅') + '前五' + (canFlip ? '，点击查看' + (isUp ? '涨额贡献' : '跌额拖累') + '榜' : '');
+            const backLabel = '我的持仓今日' + (isUp ? '涨额贡献' : '跌额拖累') + '前五，点击返回' + (isUp ? '涨幅' : '跌幅') + '榜';
+            const label = flipped ? backLabel : frontLabel;
+            const flipHandlers = canFlip
+                ? ' onclick="mmFlipCard(event,\'' + direction + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();mmFlipCard(event,\'' + direction + '\')}"'
+                : '';
+            const flipMark = canFlip ? '<span class="mm-flip-mark" title="点击翻转卡片" aria-hidden="true">⇄</span>' : '';
+            const frontHead = '<div class="mm-head">'
                 + '<span class="mm-kicker"><span class="mm-arrow">' + (isUp ? '↑' : '↓') + '</span>' + (isUp ? '领涨' : '领跌') + '</span>'
                 + '<span class="mm-scope">持仓</span>'
                 + '<span class="mm-badge">TOP 5</span>'
-                + '</div>' + body
+                + flipMark
                 + '</div>';
+            const backHead = '<div class="mm-head mm-head-back">'
+                + '<span class="mm-kicker"><span class="mm-arrow">' + (isUp ? '↑' : '↓') + '</span>' + (isUp ? '贡献额' : '拖累额') + '</span>'
+                + '<span class="mm-badge">TOP 5</span>'
+                + flipMark
+                + '</div>';
+            return '<div class="mm-card ' + (isUp ? 'is-up' : 'is-down') + (flipped ? ' is-flipped' : '') + (canFlip ? '' : ' is-static') + '"'
+                + ' role="' + (canFlip ? 'button' : 'region') + '"' + (canFlip ? ' tabindex="0"' : '')
+                + ' aria-label="' + marketMoverEsc(label) + '"' + flipHandlers + '>'
+                + '<div class="mm-flip">'
+                +   '<div class="mm-face mm-face-front" aria-hidden="' + (flipped ? 'true' : 'false') + '">' + frontHead + body + '</div>'
+                +   '<div class="mm-face mm-face-back" aria-hidden="' + (flipped ? 'false' : 'true') + '">' + backHead + backBody + '</div>'
+                + '</div>'
+                + '</div>';
+        }
+        function mmFlipCard(ev, direction){
+            if(ev){ ev.preventDefault(); ev.stopPropagation(); }
+            const card = (ev && ev.currentTarget && ev.currentTarget.classList && ev.currentTarget.classList.contains('mm-card'))
+                ? ev.currentTarget
+                : document.querySelector('.mm-card.' + (direction === 'up' ? 'is-up' : 'is-down'));
+            if(!card || card.classList.contains('is-static') || card.classList.contains('is-flipping')) return;
+            const flipped = !card.classList.contains('is-flipped');
+            card.classList.toggle('is-flipped', flipped);
+            marketMoverFlipState[direction] = flipped;
+            const isUp = direction === 'up';
+            card.setAttribute('aria-label', flipped
+                ? ('我的持仓今日' + (isUp ? '涨额贡献' : '跌额拖累') + '前五，点击返回' + (isUp ? '涨幅' : '跌幅') + '榜')
+                : ('我的持仓今日' + (isUp ? '涨幅' : '跌幅') + '前五，点击查看' + (isUp ? '涨额贡献' : '跌额拖累') + '榜'));
+            const front = card.querySelector('.mm-face-front');
+            const back = card.querySelector('.mm-face-back');
+            if(front) front.setAttribute('aria-hidden', flipped ? 'true' : 'false');
+            if(back) back.setAttribute('aria-hidden', flipped ? 'false' : 'true');
+            const reduceMotion = (typeof window.matchMedia === 'function') && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if(reduceMotion) return;
+            card.classList.add('is-flipping');
+            if(card.__mmFlipTimer) clearTimeout(card.__mmFlipTimer);
+            card.__mmFlipTimer = setTimeout(function(){
+                card.classList.remove('is-flipping');
+                card.__mmFlipTimer = 0;
+            }, 620);
         }
         function renderMarketMovers(){
             const el = document.querySelector('#marketMoversStrip');
             if(!el) return;
             const body = el.querySelector('#mmBody');
             if(!body) return;
+            if(body.querySelector('.mm-card.is-flipping')) return;
             const up = marketMoverRows('up');
             const down = marketMoverRows('down');
-            body.innerHTML = '<div class="mm-grid">' + marketMoverCardHtml('up', up) + marketMoverCardHtml('down', down) + '</div>';
+            let snap = null;
+            try{ snap = (typeof calcTodayPnlSnapshot === 'function') ? calcTodayPnlSnapshot() : null; }catch(e){ snap = null; }
+            const upContrib = marketMoverContribRows('up', snap);
+            const downContrib = marketMoverContribRows('down', snap);
+            body.innerHTML = '<div class="mm-grid">'
+                + marketMoverCardHtml('up', up, upContrib)
+                + marketMoverCardHtml('down', down, downContrib)
+                + '</div>';
             const timeEl = el.querySelector('#mmFoldTime');
             if(timeEl) timeEl.textContent = marketMoverTimeText();
             marketMoverState.ts = Number(quoteUpdatedTs) || 0;
@@ -44399,6 +44846,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             // 恢复各板块上次刷新时间（持久化，跨会话延用）
             initStatsRefreshTags();
             refreshStatsCardSummaries();
+            // 月度 Story 入口：打开统计页时刷新摘要，不冻结历史快照
+            if(typeof renderMonthlyStoryEntry === 'function') renderMonthlyStoryEntry();
+            // 分红数据可能是异步回来的；错开一拍再刷新入口，避免入口金额与打开后的 Story 不一致
+            setTimeout(function(){ if(activeTab === 'stats' && typeof renderMonthlyStoryEntry === 'function') renderMonthlyStoryEntry(); }, 900);
             // 主动加载分红数据：有A股持仓但divCacheMap为空时，主动触发refreshAll
             const hasAStockForDiv = holdDataList.some(it => it.marketType === 'A');
             const divCacheEmpty = hasAStockForDiv && holdDataList.some(it => it.marketType === 'A' && !divCacheMap[it.code]);
@@ -48481,16 +48932,51 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             cfRenderStats(snap);
         }
 
-        function cfSwitchHeroMode(mode){
+        function cfSwitchHeroMode(mode, animate){
             const card = document.querySelector('#assetHeroCard');
             if(!card) return;
             const cash = mode === 'cash';
+            const wasCash = card.classList.contains('cf-cash-on');
+            const changing = wasCash !== cash;
+            const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+            const doFlip = changing && animate !== false && !reduced;
+            if(card.__cfFlipTimer){ clearTimeout(card.__cfFlipTimer); card.__cfFlipTimer = 0; }
+            if(card.__cfHeightTimer){ clearTimeout(card.__cfHeightTimer); card.__cfHeightTimer = 0; }
+            card.style.transition = '';
+            card.style.height = '';
+            card.style.boxSizing = '';
+            card.classList.remove('cf-flip-cash', 'cf-flip-asset');
+            if(changing) card.classList.remove('cf-flip-settled');
+            const oldH = changing ? card.offsetHeight : 0;
+            if(doFlip) card.classList.add(cash ? 'cf-flip-cash' : 'cf-flip-asset');
             card.classList.toggle('cf-cash-on', cash);
             if(cash){
                 try{ renderHomeCashflowHero(calcSummary(), true); }catch(e){}
             }else if(_cfBentoEditing){
                 cfBentoExitEdit();
             }
+            if(!doFlip) return;
+            const newH = card.offsetHeight;
+            if(Math.abs(newH - oldH) > 2){
+                card.style.boxSizing = 'border-box';
+                card.style.height = oldH + 'px';
+                card.style.transition = 'height .42s cubic-bezier(.22,.61,.36,1)';
+                void card.offsetHeight;
+                card.style.height = newH + 'px';
+                card.__cfHeightTimer = setTimeout(function(){
+                    card.style.transition = 'none';
+                    card.style.height = '';
+                    void card.offsetHeight;
+                    card.style.transition = '';
+                    card.style.boxSizing = '';
+                    card.__cfHeightTimer = 0;
+                }, 460);
+            }
+            card.__cfFlipTimer = setTimeout(function(){
+                card.classList.add('cf-flip-settled');
+                card.classList.remove('cf-flip-cash', 'cf-flip-asset');
+                card.__cfFlipTimer = 0;
+            }, 470);
         }
 
         function cfWhyRow(k, v, sub, cls){
@@ -54371,6 +54857,759 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         document.addEventListener('touchend', function(){ tracking = false; }, {passive:true, capture:true});
         document.addEventListener('touchcancel', function(){ tracking = false; }, {passive:true, capture:true});
     })();
+
+    /* ==================== 目标预测：目标跑道 ==================== */
+    var GF_BUDGET_KEY = 'dividendGoalForecastBudgetV1';
+    var _gfKey = '';
+
+    function gfBudgets(){
+        try{
+            const o = JSON.parse(lsGet(GF_BUDGET_KEY) || '{}');
+            return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+        }catch(e){ return {}; }
+    }
+    function gfBudgetFor(key){
+        const v = Number(gfBudgets()[String(key || '')]);
+        return isFinite(v) && v > 0 ? v : 0;
+    }
+    function gfSetBudget(key, value){
+        const map = gfBudgets();
+        const k = String(key || '');
+        const v = Math.round((Number(value) || 0) * 100) / 100;
+        if(v > 0) map[k] = v;
+        else delete map[k];
+        lsSet(GF_BUDGET_KEY, JSON.stringify(map));
+    }
+    function gfPriceCny(item){
+        const it = item || {};
+        let p = Number(it.nowPrice) || 0;
+        if(String(it.marketType || 'A').toUpperCase() === 'HK'){
+            const fx = (typeof hkFxRate !== 'undefined' ? Number(hkFxRate) : 0) || 1;
+            p = p * fx;
+        }
+        return p > 0 ? p : 0;
+    }
+    function gfPace(row){
+        const now = Date.now();
+        const from = now - 90 * 86400000;
+        let net = 0, buyShares = 0, sellShares = 0, count = 0;
+        (row && row.item && row.item.transactions ? row.item.transactions : []).forEach(function(tx){
+            let ts = Number(tx && tx.t);
+            if(!isFinite(ts) || !ts){
+                ts = Date.parse(tx && tx.t);
+            }
+            if(!isFinite(ts) || ts < from || ts > now) return;
+            const delta = Number(tx.delta) || 0;
+            if(!delta) return;
+            net += delta;
+            count += 1;
+            if(delta > 0) buyShares += delta;
+            else sellShares += -delta;
+        });
+        return { net: net, perMonth: net / 3, buyShares: buyShares, sellShares: sellShares, count: count };
+    }
+    function gfMonthOffsetText(months){
+        const n = Number(months);
+        if(!isFinite(n) || n < 0) return '--';
+        if(n <= 0.75) return '本月内';
+        if(n > 120) return '10 年以上';
+        if(n > 36) return '3 年后';
+        const d = new Date();
+        d.setDate(d.getDate() + Math.round(n * 30.4375));
+        return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0');
+    }
+    function gfEta(gap, monthly, withRange){
+        const m = Number(monthly) || 0;
+        if(!(m > 0)) return null;
+        const months = Math.max(0, Number(gap) || 0) / m;
+        let min = months, max = months;
+        if(withRange){
+            min = Math.max(0.75, months * 0.85);
+            max = Math.max(0.75, months * 1.15);
+        }
+        const a = gfMonthOffsetText(min);
+        const b = gfMonthOffsetText(max);
+        let text = a === b ? a : (a + '–' + b);
+        if(a === '本月内' && b !== '本月内') text = '本月内–' + b;
+        let card = a;
+        if(a === '本月内') card = b;
+        else if(a !== b) card = a + '+';
+        return { months: months, min: min, max: max, text: text, card: card };
+    }
+    function gfForecast(row){
+        const gap = Math.max(0, Number(row && row.gap) || 0);
+        const pace = gfPace(row);
+        const key = row && row.item ? targetKey(row.item.marketType, row.item.code) : '';
+        const budget = gfBudgetFor(key);
+        const price = gfPriceCny(row && row.item);
+        const budgetShares = budget > 0 && price > 0 ? budget / price : 0;
+        let monthly = 0, source = 'none', eta = null;
+        const paceEta = pace.perMonth > 0 ? gfEta(gap, pace.perMonth, true) : null;
+        if(budgetShares > 0){
+            monthly = budgetShares;
+            source = 'budget';
+            eta = gfEta(gap, monthly, false);
+        }else if(pace.perMonth > 0){
+            monthly = pace.perMonth;
+            source = 'pace';
+            eta = gfEta(gap, monthly, true);
+        }
+        const achieved = !!(row && row.achieved) || gap <= 0.0001;
+        let short = '待设月投入';
+        if(achieved) short = '已达成';
+        else if(budget > 0 && price <= 0) short = '现价待同步';
+        else if(eta && eta.card) short = eta.card;
+        return {
+            gap: gap, achieved: achieved, pace: pace, budget: budget, price: price,
+            budgetShares: budgetShares, monthly: monthly, source: source, eta: eta, short: short,
+            paceEta: paceEta
+        };
+    }
+    function gfCardForecast(row){
+        const f = gfForecast(row);
+        return f.short || '待设月投入';
+    }
+    // 卡片内联入口使用语义化名字，避免和底部抽屉内部实现耦合
+    function openGoalForecast(ev, key){ return gfOpen(ev, key); }
+    function gfCurrentRow(){
+        const rows = targetRows() || [];
+        for(let i = 0; i < rows.length; i++){
+            if(targetKey(rows[i].item.marketType, rows[i].item.code) === _gfKey) return rows[i];
+        }
+        return null;
+    }
+    function gfOpen(ev, key){
+        if(ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+        if(ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+        _gfKey = String(key || '');
+        const row = gfCurrentRow();
+        if(!row){ if(typeof showToast === 'function') showToast('目标已变化，请刷新后再试'); return; }
+        gfRender(row);
+        const backdrop = document.getElementById('gfBackdrop');
+        const sheet = document.getElementById('gfSheet');
+        if(backdrop) backdrop.classList.add('is-open');
+        if(sheet) sheet.classList.add('is-open');
+        document.body.classList.add('gf-sheet-open');
+    }
+    function gfClose(ev){
+        if(ev && ev.target && ev.target.id !== 'gfBackdrop') return;
+        const backdrop = document.getElementById('gfBackdrop');
+        const sheet = document.getElementById('gfSheet');
+        if(backdrop) backdrop.classList.remove('is-open');
+        if(sheet) sheet.classList.remove('is-open');
+        document.body.classList.remove('gf-sheet-open');
+    }
+    function gfScRow(label, sub, value, detail, muted){
+        return '<div class="gf-sc-row"><div class="gf-sc-k">' + label + (sub ? '<small>' + sub + '</small>' : '')
+            + '</div><div class="gf-sc-v' + (muted ? ' is-muted' : '') + '">' + value
+            + (detail ? '<small>' + detail + '</small>' : '') + '</div></div>';
+    }
+    function gfRender(row){
+        if(!row) return;
+        const f = gfForecast(row);
+        const it = row.item || {};
+        const name = String(it.name || it.code || '--');
+        const pct = Math.max(0, Math.min(100, Number(row.pct) || 0));
+        const title = document.getElementById('gfTitle');
+        const kicker = document.getElementById('gfHeroKicker');
+        const gap = document.getElementById('gfGap');
+        const sub = document.getElementById('gfHeroSub');
+        const fill = document.getElementById('gfTrackFill');
+        const dot = document.getElementById('gfTrackDot');
+        const sc = document.getElementById('gfScenarios');
+        const input = document.getElementById('gfBudgetInput');
+        const hint = document.getElementById('gfPlanHint');
+        if(title) title.innerText = name + ' · 目标跑道';
+        if(kicker) kicker.innerText = f.achieved ? '目标已达成' : '距离目标还差';
+        if(gap) gap.innerText = f.achieved ? '0' : targetFmtSharesShort(f.gap);
+        if(sub){
+            sub.innerText = '当前 ' + targetFmtSharesShort(row.current) + ' 股 / 目标 ' + targetFmtSharesShort(row.target) + ' 股'
+                + (f.price > 0 ? ' · 现价 ' + fmtMoneyTop(f.price, true) : ' · 现价待同步');
+        }
+        if(fill) fill.style.width = (f.achieved ? 100 : Math.max(0, Math.min(100, pct))) + '%';
+        if(dot) dot.style.left = (f.achieved ? 100 : Math.max(0, Math.min(100, pct))) + '%';
+        if(sc){
+            const paceV = f.pace.perMonth > 0 ? '+' + targetFmtSharesShort(f.pace.perMonth) + ' 股/月' : '无净加仓';
+            const paceD = f.pace.perMonth > 0 ? '按近 90 天节奏' : '近 90 天没有净买入';
+            const twelve = f.gap / 12;
+            const twelveV = f.gap > 0 ? '+' + targetFmtSharesShort(twelve) + ' 股/月' : '已达成';
+            const twelveD = f.gap > 0 ? '若要在 12 个月内达成' : '无需继续加仓';
+            const budgetV = f.budget > 0 ? (f.price > 0 ? '≈ ' + targetFmtSharesShort(f.budgetShares) + ' 股/月' : '现价待同步') : '未设置';
+            const budgetD = f.budget > 0 ? (f.price > 0 ? '¥' + fmtMoneyTop(f.budget, false) + ' / 月' : '暂不能折算股数') : '可用下方自定义月投入';
+            sc.innerHTML =
+                gfScRow('按近 90 天净加仓', paceD, paceV, f.paceEta ? f.paceEta.text : '', f.pace.perMonth <= 0)
+                + gfScRow('倒推 12 个月达成', '目标缺口 / 12 个月', twelveV, twelveD, f.gap <= 0)
+                + gfScRow('按自定义月投入', '按现价折算股数，不预测股价', budgetV, budgetD, f.budget <= 0);
+        }
+        if(input) input.value = f.budget > 0 ? String(Math.round(f.budget * 100) / 100) : '';
+        if(hint){
+            if(f.budget > 0 && f.price > 0){
+                hint.innerHTML = '按现价折算 <b>≈ ' + targetFmtSharesShort(f.budgetShares) + ' 股/月</b> · 预计 <b>' + (f.eta ? f.eta.text : '--') + '</b>。只改预测，不改目标。';
+            }else if(f.budget > 0){
+                hint.innerText = '现价未同步，暂时无法把月投入折算成股数。';
+            }else{
+                hint.innerText = '设置月投入后，会用现价折算股数；只改预测，不改目标与持仓。';
+            }
+        }
+    }
+    // 保存月投入后，只更新当前目标卡上的预测文案，不整轨重绘，避免横向位置跳动
+    function gfSyncCardLabel(){
+        const row = gfCurrentRow();
+        if(!row) return;
+        const key = _gfKey || targetKey(row.item.marketType, row.item.code);
+        const short = gfCardForecast(row);
+        const nodes = document.querySelectorAll('.tring-forecast[data-gf-key]');
+        for(let i=0;i<nodes.length;i++){
+            const btn = nodes[i];
+            if(btn.getAttribute('data-gf-key') !== key) continue;
+            const val = btn.querySelector('.tf-v');
+            if(val) val.innerText = short;
+            btn.classList.toggle('is-done', short === '已达成');
+        }
+    }
+    function gfApplyBudget(){
+        const row = gfCurrentRow();
+        if(!row) return;
+        const input = document.getElementById('gfBudgetInput');
+        const raw = input ? String(input.value || '').replace(/,/g, '').trim() : '';
+        const val = Math.max(0, Number(raw) || 0);
+        if(!isFinite(val)){ if(typeof showToast === 'function') showToast('请输入有效金额'); return; }
+        if(val > 0 && gfPriceCny(row.item) <= 0){
+            if(typeof showToast === 'function') showToast('现价未同步，暂不能折算股数');
+            return;
+        }
+        gfSetBudget(_gfKey, val);
+        gfRender(row);
+        gfSyncCardLabel();
+        if(typeof showToast === 'function') showToast(val > 0 ? '已保存每月投入' : '已清除每月投入');
+    }
+    function gfClearBudget(){
+        const row = gfCurrentRow();
+        if(!row) return;
+        gfSetBudget(_gfKey, 0);
+        gfRender(row);
+        gfSyncCardLabel();
+        if(typeof showToast === 'function') showToast('已清除每月投入');
+    }
+
+    /* ==================== 月度回顾 Story ==================== */
+    var MS_SNAPSHOT_PREFIX = 'monthlyStorySnapshotV1:';
+    var _msModel = null;
+    var _msIndex = 0;
+
+    function msPad2(n){ return String(Number(n) || 0).padStart(2, '0'); }
+    function msDaysInMonth(y, m){ return new Date(Number(y), Number(m), 0).getDate(); }
+    function msMonthKey(y, m){ return String(y) + '-' + msPad2(m); }
+    function msMetaForKey(key){
+        const mm = /^(\d{4})-(\d{2})$/.exec(String(key || ''));
+        if(!mm) return null;
+        const y = Number(mm[1]), m = Number(mm[2]);
+        if(!(m >= 1 && m <= 12)) return null;
+        const today = todayStr();
+        const k = msMonthKey(y, m);
+        const isPartial = k === today.slice(0, 7);
+        return {
+            y: y, m: m, key: k,
+            ym: y + '.' + msPad2(m),
+            label: m + ' 月',
+            isPartial: isPartial,
+            dayLimit: isPartial ? Number(today.slice(8, 10)) : msDaysInMonth(y, m),
+            lastDate: k + '-' + msPad2(msDaysInMonth(y, m))
+        };
+    }
+    function msStoryMeta(){
+        const now = new Date();
+        let y = now.getFullYear(), m = now.getMonth() + 1;
+        if(now.getDate() <= 3){
+            const d = new Date(y, m - 2, 1);
+            y = d.getFullYear();
+            m = d.getMonth() + 1;
+        }
+        return msMetaForKey(msMonthKey(y, m));
+    }
+    function msPrevMeta(meta){
+        const d = new Date(meta.y, meta.m - 2, 1);
+        const p = msMetaForKey(msMonthKey(d.getFullYear(), d.getMonth() + 1));
+        if(!p) return null;
+        if(meta.isPartial){
+            p.dayLimit = Math.min(meta.dayLimit, msDaysInMonth(p.y, p.m));
+            p.lastDate = p.key + '-' + msPad2(p.dayLimit);
+        }
+        return p;
+    }
+    function msNextMeta(meta){
+        const d = new Date(meta.y, meta.m, 1);
+        return msMetaForKey(msMonthKey(d.getFullYear(), d.getMonth() + 1));
+    }
+    function msStats(meta){
+        if(!meta) return null;
+        return cfMonthStats(meta.y, meta.m, meta.dayLimit, !!meta.isPartial);
+    }
+    function msPendingForMonth(y, m, onlyFuture){
+        const key = msMonthKey(y, m);
+        const today = todayStr();
+        const out = [];
+        (holdDataList || []).forEach(function(it){
+            if(String(it.marketType || 'A') !== 'A') return;
+            const c = divCacheMap[it.code];
+            if(!c || !c.records) return;
+            const seen = {};
+            c.records.forEach(function(r){
+                const prog = String(r.ASSIGN_PROGRESS || '');
+                if(/取消|终止|停止/.test(prog)) return;
+                if(!/实施/.test(prog)) return;
+                const per10 = Number(r.PRETAX_BONUS_RMB);
+                if(!isFinite(per10) || per10 <= 0) return;
+                const eq = String(r.EQUITY_RECORD_DATE || '').slice(0, 10);
+                const ex = String(r.EX_DIVIDEND_DATE || '').slice(0, 10);
+                const d = eq || ex;
+                if(!d || d.slice(0, 7) !== key) return;
+                if(onlyFuture && d < today) return;
+                if(d === today && typeof divDueNow === 'function' && divDueNow(d)) return;
+                const dedup = String(it.code || '') + '|' + d + '|' + per10;
+                if(seen[dedup]) return;
+                seen[dedup] = 1;
+                const count = Number(it.count) || 0;
+                if(count <= 0) return;
+                out.push({
+                    name: it.name || it.code || '--',
+                    code: it.code || '',
+                    date: d,
+                    amount: per10 / 10 * count,
+                    type: 'pending'
+                });
+            });
+        });
+        return out;
+    }
+    function msTrades(meta){
+        const start = new Date(meta.y, meta.m - 1, 1).getTime();
+        const end = new Date(meta.y, meta.m, 1).getTime() - 1;
+        let buyCount = 0, sellCount = 0, buyShares = 0, sellShares = 0, count = 0;
+        const all = (holdDataList || []).concat(typeof closedForDivStat === 'function' ? closedForDivStat() : []);
+        all.forEach(function(it){
+            (it.transactions || []).forEach(function(tx){
+                let ts = Number(tx && tx.t);
+                if(!isFinite(ts) || !ts) ts = Date.parse(tx && tx.t);
+                if(!isFinite(ts) || ts < start || ts > end) return;
+                const delta = Number(tx.delta) || 0;
+                if(!delta) return;
+                count += 1;
+                if(delta > 0){ buyCount += 1; buyShares += delta; }
+                else { sellCount += 1; sellShares += -delta; }
+            });
+        });
+        return { count: count, buyCount: buyCount, sellCount: sellCount, buyShares: buyShares, sellShares: sellShares };
+    }
+    function msAnnual(meta){
+        const today = todayStr();
+        const endDate = meta.isPartial ? today : meta.lastDate;
+        let received = 0, count = 0;
+        const all = (holdDataList || []).concat(typeof closedForDivStat === 'function' ? closedForDivStat() : []);
+        all.forEach(function(it){
+            (it.divPaidRecords || []).forEach(function(rec){
+                const d = String(rec.exDate || rec.date || '').slice(0, 10);
+                if(!d || d.slice(0, 4) !== String(meta.y) || d > endDate) return;
+                if(typeof divDueNow === 'function' && !divDueNow(d)) return;
+                const amt = Number(rec.amount) || 0;
+                if(Math.abs(amt) < 0.005) return;
+                received += amt;
+                count += 1;
+            });
+        });
+        let target = 0;
+        try{ target = Number(goalMetrics().target) || 0; }catch(e){ target = 0; }
+        return {
+            received: received, count: count, target: target,
+            progress: target > 0 ? Math.min(1, received / target) : 0,
+            gap: target > 0 ? Math.max(0, target - received) : 0
+        };
+    }
+    function msGroupItems(items, type){
+        const map = {};
+        (items || []).forEach(function(it){
+            const name = String(it.name || '--');
+            if(!map[name]) map[name] = { name: name, amount: 0, count: 0, type: type };
+            map[name].amount += Number(it.amount) || 0;
+            map[name].count += 1;
+        });
+        return Object.keys(map).map(function(k){ return map[k]; }).sort(function(a, b){ return b.amount - a.amount; });
+    }
+    function msComputeModel(meta){
+        const stats = msStats(meta);
+        const prevMeta = msPrevMeta(meta);
+        const prev = prevMeta ? msStats(prevMeta) : null;
+        let targetSummary = null;
+        try{ targetSummary = cfTargetSummary(); }catch(e){ targetSummary = null; }
+        const nearest = targetSummary && targetSummary.nearest;
+        const trades = msTrades(meta);
+        const nextMeta = msNextMeta(meta);
+        const next = nextMeta ? msPendingForMonth(nextMeta.y, nextMeta.m, nextMeta.isPartial) : [];
+        const annual = msAnnual(meta);
+        const top = stats.recItems.length ? msGroupItems(stats.recItems, 'received') : msGroupItems(stats.pendingItems, 'pending');
+        return {
+            key: meta.key, y: meta.y, m: meta.m, ym: meta.ym, label: meta.label,
+            isPartial: meta.isPartial, dayLimit: meta.dayLimit, lastDate: meta.lastDate,
+            total: stats.total, received: stats.received, pending: stats.pending,
+            recCount: stats.recCount, pendCount: stats.pendCount, manualUnsplit: stats.manualUnsplit,
+            prev: prev ? { total: prev.total, received: prev.received } : null,
+            delta: prev ? (stats.received - prev.received) : null,
+            target: (targetSummary && targetSummary.total) ? {
+                done: targetSummary.done, total: targetSummary.total, pct: targetSummary.pct,
+                nearest: nearest ? {
+                    name: nearest.item.name || nearest.item.code || '--',
+                    gap: nearest.gap, current: nearest.current, target: nearest.target
+                } : null
+            } : null,
+            trades: trades, next: next,
+            nextTotal: next.reduce(function(s, x){ return s + (Number(x.amount) || 0); }, 0),
+            annual: annual, top: top,
+            topType: top.length ? top[0].type : 'none',
+            hasData: stats.total > 0.005 || trades.count > 0 || stats.recCount > 0 || stats.pendCount > 0
+        };
+    }
+    function msSnapshotKey(key){ return MS_SNAPSHOT_PREFIX + String(key || ''); }
+    function msReadSnapshot(key){
+        try{
+            const o = JSON.parse(lsGet(msSnapshotKey(key)) || 'null');
+            return o && o.key === key ? o : null;
+        }catch(e){ return null; }
+    }
+    function msWriteSnapshot(model){
+        try{ lsSet(msSnapshotKey(model.key), JSON.stringify(model)); }catch(e){}
+    }
+    function msStoryModel(explicitKey, freeze){
+        const meta = explicitKey ? msMetaForKey(explicitKey) : msStoryMeta();
+        if(!meta) return null;
+        const cached = msReadSnapshot(meta.key);
+        if(cached && !meta.isPartial) return cached;
+        const model = msComputeModel(meta);
+        if(freeze && !meta.isPartial) msWriteSnapshot(model);
+        return model;
+    }
+    function msEsc(s){
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function msMoney(v, withCurrency){
+        return fmtMoneyTop(v, withCurrency !== false);
+    }
+    function msDayLabel(meta){
+        return meta.isPartial ? ('截至 ' + msPad2(meta.dayLimit) + ' 日') : '全月';
+    }
+    function msRenderEntry(){
+        const el = document.getElementById('msEntry');
+        if(!el) return;
+        const model = msStoryModel(null, false);
+        if(!model) return;
+        const kicker = document.getElementById('msEntryKicker');
+        const title = document.getElementById('msEntryTitle');
+        const sub = document.getElementById('msEntrySub');
+        const amount = document.getElementById('msEntryAmount');
+        const tag = document.getElementById('msEntryTag');
+        if(kicker) kicker.innerText = 'MONTHLY STORY · ' + model.ym;
+        if(title) title.innerText = model.label + '回顾';
+        if(sub){
+            if(model.total > 0.005){
+                sub.innerText = '已到账 ' + msMoney(model.received) + ' · 待派发 ' + msMoney(model.pending);
+            }else{
+                sub.innerText = '本月还没有确定现金流';
+            }
+        }
+        if(amount) amount.innerText = model.total > 0.005 ? msMoney(model.total) : '¥0.00';
+        if(tag) tag.innerText = msDayLabel(model);
+        el.classList.remove('hidden');
+    }
+    function renderMonthlyStoryEntry(){ return msRenderEntry(); }
+    function msPageWrap(kicker, title, sub, body, extraCls){
+        return '<div class="ms-page ' + (extraCls || '') + '"><div class="ms-page-kicker">' + kicker + '</div>'
+            + '<div class="ms-page-title">' + title + '</div>'
+            + (sub ? '<div class="ms-page-sub">' + sub + '</div>' : '')
+            + (body || '') + '</div>';
+    }
+    function msBarRow(label, sub, value, pct, cls){
+        return '<div class="ms-bar-row"><div class="ms-bar-head"><div class="ms-bar-label">' + label + '<small>' + sub + '</small></div>'
+            + '<div class="ms-bar-val ' + (cls || '') + '">' + value + '</div></div>'
+            + '<div class="ms-bar-track"><div class="ms-bar-fill ' + (cls || '') + '" style="width:' + Math.max(0, Math.min(100, Number(pct) || 0)) + '%"></div></div></div>';
+    }
+    function msCoverPage(m){
+        const meta = { isPartial: m.isPartial, dayLimit: m.dayLimit, label: m.label };
+        const amount = m.total > 0.005 ? msMoney(m.total) : '¥0.00';
+        return '<div class="ms-page"><div class="ms-cover-month" aria-hidden="true">' + msPad2(m.m) + '</div><div class="ms-cover-mark">MONTHLY STORY · ' + m.ym + '</div>'
+            + '<div class="ms-cover-title">' + (m.total > 0.005 ? '你的现金<br>流过了哪里' : '这个月，<br>现金还在路上') + '</div>'
+            + '<div class="ms-cover-amount' + (amount.length > 11 ? ' is-small' : '') + '">' + msEsc(amount) + '</div>'
+            + '<div class="ms-cover-meta">本月确定现金流 · ' + msDayLabel(meta) + '</div>'
+            + '<div class="ms-cover-rule"></div>'
+            + '<div class="ms-cover-foot"><span>PRIVATE CASHFLOW</span><span>' + (m.delta == null ? '第一份月度回顾' : (m.delta >= 0 ? '已到账较上月 +' + msMoney(m.delta) : '已到账较上月 ' + msMoney(m.delta))) + '</span></div>'
+            + '</div>';
+    }
+    function msStructurePage(m){
+        const total = m.total > 0 ? m.total : 1;
+        const unsplit = m.manualUnsplit ? '<div class="ms-page-sub" style="margin-top:12px;">本月未拆分年度手动值，暂不计入月度结构。</div>' : '';
+        return msPageWrap('结构', '钱，停在了哪里', '已到账是确定落袋，待派发是已公告但还没到账。',
+            '<div class="ms-big">' + msEsc(m.total > 0.005 ? msMoney(m.total) : '¥0.00') + '<small>本月确定现金流</small></div>'
+            + '<div class="ms-bars">'
+            + msBarRow('已到账', '确定落袋 · ' + m.recCount + ' 笔', msMoney(m.received), m.received / total * 100, 'is-received')
+            + msBarRow('待派发', '已公告 · ' + m.pendCount + ' 笔', msMoney(m.pending), m.pending / total * 100, 'is-pending')
+            + (m.manualUnsplit ? msBarRow('年度未拆分', '手动年度值，暂不计入月度', '不计入', 0, '') : '')
+            + '</div>' + unsplit);
+    }
+    function msSourcesPage(m){
+        if(!m.top.length) return '';
+        const pending = m.topType === 'pending';
+        const rows = m.top.slice(0, 4).map(function(x){
+            const share = m.total > 0 ? (x.amount / m.total * 100) : 0;
+            return '<div class="ms-list-row"><div class="ms-list-name"><b>' + msEsc(x.name) + '</b><small>'
+                + (pending ? '待派发 · 已公告' : '已到账 · ' + x.count + ' 笔') + '</small></div>'
+                + '<div class="ms-list-amt">' + msMoney(x.amount) + '<small>' + share.toFixed(1) + '%</small></div></div>';
+        }).join('');
+        return msPageWrap('来源', pending ? '谁，还在路上' : '谁，把现金送来了',
+            pending ? '本月没有已到账流水，先看已公告的待派发。' : '按本月确定现金流占比排序，最多显示 4 只。',
+            '<div class="ms-list">' + rows + '</div>');
+    }
+    function msTargetPage(m){
+        const t = m.target;
+        if(!t) return '';
+        const dots = [];
+        const n = Math.min(6, t.total);
+        for(let i = 0; i < n; i++){
+            let cls = '';
+            if(i < t.done) cls = 'is-done';
+            else if(i === t.done) cls = 'is-current';
+            dots.push('<i class="' + cls + '"></i>');
+        }
+        const near = t.nearest;
+        return msPageWrap('目标', '目标，走到哪了', '只统计目标股数，不把股价波动算成进度。',
+            '<div class="ms-target"><div class="ms-target-num">' + t.done + '<small>/' + t.total + '</small></div>'
+            + '<div class="ms-target-side"><div class="ms-target-label">目标持仓达成</div><div class="ms-dots">' + dots.join('') + '</div>'
+            + '<div class="ms-target-line">' + (near ? '最近：<b>' + msEsc(near.name) + '</b> 还差 <b>' + targetFmtSharesShort(near.gap) + '</b> 股' : '所有目标都已达成') + '</div></div></div>');
+    }
+    function msActionsPage(m){
+        const t = m.trades;
+        if(!t || !t.count) return '';
+        return msPageWrap('动作', '这个月，你动了手', '只记录本月已录入的买卖流水。',
+            '<div class="ms-actions">'
+            + '<div class="ms-action-cell"><b>' + t.buyCount + '</b><span>买入笔数 · ' + targetFmtSharesShort(t.buyShares) + ' 股</span></div>'
+            + '<div class="ms-action-cell"><b>' + t.sellCount + '</b><span>卖出笔数 · ' + targetFmtSharesShort(t.sellShares) + ' 股</span></div>'
+            + '</div><div class="ms-page-sub" style="margin-top:14px;">共 ' + t.count + ' 笔交易；买卖流水会同步影响持仓与成本。</div>');
+    }
+    function msNextPage(m){
+        if(!m.next.length) return '';
+        const rows = m.next.slice(0, 5).map(function(x){
+            return '<div class="ms-list-row"><div class="ms-list-name"><b>' + msEsc(x.name) + '</b><small>' + msEsc(x.date.slice(5)) + ' · 待派发</small></div>'
+                + '<div class="ms-list-amt">' + msMoney(x.amount) + '<small>税前</small></div></div>';
+        }).join('');
+        return msPageWrap('预告', '下个月，已经能看到什么', '只列已公告且仍在实施中的 A 股分红，不含未公告预测。',
+            '<div class="ms-list">' + rows + '</div>'
+            + '<div class="ms-page-sub" style="margin-top:16px;">合计 <b style="color:#eed7a8;">' + msMoney(m.nextTotal) + '</b> 待派发（税前）。</div>');
+    }
+    function msAnnualPage(m){
+        const a = m.annual;
+        const pct = a.target > 0 ? Math.min(100, a.progress * 100) : 0;
+        return msPageWrap('年度', '把一个月，放回一年', '年度累计只算已到账，目标进度使用当前分红目标。',
+            '<div class="ms-big">' + msMoney(a.received) + '<small>年度已到账</small></div>'
+            + (a.target > 0
+                ? '<div class="ms-bars">' + msBarRow('年度目标', '当前目标 ' + msMoney(a.target), pct.toFixed(1) + '%', pct, 'is-pending') + '</div>'
+                    + '<div class="ms-page-sub" style="margin-top:13px;">还差 <b style="color:#eed7a8;">' + msMoney(a.gap) + '</b>；本月已到账占年度 ' + (a.received > 0 ? (m.received / a.received * 100).toFixed(1) : '0.0') + '%。</div>'
+                : '<div class="ms-page-sub" style="margin-top:16px;">还没有设置年度分红目标；本月已到账占年度 ' + (a.received > 0 ? (m.received / a.received * 100).toFixed(1) : '0.0') + '%。</div>'));
+    }
+    function msPosterHtml(m){
+        const amount = m.total > 0.005 ? msMoney(m.total) : '¥0.00';
+        return '<div class="ms-poster">'
+            + '<span class="ms-poster-kicker">MONTHLY STORY · ' + m.ym + '</span>'
+            + '<span class="ms-poster-month">' + m.label + '现金流回顾</span>'
+            + '<span class="ms-poster-amount">' + msEsc(amount) + '</span>'
+            + '<span class="ms-poster-caption">已到账 ' + msMoney(m.received) + ' · 待派发 ' + msMoney(m.pending) + '</span>'
+            + '<div class="ms-poster-grid"><div><span>目标达成</span><b>' + (m.target ? m.target.done + '/' + m.target.total : '--') + '</b></div><div><span>本月动作</span><b>' + (m.trades.count ? m.trades.count + ' 笔' : '无') + '</b></div><div><span>年度已到账</span><b>' + msMoney(m.annual.received) + '</b></div><div><span>下月待派发</span><b>' + (m.nextTotal > 0 ? msMoney(m.nextTotal) : '--') + '</b></div></div>'
+            + '<span class="ms-poster-quote">把每一个月，<br>都放回一年里。</span>'
+            + '<div class="ms-poster-rule"></div>'
+            + '<div class="ms-poster-brand"><span>PRIVATE CASHFLOW</span><span>' + msDayLabel(m) + '</span></div>'
+            + '</div>';
+    }
+    function msPosterPage(m){
+        return '<div class="ms-page ms-poster-page"><div class="ms-page-kicker">分享卡</div>'
+            + msPosterHtml(m)
+            + '<button type="button" class="ms-poster-save" onclick="msSavePoster()">保存分享卡 · 1080×1920</button>'
+            + '<div class="ms-page-sub" style="text-align:center;margin-top:8px;">只展示汇总，不展示个股名称</div></div>';
+    }
+    function msStoryPages(m){
+        const pages = [msCoverPage(m), msStructurePage(m)];
+        const src = msSourcesPage(m);
+        if(src) pages.push(src);
+        const target = msTargetPage(m);
+        if(target) pages.push(target);
+        const actions = msActionsPage(m);
+        if(actions) pages.push(actions);
+        const next = msNextPage(m);
+        if(next) pages.push(next);
+        pages.push(msAnnualPage(m));
+        pages.push(msPosterPage(m));
+        return pages;
+    }
+    function msSetPage(idx){
+        if(!_msModel) return;
+        const pages = document.querySelectorAll('#msPages .ms-page');
+        if(!pages.length) return;
+        _msIndex = Math.max(0, Math.min(pages.length - 1, Number(idx) || 0));
+        for(let i = 0; i < pages.length; i++) pages[i].classList.toggle('is-active', i === _msIndex);
+        const bars = document.querySelectorAll('#msProgress i');
+        for(let i = 0; i < bars.length; i++){
+            bars[i].classList.toggle('is-active', i === _msIndex);
+            bars[i].classList.toggle('is-done', i < _msIndex);
+        }
+        const prev = document.getElementById('msPrev');
+        const next = document.getElementById('msNext');
+        const hint = document.getElementById('msHint');
+        if(prev) prev.classList.toggle('is-hidden', _msIndex === 0);
+        if(next) next.classList.toggle('is-hidden', _msIndex === pages.length - 1);
+        if(hint) hint.innerText = _msIndex === pages.length - 1 ? '截图或保存分享卡' : '左右切换';
+    }
+    function msRender(model){
+        _msModel = model;
+        const pagesEl = document.getElementById('msPages');
+        const progress = document.getElementById('msProgress');
+        const stage = document.getElementById('msStage');
+        if(!pagesEl || !progress || !stage) return;
+        const pages = msStoryPages(model);
+        pagesEl.innerHTML = pages.join('');
+        const pageEls = pagesEl.querySelectorAll('.ms-page');
+        for(let i = 1; i < pageEls.length - 1; i++){
+            const foot = document.createElement('div');
+            foot.className = 'ms-page-foot';
+            foot.innerHTML = '<span>PRIVATE CASHFLOW</span><span>' + msPad2(i + 1) + ' / ' + msPad2(pageEls.length) + '</span>';
+            pageEls[i].appendChild(foot);
+        }
+        progress.innerHTML = pages.map(function(){ return '<i></i>'; }).join('');
+        stage.classList.add('is-open');
+        stage.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('ms-open');
+        msSetPage(0);
+    }
+    function openMonthlyStory(){
+        msRenderEntry();
+        const model = msStoryModel(null, true);
+        if(!model){ if(typeof showToast === 'function') showToast('月度数据还在加载'); return; }
+        msRender(model);
+    }
+    function msCloseStory(){
+        const stage = document.getElementById('msStage');
+        if(stage){
+            stage.classList.remove('is-open');
+            stage.setAttribute('aria-hidden', 'true');
+        }
+        document.body.classList.remove('ms-open');
+    }
+    function msStep(delta){
+        if(!_msModel) return;
+        const total = document.querySelectorAll('#msPages .ms-page').length;
+        msSetPage(Math.max(0, Math.min(total - 1, _msIndex + (Number(delta) || 0))));
+    }
+    function msCanvasText(ctx, text, x, y, size, color, maxW, font, align){
+        let s = size;
+        const family = font || '"Songti SC","Noto Serif SC",Georgia,serif';
+        while(s > 18){
+            ctx.font = '600 ' + s + 'px ' + family;
+            if(ctx.measureText(text).width <= maxW) break;
+            s -= 2;
+        }
+        ctx.fillStyle = color;
+        ctx.textAlign = align || 'left';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText(text, x, y);
+    }
+    function msRoundRect(ctx, x, y, w, h, r){
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+    }
+    function msSavePoster(){
+        const m = _msModel;
+        if(!m){ if(typeof showToast === 'function') showToast('请先打开月度回顾'); return; }
+        try{
+            const c = document.createElement('canvas');
+            c.width = 1080;
+            c.height = 1920;
+            const ctx = c.getContext('2d');
+            if(!ctx) throw new Error('no canvas');
+            const bg = ctx.createLinearGradient(0, 0, 1080, 1920);
+            bg.addColorStop(0, '#171012');
+            bg.addColorStop(.52, '#100b0c');
+            bg.addColorStop(1, '#0b0809');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, 1080, 1920);
+            let glow = ctx.createRadialGradient(900, 70, 0, 900, 70, 950);
+            glow.addColorStop(0, 'rgba(143,36,55,.42)');
+            glow.addColorStop(.55, 'rgba(143,36,55,.09)');
+            glow.addColorStop(1, 'rgba(143,36,55,0)');
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, 0, 1080, 1200);
+            glow = ctx.createRadialGradient(60, 1770, 0, 60, 1770, 720);
+            glow.addColorStop(0, 'rgba(200,162,79,.12)');
+            glow.addColorStop(1, 'rgba(200,162,79,0)');
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, 1050, 1080, 870);
+            ctx.strokeStyle = 'rgba(232,200,138,.22)';
+            ctx.lineWidth = 2;
+            msRoundRect(ctx, 56, 56, 968, 1808, 42);
+            ctx.stroke();
+            msCanvasText(ctx, 'MONTHLY STORY · ' + m.ym, 92, 206, 30, '#b99a6c', 900, '"Songti SC","Noto Serif SC",Georgia,serif');
+            msCanvasText(ctx, '本月现金流回顾', 92, 300, 54, '#f7f1e8', 900);
+            msCanvasText(ctx, (m.total > 0.005 ? msMoney(m.total) : '¥0.00'), 92, 458, 104, '#eed7a8', 880, '"Inter","Helvetica Neue",Arial,sans-serif');
+            msCanvasText(ctx, '本月确定现金流 · ' + msDayLabel(m), 92, 515, 30, '#a9947a', 880);
+            const line = ctx.createLinearGradient(92, 0, 980, 0);
+            line.addColorStop(0, 'rgba(200,162,90,.58)');
+            line.addColorStop(1, 'rgba(200,162,90,0)');
+            ctx.fillStyle = line;
+            ctx.fillRect(92, 570, 888, 2);
+            msCanvasText(ctx, '已到账', 92, 660, 26, '#9e8a73', 420);
+            msCanvasText(ctx, '待派发', 560, 660, 26, '#9e8a73', 420);
+            msCanvasText(ctx, msMoney(m.received), 92, 724, 46, '#8fceb0', 420, '"Inter","Helvetica Neue",Arial,sans-serif');
+            msCanvasText(ctx, msMoney(m.pending), 560, 724, 46, '#e5bd7d', 420, '"Inter","Helvetica Neue",Arial,sans-serif');
+            msCanvasText(ctx, '目标达成', 92, 840, 26, '#9e8a73', 420);
+            msCanvasText(ctx, '本月动作', 560, 840, 26, '#9e8a73', 420);
+            msCanvasText(ctx, (m.target ? m.target.done + ' / ' + m.target.total : '--'), 92, 900, 42, '#eed7a8', 420, '"Inter","Helvetica Neue",Arial,sans-serif');
+            msCanvasText(ctx, (m.trades.count ? m.trades.count + ' 笔' : '无'), 560, 900, 42, '#eed7a8', 420, '"Inter","Helvetica Neue",Arial,sans-serif');
+            msCanvasText(ctx, '年度已到账', 92, 1030, 26, '#9e8a73', 420);
+            msCanvasText(ctx, msMoney(m.annual.received), 92, 1092, 42, '#eed7a8', 800, '"Inter","Helvetica Neue",Arial,sans-serif');
+            msCanvasText(ctx, '下月已公告待派发', 92, 1190, 26, '#9e8a73', 800);
+            msCanvasText(ctx, (m.nextTotal > 0 ? msMoney(m.nextTotal) : '暂无'), 92, 1252, 42, '#eed7a8', 800, '"Inter","Helvetica Neue",Arial,sans-serif');
+            const line2 = ctx.createLinearGradient(92, 0, 980, 0);
+            line2.addColorStop(0, 'rgba(200,162,90,.42)');
+            line2.addColorStop(1, 'rgba(200,162,90,0)');
+            ctx.fillStyle = line2;
+            ctx.fillRect(92, 1350, 888, 2);
+            msCanvasText(ctx, '把每一个月，', 92, 1462, 54, '#f7f1e8', 880);
+            msCanvasText(ctx, '都放回一年里。', 92, 1534, 54, '#f7f1e8', 880);
+            msCanvasText(ctx, '— 现金流 · 月度回顾', 92, 1604, 22, '#9c876f', 880);
+            msCanvasText(ctx, 'PRIVATE CASHFLOW', 92, 1715, 24, '#9c876f', 500, '"Inter","Helvetica Neue",Arial,sans-serif');
+            msCanvasText(ctx, 'MONTHLY REVIEW · ' + m.ym, 92, 1790, 18, '#9c876f', 700, '"Inter","Helvetica Neue",Arial,sans-serif');
+            msCanvasText(ctx, '只展示汇总，不展示个股名称', 700, 1790, 18, '#7f6b55', 330);
+            c.toBlob(function(blob){
+                if(!blob){ if(typeof showToast === 'function') showToast('生成失败，可截图保存'); return; }
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = '现金流-回顾-' + m.key + '.png';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(function(){ URL.revokeObjectURL(url); }, 2400);
+                if(typeof showToast === 'function') showToast('分享卡已生成');
+            }, 'image/png');
+        }catch(e){
+            if(typeof showToast === 'function') showToast('生成失败，可截图保存');
+        }
+    }
+    document.addEventListener('keydown', function(e){
+        const stage = document.getElementById('msStage');
+        if(!stage || !stage.classList.contains('is-open')) return;
+        if(e.key === 'Escape') msCloseStory();
+        else if(e.key === 'ArrowRight') msStep(1);
+        else if(e.key === 'ArrowLeft') msStep(-1);
+    });
     </script>
 
     <!-- ===== ✦ 私人银行便签：数字解释 / 本月明细 ===== -->
@@ -54391,6 +55630,65 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             <button type="button" class="is-ghost" onclick="cfCloseWhy()">知道了</button>
         </div>
         <div class="cf-sheet-note" id="cfWhyNote">数据来自本地持仓与分红流水；待派发为税前，不预测未公告分红。</div>
+    </div>
+
+    <!-- ===== 目标预测：目标跑道抽屉 ===== -->
+    <div id="gfBackdrop" class="cf-sheet-backdrop" onclick="gfClose(event)"></div>
+    <div id="gfSheet" class="cf-sheet" role="dialog" aria-modal="true" aria-labelledby="gfTitle">
+        <div class="cf-sheet-grab" aria-hidden="true"></div>
+        <div class="cf-sheet-head">
+            <div class="min-w-0">
+                <div class="cf-sheet-kicker"><span aria-hidden="true">✦</span><span>GOAL RUNWAY</span></div>
+                <div class="gf-title" id="gfTitle">目标跑道</div>
+            </div>
+            <button type="button" class="cf-sheet-close" onclick="gfClose()" aria-label="关闭">×</button>
+        </div>
+
+        <div class="gf-hero">
+            <div class="gf-hero-kicker" id="gfHeroKicker">距离目标还差</div>
+            <div class="gf-hero-gap"><b id="gfGap">--</b><span>股</span></div>
+            <div class="gf-hero-sub" id="gfHeroSub">正在读取目标与持仓</div>
+            <div class="gf-runway">
+                <div class="gf-track">
+                    <div class="gf-track-fill" id="gfTrackFill" style="width:0%"></div>
+                    <span class="gf-track-tick" style="left:25%"></span>
+                    <span class="gf-track-tick" style="left:50%"></span>
+                    <span class="gf-track-tick" style="left:75%"></span>
+                    <span class="gf-track-dot" id="gfTrackDot" style="left:0%"></span>
+                </div>
+                <div class="gf-track-labels"><span>现在</span><span>25%</span><span>50%</span><span>75%</span><span class="is-target">目标</span></div>
+            </div>
+        </div>
+
+        <div class="gf-sc-list" id="gfScenarios"></div>
+
+        <div class="gf-plan">
+            <div class="gf-plan-head"><b>自定义月投入</b><span>人民币 / 月</span></div>
+            <div class="gf-plan-row">
+                <span class="gf-plan-cur">¥</span>
+                <div class="gf-plan-input"><input id="gfBudgetInput" type="number" inputmode="decimal" min="0" step="100" placeholder="未设置" aria-label="每月投入金额"><span>元</span></div>
+                <button type="button" class="gf-plan-btn" id="gfBudgetApply" onclick="gfApplyBudget()">保存</button>
+                <button type="button" class="gf-plan-clear" onclick="gfClearBudget()">清除</button>
+            </div>
+            <div class="gf-plan-hint" id="gfPlanHint">按现价折算股数，不预测股价。</div>
+        </div>
+        <div class="gf-sheet-note">预测只根据目标股数缺口与买入节奏；不含分红再投、送转股与股价波动。历史节奏取近 90 天净加仓。</div>
+    </div>
+
+    <!-- ===== 月度回顾 Story：全屏月末回顾 ===== -->
+    <div id="msStage" class="ms-stage" role="dialog" aria-modal="true" aria-label="月度回顾" aria-hidden="true">
+        <div class="ms-shell">
+            <div class="ms-top">
+                <div class="ms-progress" id="msProgress" aria-hidden="true"></div>
+                <button type="button" class="ms-close" onclick="msCloseStory()" aria-label="关闭月度回顾">×</button>
+            </div>
+            <div class="ms-pages" id="msPages"></div>
+            <div class="ms-foot">
+                <button type="button" class="ms-nav is-hidden" id="msPrev" onclick="msStep(-1)" aria-label="上一页">←</button>
+                <div class="ms-hint" id="msHint">左右切换</div>
+                <button type="button" class="ms-nav" id="msNext" onclick="msStep(1)" aria-label="下一页">→</button>
+            </div>
+        </div>
     </div>
 </body>
 </html>

@@ -19,7 +19,7 @@
     <meta name="theme-color" content="#FFFFFF">
     <title>细水长流 - 股息持仓记录</title>
     <!-- 版本号：每次更新文件时修改此版本号，手机端会自动检测并刷新 -->
-    <script>window.APP_VERSION = '20261130.689';</script>
+    <script>window.APP_VERSION = '20261130.697';</script>
 
     <script>
         // ===== 图标体系：统一线性 SVG（stroke 1.8 圆角端点，currentColor 继承颜色，em 继承字号） =====
@@ -4420,6 +4420,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             position:relative;
             min-width:0;
             display:block;
+            height:var(--mm-card-h,144px);
             padding:0;border-radius:13px;
             perspective:820px;-webkit-perspective:820px;
             cursor:pointer;-webkit-tap-highlight-color:transparent;
@@ -4430,6 +4431,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         .mm-card.is-down:focus-visible{outline-color:rgba(47,125,90,.42);}
         .mm-flip{
             position:relative;display:grid;
+            height:100%;
+            grid-template-rows:1fr;
             transform-style:preserve-3d;-webkit-transform-style:preserve-3d;
             transition:transform .56s cubic-bezier(.4,0,.2,1);
             will-change:transform;
@@ -4437,6 +4440,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         .mm-face{
             grid-area:1/1;position:relative;
             display:flex;flex-direction:column;min-width:0;
+            height:100%;
             box-sizing:border-box;
             padding:8px 8px 6px;
             border-radius:13px;
@@ -4560,12 +4564,18 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         .mm-card.is-down .mm-empty-dot{background:rgba(47,125,90,.36);box-shadow:0 0 0 3px rgba(47,125,90,.05);}
         .mm-empty-text{font-size:9px;line-height:1.55;color:#A08E80;letter-spacing:.01em;}
+        .mm-list-note{
+            margin-top:auto;padding:4px 1px 0;text-align:right;
+            font-size:7.5px;line-height:1;color:#AD9D91;letter-spacing:.01em;
+        }
+        .mm-card.is-down .mm-list-note{color:#8DA79A;}
         @media (min-width:401px){
             .mm-fold-btn{height:28px;padding:0 9px;}
             .mm-fold-title{font-size:10px;}
             .mm-fold-time,.mm-fold-sub,.mm-fold-action{font-size:8.5px;}
             .mm-body{max-height:230px;}
             .mm-grid{gap:10px;}
+            .mm-card{height:151px;}
             .mm-face{padding:9px 9px 7px;}
             .mm-row{height:23px;}
             .mm-name{font-size:10.5px;}
@@ -15591,7 +15601,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                                 if(ap > 0 && av > 0) asks.push({ p: ap, v: av });
                             }
                         }
-                        result[p] = { name: arr[1], price: parseFloat(arr[3]), changePct: changePct, prevClose: prevClose, change: change, pe: arr.length > 39 ? (parseFloat(arr[39]) || null) : null, pb: arr.length > 46 ? (parseFloat(arr[46]) || null) : null, open: arr.length > 5 ? (parseFloat(arr[5]) || null) : null, high: arr.length > 33 ? (parseFloat(arr[33]) || null) : null, low: arr.length > 34 ? (parseFloat(arr[34]) || null) : null, bids: bids, asks: asks };
+                        result[p] = { name: arr[1], price: parseFloat(arr[3]), changePct: changePct, prevClose: prevClose, change: change, time: arr.length > 30 ? String(arr[30] || '') : '', pe: arr.length > 39 ? (parseFloat(arr[39]) || null) : null, pb: arr.length > 46 ? (parseFloat(arr[46]) || null) : null, open: arr.length > 5 ? (parseFloat(arr[5]) || null) : null, high: arr.length > 33 ? (parseFloat(arr[33]) || null) : null, low: arr.length > 34 ? (parseFloat(arr[34]) || null) : null, bids: bids, asks: asks };
                         }
                     }
                 });
@@ -16398,7 +16408,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                         quoteFetchLastOk = true;
                         quoteUpdatedTs = Date.now();
                         it.nowPrice = q.price;
-                        recordHoldSparkPoint(it.marketType, it.code, q.price, undefined, q.prevClose);
+                        if(q.time) it.quoteTime = q.time;
+                        recordHoldSparkPoint(it.marketType, it.code, q.price, undefined, q.prevClose, q.time);
                         if(q.changePct != null && !isNaN(q.changePct)){
                             it.changePct = q.changePct;
                             // 只有本轮真正拿到最新涨跌幅的标的才允许参与异动提示，
@@ -28476,6 +28487,41 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             if(!(totalMv > 0) || !(maxMv > 0)) return { pct:null, name:'', totalMv:0, maxMv:0 };
             return { pct:maxMv / totalMv * 100, name:maxName, totalMv:totalMv, maxMv:maxMv };
         }
+        // 分红覆盖分母：优先真实支出记录；没有流水时，用流动资金“期初余额 − 期末余额”的净减少作为生活支出代理。
+        // 使用同一年内实际存在的月末快照；不插值，期初取首笔 open/前一观察值，期末取该年最后一笔；当前年不读取未来月份。
+        function liquidSpendYearNet(year){
+            const target = String(year);
+            const currentMonth = assetSnapshotMonth();
+            const currentYear = currentMonth.slice(0, 4);
+            const all = getAssetSnapshotPoints('liquid', 'all').filter(function(p){
+                return p && /^\d{4}-\d{2}$/.test(p.month || '') && isFinite(Number(p.value));
+            });
+            const pts = all.filter(function(p){
+                if(p.month.slice(0, 4) !== target) return false;
+                return target < currentYear || p.month <= currentMonth;
+            });
+            if(!pts.length) return { net:0, months:0, has:false, partial:false };
+            const first = pts[0];
+            const last = pts[pts.length - 1];
+            const firstIdx = all.indexOf(first);
+            const prev = firstIdx > 0 ? all[firstIdx - 1] : null;
+            const opening = first.openValue != null
+                ? Number(first.openValue)
+                : (prev ? Number(prev.value) : NaN);
+            const closing = Number(last.value);
+            if(!isFinite(opening) || !isFinite(closing)) return { net:0, months:0, has:false, partial:false };
+            const startMonth = Number(first.month.slice(5, 7));
+            const endMonth = Number(last.month.slice(5, 7));
+            const months = Math.max(0, endMonth - startMonth + 1);
+            return {
+                net: opening - closing,
+                months: months,
+                has: true,
+                partial: months < 12,
+                start: first.month,
+                end: last.month
+            };
+        }
         function assetDividendCoverage(){
             let div = 0, basis = 'forward';
             try{ div = Number(calcForwardDiv12().total) || 0; }catch(e){ div = 0; }
@@ -28486,18 +28532,46 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const years = cfAggByYear();
             const curY = String(new Date().getFullYear());
             const prevY = String(new Date().getFullYear() - 1);
-            let exp = Number(years[prevY] && years[prevY].out) || 0;
-            let expLabel = '上年支出';
-            if(!(exp > 0)){
-                const Y = years[curY];
-                if(Y && Number(Y.out) > 0){
-                    const months = Object.keys(Y.months || {}).length;
-                    exp = months > 0 ? Number(Y.out) * 12 / months : Number(Y.out);
-                    expLabel = '今年年化';
+            let exp = 0;
+            let expLabel = '';
+            let expShort = '';
+            let reason = '需两期余额';
+            const prevActual = Number(years[prevY] && years[prevY].out) || 0;
+            if(prevActual > 0){
+                exp = prevActual;
+                expLabel = '上年支出';
+                expShort = '上年支出';
+            }else{
+                // 没有支出流水时，以上一年流动资金期初到期末的净减少作为全年生活支出。
+                const prevLiquid = liquidSpendYearNet(prevY);
+                if(prevLiquid.has && prevLiquid.net > 0){
+                    exp = prevLiquid.months >= 12 ? prevLiquid.net : prevLiquid.net * 12 / prevLiquid.months;
+                    expLabel = prevLiquid.months >= 12 ? '上年流动资金净减少' : '上年流动资金年化';
+                    expShort = prevLiquid.months >= 12 ? '上年净减' : '上年年化';
+                }else{
+                    const Y = years[curY];
+                    const curActual = Number(Y && Y.out) || 0;
+                    if(curActual > 0){
+                        const months = Object.keys(Y.months || {}).length;
+                        exp = months > 0 ? curActual * 12 / months : curActual;
+                        expLabel = months > 0 ? '今年支出年化' : '今年支出';
+                        expShort = months > 0 ? '今年年化' : '今年支出';
+                    }else{
+                        const curLiquid = liquidSpendYearNet(curY);
+                        if(curLiquid.has && curLiquid.net > 0){
+                            exp = curLiquid.months >= 12 ? curLiquid.net : curLiquid.net * 12 / curLiquid.months;
+                            expLabel = curLiquid.months >= 12 ? '今年流动资金净减少' : '今年流动资金年化';
+                            expShort = curLiquid.months >= 12 ? '今年净减' : '今年年化';
+                        }else if(prevLiquid.has && prevLiquid.net <= 0){
+                            reason = '上年为净流入';
+                        }else if(curLiquid.has && curLiquid.net <= 0){
+                            reason = '今年为净流入';
+                        }
+                    }
                 }
             }
-            if(!(exp > 0)) return { pct:null, div:div, exp:0, basis:basis, expLabel:'需记录支出' };
-            return { pct:div / exp * 100, div:div, exp:exp, basis:basis, expLabel:expLabel };
+            if(!(exp > 0)) return { pct:null, div:div, exp:0, basis:basis, expLabel:reason, expShort:'', reason:reason };
+            return { pct:div / exp * 100, div:div, exp:exp, basis:basis, expLabel:expLabel, expShort:expShort };
         }
         function assetResCardHtml(o){
             const tag = o.link ? 'button' : 'div';
@@ -28528,9 +28602,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const coverage = assetDividendCoverage();
             const divTone = coverage.pct == null ? null : (coverage.pct >= 100 ? 'is-good' : (coverage.pct >= 50 ? 'is-watch' : 'is-high'));
             const divAccent = coverage.pct == null ? '#B08B54' : (coverage.pct >= 100 ? '#4F8A68' : (coverage.pct >= 50 ? '#B4702C' : '#B5452B'));
-            const divSub = coverage.basis === 'actual'
-                ? ('今年已收 / ' + coverage.expLabel)
-                : ('未来12月 / ' + coverage.expLabel);
+            const divSub = coverage.pct == null
+                ? coverage.reason
+                : ((coverage.basis === 'actual' ? '今年已收' : '未来12月') + '<br>' + coverage.expShort);
             const cards = [
                 assetResCardHtml({
                     label:'负债率',
@@ -28558,7 +28632,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     sub:coverage.pct == null ? coverage.expLabel : divSub,
                     tone:divTone, accent:divAccent,
                     bar:coverage.pct == null ? 0 : Math.min(100, coverage.pct),
-                    title:coverage.pct == null ? '分红覆盖率 · 需要记录年度支出' : ('分红 / 支出 ' + coverage.pct.toFixed(1) + '% · ' + divSub)
+                    title:coverage.pct == null ? ('分红覆盖率 · ' + coverage.reason) : ('分红覆盖率 ' + coverage.pct.toFixed(1) + '% · ' + (coverage.basis === 'actual' ? '今年已收分红' : '未来12个月预估分红') + ' / ' + coverage.expLabel)
                 })
             ];
             box.innerHTML = cards.join('');
@@ -32191,7 +32265,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             let body = '';
             if(rows.length){
                 const list = rows.map(function(r, idx){ return marketMoverRowHtml(r, idx, maxAbs); }).join('');
-                body = '<div class="mm-list" role="list">' + list + '</div>';
+                const note = rows.length < 5
+                    ? '<div class="mm-list-note" aria-hidden="true">仅 ' + rows.length + ' 只' + (isUp ? '上涨' : '下跌') + '</div>'
+                    : '';
+                body = '<div class="mm-list" role="list">' + list + '</div>' + note;
             }else{
                 body = '<div class="mm-empty"><span class="mm-empty-dot"></span><span class="mm-empty-text">'
                     + marketMoverEsc(marketMoverEmptyText(direction)) + '</span></div>';
@@ -32199,7 +32276,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             let backBody = '';
             if(contrib.rows.length){
                 const list = contrib.rows.map(function(r, idx){ return marketMoverContribRowHtml(r, idx, contrib.maxAbs); }).join('');
-                backBody = '<div class="mm-list" role="list">' + list + '</div>';
+                const note = contrib.rows.length < 5
+                    ? '<div class="mm-list-note" aria-hidden="true">仅 ' + contrib.rows.length + ' 只' + (isUp ? '正贡献' : '拖累') + '</div>'
+                    : '';
+                backBody = '<div class="mm-list" role="list">' + list + '</div>' + note;
             }else{
                 backBody = '<div class="mm-empty"><span class="mm-empty-dot"></span><span class="mm-empty-text">'
                     + marketMoverEsc(marketMoverContribEmptyText(direction, contrib)) + '</span></div>';
@@ -36534,7 +36614,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     volUp: '#f25555', volDown: '#2fc57c',
                     areaUp: ['rgba(242,85,85,0.26)', 'rgba(242,85,85,0)'],
                     areaDown: ['rgba(47,197,124,0.26)', 'rgba(47,197,124,0)'],
-                    avg: '#e8b04f', base: '#6b7280', ma: SDKLINE_MA_COLOR_DARK,
+                    avg: '#F3E36B', base: 'rgba(220,226,232,0.82)', baseLabel: '#d8dee5', ma: SDKLINE_MA_COLOR_DARK,
                     sliderBg: '#1b1f24', sliderFill: 'rgba(200,138,75,0.26)',
                     sliderHandle: '#b0824f', sliderText: '#8b939c',
                     sliderDataLine: '#2f343a', sliderDataArea: '#20242a',
@@ -36551,7 +36631,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 volUp: SDKLINE_UP, volDown: SDKLINE_DOWN,
                 areaUp: ['rgba(224,49,49,0.20)', 'rgba(224,49,49,0)'],
                 areaDown: ['rgba(0,160,92,0.20)', 'rgba(0,160,92,0)'],
-                avg: '#d89b3f', base: '#c3bbab', ma: SDKLINE_MA_COLOR,
+                avg: '#E0A91B', base: '#b7a58e', baseLabel: '#8f8477', ma: SDKLINE_MA_COLOR,
                 sliderBg: '#faf7f0', sliderFill: 'rgba(169,100,42,0.14)',
                 sliderHandle: '#c98a4b', sliderText: '#b0a89a',
                 sliderDataLine: '#e8e0d0', sliderDataArea: '#f6f1e6',
@@ -36704,7 +36784,20 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         function sdBookColor(px){
             const t = sdKlineTheme();
             if(!(sdBookPreClose > 0)) return t.text;
-            return px >= sdBookPreClose ? t.up : t.down;
+            // 与昨收持平用曲线同色（深色主题为白），不套涨跌色；容差覆盖两位/三位小数报价。
+            if(Math.abs(px - sdBookPreClose) < 0.0005) return t.trend;
+            return px > sdBookPreClose ? SD_QUOTE_UP_COLOR : SD_QUOTE_DOWN_COLOR;
+        }
+        function sdBookVolColor(){
+            // 五档买卖挂单股数用中性白；右侧分时成交的股数跟随成交价涨跌色。
+            return sdKlineDark ? '#f3f5f7' : '#7f766b';
+        }
+        function sdBookTickColor(px, prevPx){
+            const t = sdKlineTheme();
+            // 右侧分时成交“股数”按相对上一笔成交着色；成交价本身仍按昨收着色。
+            if(!(prevPx > 0)) return sdBookColor(px);
+            if(Math.abs(px - prevPx) < 0.0005) return t.trend;
+            return px > prevPx ? SD_QUOTE_UP_COLOR : SD_QUOTE_DOWN_COLOR;
         }
         function sdBookVolNum(v){
             if(!(v > 0)) return '--';
@@ -36721,7 +36814,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             return '<div class="flex items-center" style="height:17px">'
                 + '<span style="width:18px;font-size:9px;color:' + t.text + '">' + lbl + '</span>'
                 + '<span class="tabular-nums" style="flex:1;font-size:10px;font-weight:600;color:' + sdBookColor(row.p) + '">' + fmtPrice(row.p, sdKlineCode, sdKlineMarket === 'HK') + '</span>'
-                + '<span class="tabular-nums" style="width:30px;text-align:right;font-size:9px;color:' + t.text + '">' + sdBookVolNum(row.v) + '</span>'
+                + '<span class="tabular-nums" style="width:30px;text-align:right;font-size:9px;color:' + sdBookVolColor() + '">' + sdBookVolNum(row.v) + '</span>'
                 + '</div>';
         }
         function sdBookPaint(){
@@ -36747,10 +36840,13 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 if(list.length){
                     for(let i = 0; i < list.length; i++){
                         const x = list[i];
+                        const older = sdBookTicks[i + 1];
+                        const tickPrev = (older && Number(older.price) > 0) ? Number(older.price) : sdBookPreClose;
+                        const tickColor = sdBookTickColor(x.price, tickPrev);
                         ticks += '<div class="flex items-center" style="height:17px">'
                             + '<span class="tabular-nums" style="width:46px;font-size:9px;color:' + t.text + '">' + String(x.t).slice(0, 8) + '</span>'
                             + '<span class="tabular-nums" style="flex:1;font-size:10px;font-weight:600;color:' + sdBookColor(x.price) + '">' + fmtPrice(x.price, sdKlineCode, sdKlineMarket === 'HK') + '</span>'
-                            + '<span class="tabular-nums" style="width:30px;text-align:right;font-size:9px;color:' + t.text + '">' + sdBookVolNum(x.v) + '</span>'
+                            + '<span class="tabular-nums" style="width:30px;text-align:right;font-size:9px;color:' + tickColor + '">' + sdBookVolNum(x.v) + '</span>'
                             + '</div>';
                     }
                     for(let i = list.length; i < 5; i++) ticks += '<div style="height:17px"></div>';
@@ -36764,11 +36860,14 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 if(!list.length){
                     html = '<div style="height:72px" class="flex items-center justify-center"><span style="font-size:10px;color:' + t.text + '">暂无成交数据</span></div>';
                 } else {
-                    html = list.map(function(x){
+                    html = list.map(function(x, i){
+                        const older = sdBookTicks[i + 1];
+                        const tickPrev = (older && Number(older.price) > 0) ? Number(older.price) : sdBookPreClose;
+                        const tickColor = sdBookTickColor(x.price, tickPrev);
                         return '<div class="flex items-center" style="height:17px">'
                             + '<span class="tabular-nums" style="width:54px;font-size:9px;color:' + t.text + '">' + String(x.t).slice(0, 8) + '</span>'
                             + '<span class="tabular-nums" style="flex:1;font-size:10px;font-weight:600;color:' + sdBookColor(x.price) + '">' + fmtPrice(x.price, sdKlineCode, sdKlineMarket === 'HK') + '</span>'
-                            + '<span class="tabular-nums" style="font-size:9px;color:' + t.text + '">' + sdBookFmtVol(x.v) + '</span>'
+                            + '<span class="tabular-nums" style="font-size:9px;color:' + tickColor + '">' + sdBookFmtVol(x.v) + '</span>'
                             + '</div>';
                     }).join('');
                 }
@@ -37043,10 +37142,59 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             let lastIdx = -1;
             for(let i = prices.length - 1; i >= 0; i--){ if(prices[i] != null){ lastIdx = i; break; } }
             const lineColor = t.trend;
-            const base = preClose || lo;
-            const span = Math.max(hi - base, base - lo) * 1.06 || base * 0.02;
+            const hasPre = preClose > 0;
+            const base = hasPre ? preClose : (Number.isFinite(lo) ? lo : 0);
+            const hiPx = Number.isFinite(hi) ? hi : base;
+            const loPx = Number.isFinite(lo) ? lo : base;
+            // 东财式：基准线固定在绘图区正中间，上下幅度对称。
+            // 取涨跌中更大的那一边作为半幅，另一边用相同幅度反推价格（不一定是当日真实极值）。
+            const upDev = hasPre ? Math.max(0, hiPx - base) : 0;
+            const downDev = hasPre ? Math.max(0, base - loPx) : 0;
+            const maxDev = Math.max(upDev, downDev);
+            let highMark = hiPx, lowMark = loPx;
+            if(hasPre && maxDev > 0){
+                if(downDev > upDev){
+                    highMark = base + maxDev;      // 跌幅更大：上边用对称反推价
+                }else{
+                    lowMark = base - maxDev;       // 涨幅更大/持平：下边用对称反推价
+                }
+            }
+            const maxPct = hasPre ? maxDev / base * 100 : 0;
+            const topPctText = hasPre ? '+' + Math.abs(maxPct).toFixed(2) + '%' : '';
+            const bottomPctText = hasPre ? '-' + Math.abs(maxPct).toFixed(2) + '%' : '';
+            let axisMin = hasPre ? base - maxDev : loPx;
+            let axisMax = hasPre ? base + maxDev : hiPx;
+            if(!(axisMax > axisMin)){
+                const pad = Math.max(Math.abs(base) * 0.005, 0.01);
+                axisMin = base - pad; axisMax = base + pad;
+            }
             const areaStops = [{ offset: 0, color: t.trendArea[0] }, { offset: 1, color: t.trendArea[1] }];
             const dateTxt = String(last.d || '').slice(0, 10);
+            const fmtPx = function(v){ return fmtPrice(v, sdKlineCode, sdKlineMarket === 'HK'); };
+            const pctColor = function(v){
+                if(!hasPre) return t.text;
+                if(v > base) return SD_QUOTE_UP_COLOR;
+                if(v < base) return SD_QUOTE_DOWN_COLOR;
+                return '#e8d9bc';
+            };
+            const labelAt = function(text, color, pos, align){
+                return { show: true, position: pos, formatter: text, color: color, fontSize: 9, fontWeight: 600, align: align, padding: [0, 0, 0, 0], opacity: 1 };
+            };
+            const noLine = { color: 'transparent', width: 0.5, opacity: 0.01 };
+            const markData = [
+                { yAxis: highMark, lineStyle: noLine, label: labelAt(fmtPx(highMark), pctColor(highMark), 'insideStartBottom', 'left') },
+                { yAxis: lowMark, lineStyle: noLine, label: labelAt(fmtPx(lowMark), pctColor(lowMark), 'insideStartTop', 'left') }
+            ];
+            if(hasPre){
+                markData.splice(1, 0, {
+                    yAxis: base, lineStyle: { color: t.base, type: 'dashed', width: 1.2, opacity: 1 },
+                    label: labelAt(fmtPx(base), t.baseLabel, 'insideStartTop', 'left')
+                });
+                markData.push(
+                    { yAxis: highMark, lineStyle: noLine, label: labelAt(topPctText, pctColor(highMark), 'insideEndBottom', 'right') },
+                    { yAxis: lowMark, lineStyle: noLine, label: labelAt(bottomPctText, pctColor(lowMark), 'insideEndTop', 'right') }
+                );
+            }
             inst.setOption({
                 animation: true,
                 animationDuration: 200,
@@ -37061,10 +37209,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                       axisLabel: { show: true, fontSize: 9, color: t.text, margin: 5, interval: function(idx, val){ const wl = sdKlineMarket === 'HK' ? ['09:30','10:30','11:30','14:00','15:00','16:00'] : ['09:30','10:30','11:30','14:00','15:00']; return wl.indexOf(val) >= 0; }, hideOverlap: true } }
                 ],
                 yAxis: [
-                    { min: Number((base - span).toFixed(3)), max: Number((base + span).toFixed(3)), splitNumber: 4, position: 'left',
-                      axisLine: { show: false }, axisTick: { show: false },
-                      axisLabel: { inside: true, margin: 2, align: 'left', fontSize: 9, color: t.text, formatter: function(v){ return Number(v).toFixed(2); } },
-                      splitLine: { lineStyle: { color: t.grid, type: 'dashed' } } },
+                    { min: Number(axisMin.toFixed(3)), max: Number(axisMax.toFixed(3)), splitNumber: 4, position: 'left',
+                      axisLine: { show: false }, axisTick: { show: false }, axisLabel: { show: false },
+                      splitLine: { lineStyle: { color: t.grid, type: 'dashed', opacity: sdKlineDark ? 0.28 : 0.45 } } },
                     { gridIndex: 1, scale: true, splitNumber: 1, position: 'left', axisLine: { show: false }, axisTick: { show: false },
                       axisLabel: { inside: true, margin: 2, align: 'left', fontSize: 9, color: t.text, formatter: function(v){ return v >= 10000 ? (v / 10000).toFixed(0) + '万' : v; } },
                       splitLine: { show: false } }
@@ -37073,12 +37220,12 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     { name: '价格', type: 'line', data: prices, showSymbol: false, smooth: false,
                       lineStyle: { width: 1.1, color: lineColor },
                       areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: areaStops } },
-                      markLine: { silent: true, symbol: 'none', label: { show: false }, lineStyle: { color: t.base, type: 'dashed', width: 1 }, data: [{ yAxis: preClose }] },
+                      markLine: { silent: true, symbol: 'none', label: { show: false }, z: 10, lineStyle: { color: t.base, type: 'dashed', width: 1.2 }, data: markData },
                       markPoint: lastIdx >= 0 ? { silent: true, symbol: 'circle', symbolSize: 5,
                         data: [{ coord: [lastIdx, prices[lastIdx]] }],
                         itemStyle: { color: lineColor, borderColor: t.bg, borderWidth: 1 },
                         label: { show: false } } : undefined },
-                    { name: '均价', type: 'line', data: avgs, showSymbol: false, smooth: false, lineStyle: { width: 1, color: t.trend, opacity: 0.55 } },
+                    { name: '均价', type: 'line', data: avgs, showSymbol: false, smooth: false, z: 3, lineStyle: { width: 1.2, color: t.avg, opacity: 0.96 } },
                     { name: '成交量', type: 'bar', xAxisIndex: 1, yAxisIndex: 1, data: vols, barMaxWidth: 3 }
                 ]
             }, true);
@@ -50924,6 +51071,12 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const p2 = function(n){ return String(n).padStart(2, '0'); };
             return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
         }
+        // 腾讯行情时间形如 20261130112132；也兼容带分隔符的日期。用于识别节假日/陈旧报价，避免把上一交易日写进今天。
+        function holdSparkQuoteDateKey(quoteTime){
+            const digits = String(quoteTime || '').replace(/\D/g, '');
+            if(digits.length < 8) return '';
+            return digits.slice(0, 4) + '-' + digits.slice(4, 6) + '-' + digits.slice(6, 8);
+        }
         function loadHoldSparkDayHistory(){
             if(window.__holdSparkDayHistory) return window.__holdSparkDayHistory;
             let obj = {};
@@ -50969,34 +51122,46 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 try{ lsSet(HOLD_SPARK_DAY_KEY, JSON.stringify(loadHoldSparkDayHistory())); }catch(e){}
             }, 1200);
         }
-        // 记录窗口：交易日 9:00 起；A 股到 15:00、港股到 16:00，午间不记；按 5 分钟整点归桶，每桶只记第一个成功报价。
-        // 每天的首个点固定为上一交易日收盘价（9:00），之后才是当天 5 分钟报价，保证起始基准正确。
+        // 记录窗口：交易日 9:30 起；A 股到 15:00、港股到 16:00，午间不记；按 5 分钟整点归桶，每桶只记第一个成功报价。
+        // 9:00–9:30 不记、不画，避免把集合竞价/盘前报价混进当天分时。
+        function holdSparkMarketSession(market){
+            const isHk = String(market || '').toUpperCase() === 'HK';
+            return { morningStart: 570, morningEnd: isHk ? 720 : 690, afternoonStart: 780, afternoonEnd: isHk ? 960 : 900 };
+        }
+        function holdSparkPointInSession(pt, market, dayKey){
+            const d = new Date(Number(pt && pt.t));
+            if(!isFinite(d.getTime())) return false;
+            if(dayKey && holdSparkDateKey(d) !== dayKey) return false;
+            const s = holdSparkMarketSession(market);
+            const mins = d.getHours() * 60 + d.getMinutes();
+            return (mins >= s.morningStart && mins <= s.morningEnd)
+                || (mins >= s.afternoonStart && mins <= s.afternoonEnd);
+        }
+        function holdSparkPointsForDay(days, dayKey, market, untilTs){
+            const src = (days && days[dayKey]) || [];
+            return src.filter(function(pt){
+                if(untilTs && Number(pt && pt.t) > Number(untilTs)) return false;
+                return holdSparkPointInSession(pt, market, dayKey);
+            });
+        }
         function holdSparkDaySlot(now, market){
             if(!isTradingDay(now)) return null;
-            const isHk = String(market || '').toUpperCase() === 'HK';
-            const morningEnd = isHk ? 720 : 690; // 港股 12:00，A 股 11:30
-            const afternoonEnd = isHk ? 960 : 900; // 港股 16:00，A 股 15:00
+            const s = holdSparkMarketSession(market);
             const mins = now.getHours() * 60 + now.getMinutes();
-            const inMorning = mins >= 540 && mins <= morningEnd;
-            const inAfternoon = mins >= 780 && mins <= afternoonEnd;
+            const inMorning = mins >= s.morningStart && mins <= s.morningEnd;
+            const inAfternoon = mins >= s.afternoonStart && mins <= s.afternoonEnd;
             if(!inMorning && !inAfternoon) return null;
             const bucket = Math.floor(mins / 5) * 5;
             const slotDate = new Date(now.getTime());
             slotDate.setHours(Math.floor(bucket / 60), bucket % 60, 0, 0);
             return { dateKey: holdSparkDateKey(slotDate), ts: slotDate.getTime() };
         }
-        function holdSparkPrevClose(days, todayKey, fallback){
+        function holdSparkPrevKey(days, todayKey){
             let prevKey = '';
             Object.keys(days || {}).forEach(function(ds){
                 if(ds < todayKey && days[ds] && days[ds].length && ds > prevKey) prevKey = ds;
             });
-            if(prevKey){
-                const arr = days[prevKey];
-                const last = arr[arr.length - 1];
-                if(last && Number(last.p) > 0) return Number(last.p);
-            }
-            const f = Number(fallback);
-            return isFinite(f) && f > 0 ? f : 0;
+            return prevKey;
         }
         function recordHoldSparkDayPoint(market, code, price, atTs, prevClose){
             const p = Number(price);
@@ -51009,86 +51174,68 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const key = holdSparkKey(market, code);
             const days = hist[key] || (hist[key] = {});
             const pts = days[slot.dateKey] || (days[slot.dateKey] = []);
-            const seedDate = new Date(now.getTime());
-            seedDate.setHours(9, 0, 0, 0);
-            const seedTs = seedDate.getTime();
-            let seedVal = Number(prevClose);
-            if(!isFinite(seedVal) || seedVal <= 0){
-                seedVal = holdSparkPrevClose(days, slot.dateKey, 0);
-            }
-            if(!seedVal || seedVal <= 0){
-                const legacy = loadHoldSparkHistory()[key] || [];
-                const lastLegacy = Number(legacy[legacy.length - 1]);
-                if(isFinite(lastLegacy) && lastLegacy > 0) seedVal = lastLegacy;
-            }
-            let changed = false;
-            if(!pts.length){
-                if(seedVal > 0){
-                    pts.push({ t: seedTs, p: seedVal });
-                    changed = true;
-                }
-                if(slot.ts > seedTs || (!seedVal && slot.ts === seedTs)){
-                    pts.push({ t: slot.ts, p: p });
-                    changed = true;
-                }
-            } else {
-                // 若历史当天数据缺少 9:00 基准，补上；若 9:00 点已被当天报价占用，用昨收校正。
-                if(seedVal > 0){
-                    if(pts[0].t > seedTs){
-                        pts.unshift({ t: seedTs, p: seedVal });
-                        changed = true;
-                    } else if(pts[0].t === seedTs && Math.abs(Number(pts[0].p) - seedVal) > 0.000001){
-                        pts[0].p = seedVal;
-                        changed = true;
-                    }
-                }
-                const last = pts[pts.length - 1];
-                if(!last || last.t < slot.ts){
-                    pts.push({ t: slot.ts, p: p });
-                    changed = true;
-                }
+            // 清掉旧版本留下的 9:00 基准及 9:00–9:30 盘前点；新曲线只从 9:30 开始。
+            const valid = pts.filter(function(pt){ return holdSparkPointInSession(pt, market, slot.dateKey); });
+            let changed = valid.length !== pts.length;
+            if(changed){ pts.length = 0; Array.prototype.push.apply(pts, valid); }
+            const last = pts[pts.length - 1];
+            if(!last || last.t < slot.ts){
+                pts.push({ t: slot.ts, p: p });
+                changed = true;
             }
             if(!changed) return;
             const keys = Object.keys(days).sort();
             while(keys.length > 3) delete days[keys.shift()];
             saveHoldSparkDayHistorySoon();
         }
-        // 卡片只取“当前交易日”或“最近已收盘交易日”；交易日 9 点前、周末与节假日沿用上一交易日。
+        function holdSparkPrevSeries(days, todayKey, market, key){
+            const prevKey = holdSparkPrevKey(days, todayKey);
+            if(prevKey){
+                const pts = holdSparkPointsForDay(days, prevKey, market);
+                if(pts.length >= 2) return pts.map(function(pt){ return pt.p; });
+            }
+            // 新版按日数据还没积累时，沿用旧版最近 20 个价格点，保证上一交易日不空白。
+            const legacy = (loadHoldSparkHistory()[key] || []).slice(-20);
+            return legacy.length >= 2 ? legacy : [];
+        }
+        // 卡片只取“当前交易日”或“最近已收盘交易日”：
+        // 交易日 9:00 前→上一交易日；9:00–9:30→空白；9:30 后→仅当天，没有当天点也保持空白。
+        // 周末→上一交易日。当天数据只保留 9:30–11:30 / 13:00–15:00（港股 9:30–12:00 / 13:00–16:00）。
         function getHoldCardSparkPoints(item, atTs){
             const now = atTs ? new Date(Number(atTs)) : new Date();
-            const key = holdSparkKey(item && item.marketType, item && item.code);
+            const market = item && item.marketType;
+            const key = holdSparkKey(market, item && item.code);
             const days = loadHoldSparkDayHistory()[key] || {};
             const todayKey = holdSparkDateKey(now);
-            const todayPts = days[todayKey] || [];
+            const todayPts = holdSparkPointsForDay(days, todayKey, market, now.getTime());
             const mins = now.getHours() * 60 + now.getMinutes();
-            // 交易日 9 点以后且已有当天数据：只显示当天；收盘后当天数据仍作为最近完整交易日显示。
-            if(isTradingDay(now) && mins >= 540 && todayPts.length){
+            if(isTradingDay(now)){
+                if(mins < 540){
+                    return holdSparkPrevSeries(days, todayKey, market, key);
+                }
+                if(mins < 570){
+                    // 工作日 9:00–9:30 正常清空；若行情时间仍停在上一交易日（节假日休市），继续显示上一交易日。
+                    const qDate = holdSparkQuoteDateKey(item && item.quoteTime);
+                    if(qDate && qDate < todayKey) return holdSparkPrevSeries(days, todayKey, market, key);
+                    return [];
+                }
+                if(!todayPts.length){
+                    // 工作日但行情时间仍是上一交易日（节假日休市/尚未开盘更新）→ 继续显示上一交易日。
+                    const qDate = holdSparkQuoteDateKey(item && item.quoteTime);
+                    if(qDate && qDate < todayKey) return holdSparkPrevSeries(days, todayKey, market, key);
+                    return [];
+                }
                 return todayPts.map(function(pt){ return pt.p; });
             }
-            let prevKey = '';
-            Object.keys(days).forEach(function(ds){
-                if(ds < todayKey && days[ds] && days[ds].length && ds > prevKey) prevKey = ds;
-            });
-            if(prevKey){
-                return days[prevKey].map(function(pt){ return pt.p; });
-            }
-            // 新表还没有记录时，沿用旧版最近 20 个价格点，保证升级后的上一交易日曲线不消失。
-            const legacy = (loadHoldSparkHistory()[key] || []).slice(-20);
-            if(legacy.length) return legacy;
-            // 完全没有历史时，用昨收/开盘/现价做临时兜底，不写入历史。
-            const nowPrice = Number(item && item.nowPrice);
-            const prev = Number(item && item.prevClose);
-            const open = Number(item && item.openPrice);
-            if(isFinite(nowPrice) && nowPrice > 0){
-                if(isFinite(prev) && prev > 0 && isFinite(open) && open > 0) return [prev, open, nowPrice];
-                if(isFinite(prev) && prev > 0) return [prev, nowPrice];
-                return [nowPrice];
-            }
-            return [];
+            return holdSparkPrevSeries(days, todayKey, market, key);
         }
-        function recordHoldSparkPoint(market, code, price, atTs, prevClose){
+        function recordHoldSparkPoint(market, code, price, atTs, prevClose, quoteTime){
             const p = Number(price);
             if(!isFinite(p) || p <= 0) return;
+            const atDate = atTs ? new Date(Number(atTs)) : new Date();
+            const quoteDate = holdSparkQuoteDateKey(quoteTime);
+            // 陈旧报价不写当天：交易日 9:30 后如果接口仍返回上一交易日时间，说明休市/尚未更新。
+            if(quoteDate && quoteDate !== holdSparkDateKey(atDate)) return;
             // 首页卡片的新窗口单独记 5 分钟点；旧的近 20 次价格仍保留给详情迷你图，互不影响。
             recordHoldSparkDayPoint(market, code, p, atTs, prevClose);
             const hist = loadHoldSparkHistory();
@@ -51128,59 +51275,74 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             }
             return out;
         }
-        function sparkPathD(points, w, h, padY){
-            if(!points || !points.length) return '';
-            const vals = points.length === 1 ? [points[0], points[0]] : points.slice();
+        function isHoldCardSparkTodaySeries(item, atTs){
+            const now = atTs ? new Date(Number(atTs)) : new Date();
+            if(!isTradingDay(now)) return false;
+            const mins = now.getHours() * 60 + now.getMinutes();
+            if(mins < 570) return false;
+            const market = item && item.marketType;
+            const key = holdSparkKey(market, item && item.code);
+            const days = loadHoldSparkDayHistory()[key] || {};
+            return holdSparkPointsForDay(days, holdSparkDateKey(now), market, now.getTime()).length > 0;
+        }
+        function sparkRange(points, refVal){
+            const vals = (points || []).slice();
+            const ref = Number(refVal);
+            if(isFinite(ref) && ref > 0) vals.push(ref);
+            if(!vals.length) return { min: 0, max: 1 };
             let min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
-            if(min === max){ min -= 0.001; max += 0.001; }
-            const py = padY == null ? 5 : padY;
-            const usable = h - py * 2;
-            const pts = vals.map(function(v, i){
-                const x = vals.length === 1 ? 0 : (i / (vals.length - 1)) * w;
-                const y = py + (max - v) / (max - min) * usable;
-                return { x: x, y: y };
-            });
-            if(pts.length === 2){
-                return 'M' + pts[0].x.toFixed(2) + ',' + pts[0].y.toFixed(2)
-                    + ' L' + pts[1].x.toFixed(2) + ',' + pts[1].y.toFixed(2);
+            if(min === max){
+                const eps = Math.max(Math.abs(min) * 0.001, 0.001);
+                min -= eps; max += eps;
             }
-            // Catmull-Rom → 三次贝塞尔：保留数据拐点，但消除折线锯齿
+            return { min: min, max: max };
+        }
+        function sparkYFor(v, min, max, h, padY){
+            const py = padY == null ? 5 : padY;
+            return py + (max - v) / (max - min) * (h - py * 2);
+        }
+        function sparkPathD(points, w, h, padY, refVal){
+            if(!points || !points.length) return '';
+            const range = sparkRange(points, refVal);
+            const py = padY == null ? 5 : padY;
+            const pts = points.map(function(v, i){
+                const x = points.length === 1 ? 0 : (i / (points.length - 1)) * w;
+                return { x: x, y: sparkYFor(v, range.min, range.max, h, py) };
+            });
+            // 卡片是 5 分钟采样点，直接连真实采样点，避免样条平滑制造不存在的峰谷。
             let d = 'M' + pts[0].x.toFixed(2) + ',' + pts[0].y.toFixed(2);
-            for(let i = 0; i < pts.length - 1; i++){
-                const p0 = pts[i - 1] || pts[i];
-                const p1 = pts[i];
-                const p2 = pts[i + 1];
-                const p3 = pts[i + 2] || p2;
-                const cp1x = p1.x + (p2.x - p0.x) / 6;
-                const cp1y = p1.y + (p2.y - p0.y) / 6;
-                const cp2x = p2.x - (p3.x - p1.x) / 6;
-                const cp2y = p2.y - (p3.y - p1.y) / 6;
-                d += ' C' + cp1x.toFixed(2) + ',' + cp1y.toFixed(2)
-                    + ' ' + cp2x.toFixed(2) + ',' + cp2y.toFixed(2)
-                    + ' ' + p2.x.toFixed(2) + ',' + p2.y.toFixed(2);
+            for(let i = 1; i < pts.length; i++){
+                d += ' L' + pts[i].x.toFixed(2) + ',' + pts[i].y.toFixed(2);
             }
             return d;
         }
         function sparkSvgInner(item, w, h, color){
             const rawPts = getHoldCardSparkPoints(item);
-            // 只有一个点无法构成走势，保留一条 1px 灰基线；两个点起即可显示当天走势。
-            if(!rawPts || rawPts.length < 2){
-                return '<path d="M0,' + (h/2) + ' L' + w + ',' + (h/2) + '" stroke="#d9cbbb" stroke-width="1" fill="none" opacity=".8"/>';
+            // 没有有效点时保持空白；只有一个点时只画起点，不铺一条假基线。
+            if(!rawPts || !rawPts.length) return '';
+            const pts = rawPts.map(Number).filter(function(v){ return isFinite(v) && v > 0; });
+            if(!pts.length) return '';
+            // 只有当天分时用“昨收”做参考线；上一交易日曲线不使用今天报价的昨收，避免基准错位。
+            const refVal = isHoldCardSparkTodaySeries(item) ? Number(item && item.prevClose) : NaN;
+            const validRef = isFinite(refVal) && refVal > 0 ? refVal : null;
+            const range = sparkRange(pts, validRef);
+            const padY = 5;
+            const baseY = validRef == null ? null : sparkYFor(validRef, range.min, range.max, h, padY);
+            const refLine = validRef == null ? ''
+                : '<line x1="0" y1="' + baseY.toFixed(2) + '" x2="' + w + '" y2="' + baseY.toFixed(2) + '" stroke="#cbb7a3" stroke-width="1" stroke-dasharray="2 2" opacity=".55"/>';
+            if(pts.length < 2){
+                const y = validRef == null ? h / 2 : sparkYFor(pts[0], range.min, range.max, h, padY);
+                return refLine + '<circle cx="1" cy="' + y.toFixed(2) + '" r="1.8" fill="' + color + '" opacity=".9"/>';
             }
-            const pts = smoothSparkVals(rawPts);
-            const d = sparkPathD(pts, w, h, 5);
-            if(!d){
-                return '<path d="M0,' + (h/2) + ' L' + w + ',' + (h/2) + '" stroke="#d9cbbb" stroke-width="1" fill="none" opacity=".8"/>';
-            }
-            const vals = pts;
-            let min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
-            if(min === max){ min -= 0.001; max += 0.001; }
-            const baseY = h - 5;
-            const areaD = d + ' L' + w + ',' + baseY + ' L0,' + baseY + ' Z';
+            const d = sparkPathD(pts, w, h, padY, validRef);
+            if(!d){ return refLine; }
+            const baseAreaY = h - padY;
+            const areaD = d + ' L' + w + ',' + baseAreaY + ' L0,' + baseAreaY + ' Z';
             const end = pts[pts.length - 1];
-            const y = 5 + (max - end) / (max - min) * (h - 10);
+            const y = sparkYFor(end, range.min, range.max, h, padY);
             const dot = '<circle cx="' + w + '" cy="' + y.toFixed(2) + '" r="1.8" fill="' + color + '" opacity=".9"/>';
-            return '<path d="' + areaD + '" fill="' + color + '" opacity=".07" stroke="none"/>'
+            return refLine
+                + '<path d="' + areaD + '" fill="' + color + '" opacity=".07" stroke="none"/>'
                 + '<path d="' + d + '" stroke="' + color + '" stroke-width="1.28" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
                 + dot;
         }
@@ -54770,17 +54932,19 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         if('scrollRestoration' in history){ history.scrollRestoration = 'manual'; }
         window.scrollTo(0, 0);
 
-        // 判断是否为A股交易时间（周一到周五 9:30-16:00）
+        // 判断是否为交易时段（A 股 9:30–11:30 / 13:00–15:00；有港股时上午延到 12:00、下午延到 16:00）
         function isTradingTime(){
             const now = new Date();
             const day = now.getDay(); // 0=周日, 6=周六
             if(day === 0 || day === 6) return false;
             const timeMin = now.getHours() * 60 + now.getMinutes();
-            // 交易时间：9:00开始拉取最新行情（9:00-9:15集合竞价前接口返回涨跌幅0，符合券商显示）
-            // 9:15-9:25集合竞价，9:30-11:30上午连续竞价，13:00-15:00下午连续竞价
-            // 午休11:30-13:00行情不变，可停止刷新以节省资源
-            if(timeMin >= 9 * 60 && timeMin <= 11 * 60 + 30) return true;
-            if(timeMin >= 13 * 60 && timeMin <= 16 * 60) return true;
+            // 9:00 开始拉取盘前/开盘行情；9:30 后分时卡片才记录与绘制。
+            const hasHk = typeof holdDataList !== 'undefined' && Array.isArray(holdDataList)
+                && holdDataList.some(function(it){ return it && it.marketType === 'HK'; });
+            const morningEnd = hasHk ? 12 * 60 : 11 * 60 + 30;
+            const afternoonEnd = hasHk ? 16 * 60 : 15 * 60;
+            if(timeMin >= 9 * 60 && timeMin <= morningEnd) return true;
+            if(timeMin >= 13 * 60 && timeMin <= afternoonEnd) return true;
             return false;
         }
 

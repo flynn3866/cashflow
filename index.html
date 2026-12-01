@@ -10881,6 +10881,27 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             </div>
             <div id="cfYearChart" style="width:100%;height:210px"></div>
         </div>
+        <!-- 收支记录：最新 10 条，加载更多 / 收起 -->
+        <div class="bg-white rounded-2xl card-shadow overflow-hidden mb-4">
+            <div class="px-4 pt-3 pb-2.5 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="section-mark"></div>
+                    <span class="text-[13px] font-semibold text-gray-700">收支记录</span>
+                </div>
+                <div id="cfDetailCount" class="text-[10px] text-gray-400 bg-gray-50 rounded-full px-2.5 py-1 shrink-0">--</div>
+            </div>
+            <div class="border-t border-gray-100"></div>
+            <div class="px-4 py-2 grid grid-cols-[minmax(0,1fr)_96px_80px] gap-2 text-[10px] text-gray-400 items-center bg-gray-50/60 border-b border-gray-100">
+                <span>类型/日期</span>
+                <span class="text-right">金额</span>
+                <span class="text-right">浮盈</span>
+            </div>
+            <div id="cfDetailList"></div>
+            <div id="cfDetailMoreWrap" class="hidden px-4 pb-3">
+                <button id="cfDetailMoreBtn" onclick="loadMoreCfDetail()" class="w-full py-3 rounded-xl bg-gray-50 text-gray-500 text-sm font-medium active:scale-95 transition-transform">加载更多</button>
+                <button id="cfDetailCollapseBtn" onclick="collapseCfDetail()" class="hidden w-full mt-2 py-3 rounded-xl bg-gray-50 text-gray-400 text-sm font-medium active:scale-95 transition-transform">收起</button>
+            </div>
+        </div>
         <!-- 底部悬浮：记一笔（与首页浮动加号一致：右下角圆形） -->
         <button onclick="openCfAdd()" id="cfAddFab" class="fixed bottom-[7.5rem] right-5 w-12 h-12 bg-gradient-to-br from-accent to-orange-700 text-white rounded-full flex items-center justify-center text-xl shadow-lg shadow-orange-500/30 active:scale-95 transition-transform z-30" style="margin-bottom: env(safe-area-inset-bottom);">
             <i class="fa fa-plus"></i>
@@ -26482,12 +26503,16 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 let tp = Number(t.price) || 0;
                 if(tp < 0) tp = 0; // 负价迁移股：明细成交价按 0 显示，金额不计入
                 const tProfit = (t.tProfit != null && isFinite(Number(t.tProfit))) ? Number(t.tProfit) : null;
+                const priceText = '成交价 ' + (isHk ? 'HK$' : '') + tp.toFixed(isEtfCode(item.code) || isHk ? 3 : 2);
+                let detailParts = [];
+                if(txFee(t) > 0) detailParts.push('费用 ' + fmtMoney(txFee(t)));
+                if(tProfit != null) detailParts.push('本笔做T ' + fmtPnlNum(tProfit));
                 events.push({
                     time: Number(t.t),
                     type: Number(t.delta) > 0 ? 'buy' : 'sell',
                     title: (Number(t.delta) > 0 ? (isOpen ? '建仓 ' : '买入 ') : '卖出 ') + Math.abs(Number(t.delta)) + ' 股',
-                    detail: '成交价 ' + (isHk ? 'HK$' : '') + tp.toFixed(isEtfCode(item.code) || isHk ? 3 : 2) + (txFee(t) > 0 ? ' · 费用 ' + fmtMoney(txFee(t)) : '')
-                        + (tProfit != null ? ' · 本笔做T ' + fmtPnlNum(tProfit) : ''),
+                    priceText: priceText,
+                    detail: detailParts.join(' · '),
                     amount: Number(t.delta) * tp,
                     isOpen: isOpen,
                     tProfit: tProfit
@@ -26589,12 +26614,27 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const d = new Date(ev.time);
             const dateStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
             const timeStr = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+            const priceParts = String(ev.priceText || '').split(' ');
+            const priceLabel = priceParts.shift() || '成交价';
+            const priceValue = priceParts.join(' ');
+            const priceHtml = (ev.type === 'buy' || ev.type === 'sell') && priceValue
+                ? '<span class="shrink-0 whitespace-nowrap">'
+                    + '<span class="text-[9px] font-normal text-gray-400">' + priceLabel + '</span> '
+                    + '<span class="text-[11px] font-semibold text-gray-700 tabular-nums">' + priceValue + '</span>'
+                    + '</span>'
+                : '';
+            const detailHtml = ev.detail
+                ? '<div class="text-[10px] text-gray-400 mt-0.5 truncate">' + ev.detail + '</div>'
+                : '';
             let html = '<div class="grid grid-cols-[minmax(0,1fr)_auto] gap-2 items-center px-4 py-3' + (divider ? ' border-b border-gray-100' : '') + '">';
             html += '<div class="flex items-center gap-2 min-w-0">';
             html += badgeHtml;
             html += '<div class="min-w-0">';
-            html += '<div class="text-[13px] font-semibold text-gray-800 truncate">' + ev.title + '</div>';
-            html += '<div class="text-[10px] text-gray-400 mt-0.5 truncate">' + ev.detail + '</div>';
+            html += '<div class="flex items-baseline gap-1.5 min-w-0">';
+            html += '<span class="text-[13px] font-semibold text-gray-800 truncate">' + ev.title + '</span>';
+            html += priceHtml;
+            html += '</div>';
+            html += detailHtml;
             html += '</div></div>';
             html += '<div class="text-right shrink-0">';
             html += '<div class="text-[13px] font-semibold ' + amtCls + ' tabular-nums whitespace-nowrap">' + (signedAmt > 0 ? '+' : '') + fmtMoney(signedAmt) + '</div>';
@@ -43940,7 +43980,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             if(key === 'industry'){ renderIndustryMulti(); }
             if(key === 'cash'){ renderStatsCashFlow(); }
             if(key === 'trade'){ renderStatsTrade(); }
-            if(key === 'cashflow'){ renderCashBookPage(); }
+            if(key === 'cashflow'){ cfDetailPageCount = 10; renderCashBookPage(); }
             // 目标规划：本地数据即时计算；图表延后一帧等容器可见后初始化
             if(key === 'goal'){
                 renderGoalPlan();
@@ -46068,6 +46108,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         let cfRecords = [];
         let cfYear = new Date().getFullYear();
         let cfType = 'in';
+        let cfDetailPageCount = 10;
         let cfChartInst = null;
         let cfYearChartInst = null;
         const CF_MONTHS = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
@@ -46147,6 +46188,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             renderCashBookChart(years);
             // 年度走势图
             renderCashBookYearChart(years);
+            // 收支记录（最新优先，默认 10 条）
+            renderCfDetailList();
         }
         function renderCashBookYearCard(years){
             const Y = years[String(cfYear)] || { in:0, out:0, gain:0, count:0, months:{} };
@@ -46320,6 +46363,93 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             if(cfYear < 2000) cfYear = 2000;
             renderCashBookPage();
         }
+        // 收支记录详情：最新优先，默认 10 条，加载更多 / 收起与交易明细一致
+        function cfDetailEsc(s){
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function cfDetailRecordTime(r){
+            const created = Date.parse(String(r && r.createdAt || ''));
+            if(!isNaN(created)) return created;
+            const m = String(r && r.id || '').match(/^cf(\d+)/);
+            return m ? Number(m[1]) : 0;
+        }
+        function cfDetailDateTime(r){
+            const dateStr = String(r && r.date || '').trim();
+            const created = Date.parse(String(r && r.createdAt || ''));
+            if(isNaN(created)){
+                return (dateStr || '--') + ' --:--';
+            }
+            const d = new Date(created);
+            const y = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+            return (dateStr || y) + ' ' + hm;
+        }
+        function cfDetailSortedRecords(){
+            return (cfRecords || []).slice().sort(function(a, b){
+                const da = String(a.date || '');
+                const db = String(b.date || '');
+                if(da !== db) return db.localeCompare(da);
+                const ta = cfDetailRecordTime(a);
+                const tb = cfDetailRecordTime(b);
+                if(ta !== tb) return tb - ta;
+                return String(b.id || '').localeCompare(String(a.id || ''));
+            });
+        }
+        function renderCfDetailList(){
+            const listDom = document.querySelector('#cfDetailList');
+            const countEl = document.querySelector('#cfDetailCount');
+            const moreWrap = document.querySelector('#cfDetailMoreWrap');
+            const moreBtn = document.querySelector('#cfDetailMoreBtn');
+            const collapseBtn = document.querySelector('#cfDetailCollapseBtn');
+            if(!listDom || !countEl || !moreWrap) return;
+            const rows = cfDetailSortedRecords();
+            countEl.innerText = '共 ' + rows.length + ' 条';
+            if(!rows.length){
+                moreWrap.classList.add('hidden');
+                listDom.innerHTML = emptyTipHTML({ title: '暂无收支记录', sub: '点击右下角 + 记一笔收入或支出' });
+                return;
+            }
+            const limit = Math.min(rows.length, Math.max(10, cfDetailPageCount));
+            const slice = rows.slice(0, limit);
+            const canMore = limit < rows.length;
+            const canCollapse = cfDetailPageCount > 10;
+            moreWrap.classList.toggle('hidden', !(canMore || canCollapse));
+            if(moreBtn) moreBtn.classList.toggle('hidden', !canMore);
+            if(collapseBtn) collapseBtn.classList.toggle('hidden', !canCollapse);
+            let html = '';
+            slice.forEach(function(r, i){
+                const isIn = r.type === 'in';
+                const amt = Math.abs(Number(r.amount) || 0);
+                const gain = Number(r.gain) || 0;
+                const dateTime = cfDetailEsc(cfDetailDateTime(r));
+                const badgeHtml = isIn
+                    ? '<span class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-[#e8faf3] text-[#00a05c] text-[10px] font-semibold">收入</span>'
+                    : '<span class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-[#fff1f0] text-[#e03131] text-[10px] font-semibold">支出</span>';
+                const amtCls = isIn ? 'text-[#00a05c]' : 'text-[#e03131]';
+                const gainHtml = (isIn && Math.abs(gain) >= 0.005)
+                    ? '<div class="text-[11px] font-semibold tabular-nums whitespace-nowrap ' + (gain > 0 ? 'text-[#a9642a]' : 'text-[#00a05c]') + '">' + (gain > 0 ? '+' : '-') + '¥' + fmtMoneyExact(Math.abs(gain)) + '</div>'
+                    : '<div class="text-[11px] text-gray-300 tabular-nums">--</div>';
+                html += '<div class="grid grid-cols-[minmax(0,1fr)_96px_80px] gap-2 items-start px-4 py-3' + (i < slice.length - 1 ? ' border-b border-gray-100' : '') + '">';
+                html += '<div class="min-w-0">';
+                html += badgeHtml;
+                html += '<div class="text-[11px] text-gray-400 mt-1 tabular-nums whitespace-nowrap">' + dateTime + '</div>';
+                html += '</div>';
+                html += '<div class="text-right shrink-0 pt-px">';
+                html += '<div class="text-[13px] font-semibold ' + amtCls + ' tabular-nums whitespace-nowrap">' + (isIn ? '+' : '-') + '¥' + fmtMoneyExact(amt) + '</div>';
+                html += '</div>';
+                html += '<div class="text-right shrink-0 pt-px">' + gainHtml + '</div>';
+                html += '</div>';
+            });
+            listDom.innerHTML = html;
+        }
+        function loadMoreCfDetail(){
+            cfDetailPageCount += 10;
+            renderCfDetailList();
+        }
+        function collapseCfDetail(){
+            cfDetailPageCount = 10;
+            renderCfDetailList();
+        }
         function openCfAdd(){
             cfType = 'in';
             cfUpdateTypeUI();
@@ -46366,6 +46496,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             saveCashBook();
             closeCfAdd();
             cfYear = parseInt(d.substring(0, 4), 10);
+            cfDetailPageCount = 10;
             renderCashBookPage();
             showToast(cfType === 'in' ? '已记一笔收入' : '已记一笔支出');
         }
@@ -46375,6 +46506,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             showConfirm('确定删除这笔记录？\n' + (row.type === 'in' ? '收入' : '支出') + ' ' + cfFmt(Number(row.amount) || 0) + '（' + row.date + '）', function(){
                 cfRecords = cfRecords.filter(function(r){ return String(r.id) !== String(id); });
                 saveCashBook();
+                cfDetailPageCount = 10;
                 renderCashBookPage();
             });
         }

@@ -16882,6 +16882,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 const quoteNeed = holdDataList.filter(it => Number(it.count) > 0).length;
                 let quoteGot = 0;
                 let changed = false;
+                // 行情变化 ≠ 需要持久化：价格只更新内存/UI/轻量报价缓存；
+                // 只有成本、分红、除权、现金等真实数据变化才写持仓表与整份历史。
+                let durableLocalChanged = false;
+                let durableHistoryChanged = false;
                 const quoteUpdatedKeys = new Set();
                 holdDataList.forEach(function(it){
                     const quoteKey = String(it.marketType || '') + '|' + String(it.code || '');
@@ -16918,6 +16922,11 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 lastQuoteRefreshOk = !!(quoteOk && fxOk);
                 // 启动后第一次“所有持仓报价都成功”的刷新完成，才检查当天快照；
                 // 没有记录或与最新总资产/收益率不一致才写，已一致则不重复覆盖。
+                if(lastQuoteRefreshOk){
+                    // 启动后第一次“所有持仓报价都成功”时，补写缺失的上一交易日/当天快照：
+                    // 缺哪一天就直接写首页当前总资产，并标记 complete；不覆盖已有有效行。
+                    try{ await ensureHomeTotalSnapshotForMissingDates(); }catch(e){}
+                }
                 if(lastQuoteRefreshOk && _assetDailyStartupPending){
                     let startupSnapshotDone = false;
                     try{ startupSnapshotDone = await ensureTodayAssetDailySnapshot(); }catch(e){ startupSnapshotDone = false; }
@@ -16958,7 +16967,12 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                                         const v = Number(avg.toFixed(4));
                                         // 持仓股：同步预测每股分红；关注股：只用于股息率计算
                                         const hold = holdDataList.find(function(h){ return h.code === ent.code; });
-                                        if(hold && v > 0) hold.divPerShare = v;
+                                        if(hold && v > 0){
+                                            if(Number(hold.divPerShare) !== v){
+                                                hold.divPerShare = v;
+                                                durableLocalChanged = true;
+                                            }
+                                        }
                                     }
                                 }
                                 res();
@@ -16977,10 +16991,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 if(divTasks.length){
                     try{ refreshStatsScheduleIfChanged(); }catch(e){}
                 }
-                // 股票评分快照：与分红同刷新点（交易日6:00/20:00）构建存储，其余时间读存储
-                ensureStockScores();
-                // 财务数据（ROE/毛利率/FCF/估值辅助）：7天缓存，缺失时后台补齐，完成后自动更新评分
-                ensureFinFetch();
+                // 股票评分已移出 6–10 秒行情刷新链：改由评分页按自然月缓存构建，
+                // 行情刷新不再重算评分，也不再为评分在后台拉财务数据。
                 // 分红派发日程：每天一次（18:00 或页面打开补偿）。键=当天日期（非交易日也刷新），
                 // 数据已可用（无论本次是否新拉取）即记录，避免非交易日/缓存命中时漏记
                 {
@@ -17054,7 +17066,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                         if(divDate === curDateStr && !shouldEx){
                             if(!it.divRegSnapshot) it.divRegSnapshot = {};
                             const snapCnt = getHoldCountAt(it, curDateStr);
-                            if(it.divRegSnapshot[divKey] !== snapCnt){ it.divRegSnapshot[divKey] = snapCnt; changed = true; }
+                            if(it.divRegSnapshot[divKey] !== snapCnt){ it.divRegSnapshot[divKey] = snapCnt; changed = true; durableLocalChanged = true; }
                             return;
                         }
                         if(!shouldEx) return;
@@ -17101,6 +17113,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                         // 该次分红已完成，删除完成标识（快照）
                         if(it.divRegSnapshot) delete it.divRegSnapshot[divKey];
                         changed = true;
+                        durableLocalChanged = true;   // 成本价/除权流水/批次净成本已变化，必须写持仓
+                        durableHistoryChanged = true; // adjustCash 已改现金；同步历史与现金流水账
                     });
                 });
                 // 首次分红数据就绪后，计算每年分红与总收益率（资产分析用）
@@ -17110,9 +17124,11 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     historyYearlyComputed = true;
                 }
                 if(changed || fxUpdated || divTasks.length){
-                    syncCashFlowLog();
-                    saveLocal();
-                    saveHistory();
+                    // 只做真实数据落库：纯报价变化不写整包持仓/历史。
+                    // 持仓价格仍实时更新内存与首页 UI，关闭前由轻量报价缓存保留最后一次报价。
+                    if(durableLocalChanged) saveLocal();
+                    if(durableHistoryChanged || durableLocalChanged) syncCashFlowLog();
+                    if(durableHistoryChanged) saveHistory();
                     // 行情刷新后：更新关注股息率阶梯提醒（突破 4%/5%/6% 各提醒一次）
                     updateYieldNotif();
                     // 跨天/重新可见时补齐目标提醒（同一天同一股票不重复）
@@ -17165,6 +17181,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                         }
                     }
                 }
+                // 轻量报价缓存：只存价格/涨跌幅/昨收/报价时间/汇率，5 分钟最多写一次；
+                // pagehide/切后台强制落一次。它不写整份 historyData，也不触发统计快照重算。
+                if(changed || fxUpdated) saveQuoteCache(false);
                 // 盘中实时破新高：9:30 开盘后才用真实成交价对比并立即记录（不等收盘）
                 recordAssetHighRealTime();
                 renderAssetHigh();
@@ -17263,6 +17282,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     // 旧数据回填建仓日期：无 createdAt 的按今天处理（累计分红从今年算起）
                     if(!it.createdAt){
                         it.createdAt = new Date().toISOString();
+                        it.createdAtEstimated = true;
                     }
                     // 旧数据补全已处理分红日期数组（用于分红除权去重）
                     if(!it.processedDivDates){
@@ -17307,6 +17327,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 const n = Number(fx);
                 if(n && n > 0.5 && n < 1.5) hkFxRate = n;
             }
+            // 先套用最后一次轻量报价，保证“隔天打开、行情尚未返回”的瞬间首页不是空白/零价；
+            // 随后 500ms 的 refreshAll 会拉最新价并重新计算总资产/收益。
+            try{ applyQuoteCache(); }catch(e){}
             // 加载仓位分布收盘快照
             loadPositionSnapshot();
             // 加载今年涨幅基础价缓存
@@ -17356,7 +17379,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     tc += it.count * it.costPrice * fx;
                     tm += getMarketValue(it);
                 });
-                historyData.yearStart = { year: curY, cost: tc, market: tm, cash: Number(historyData.cashBalance) || 0 };
+                historyData.yearStart = { year: curY, date: todayStr(), cost: tc, market: tm, cash: Number(historyData.cashBalance) || 0 };
                 saveHistory();
             }
             ensureYearPositionSnapshot(curY);
@@ -17431,14 +17454,135 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         // 用户直接操作数据（持仓增删改/买卖/关注/设置保存/导入等）后立即失效按天快照，
         // 供其他地方读取的快照在操作后实时重建，避免等定时刷新点才更新
         function invalidateStatsSnaps(){
+            // 只失效“按天统计快照”。股票评分改为自然月缓存，不能随每次持仓编辑/行情更新清空，
+            // 否则又会回到每次保存都重算评分的高耗电路径；评分由月度 key + 覆盖缺口判断重建。
             try{ lsRemove('dividendStatsDaily'); }catch(e){}
-            try{ lsRemove('dividendStockScores'); }catch(e){}
+        }
+
+        // ==================== 轻量报价缓存（耗电优化） ====================
+        // 目的：不再把整份持仓/历史每 6–10 秒写盘，又能让“盘中打开一次就关闭、
+        // 下一次隔天/隔几天才打开”时先显示最后一次已知报价，随后 500ms 的 refreshAll 再对齐最新价。
+        // 缓存只含报价字段，不含持仓数量/成本/分红/现金等真实资产数据。
+        const QUOTE_CACHE_KEY = 'dividendQuoteCacheV1';
+        let _quoteCacheLastWriteAt = 0;
+        function readQuoteCache(){
+            try{
+                const raw = lsGet(QUOTE_CACHE_KEY);
+                const obj = raw ? JSON.parse(raw) : null;
+                if(obj && Array.isArray(obj.rows)) return obj;
+            }catch(e){}
+            return null;
+        }
+        function quoteCacheDateOfRow(r){
+            try{ return holdSparkQuoteDateKey(r && r.quoteTime); }catch(e){ return ''; }
+        }
+        // 当前持仓行情里最新的一条报价日期。盘前/集合竞价阶段它往往仍是上一交易日，
+        // 资产快照必须跟着“报价所属的交易日”走，不能跟着日历走。
+        function latestHoldQuoteDate(){
+            let best = '';
+            (holdDataList || []).forEach(function(it){
+                if(Number(it.count) <= 0) return;
+                const d = quoteCacheDateOfRow(it);
+                if(d && d > best) best = d;
+            });
+            return best;
+        }
+        function buildQuoteCachePayload(){
+            if(!_holdDataLoaded || _allDataClearing) return null;
+            const rows = [];
+            (holdDataList || []).forEach(function(it){
+                if(Number(it.count) <= 0) return;
+                const price = Number(it.nowPrice);
+                if(!isFinite(price) || price <= 0) return;
+                rows.push({
+                    market: String(it.marketType || ''),
+                    code: String(it.code || ''),
+                    price: price,
+                    changePct: (isFinite(Number(it.changePct)) ? Number(it.changePct) : null),
+                    prevClose: (isFinite(Number(it.prevClose)) && Number(it.prevClose) > 0 ? Number(it.prevClose) : null),
+                    openPrice: (isFinite(Number(it.openPrice)) && Number(it.openPrice) > 0 ? Number(it.openPrice) : null),
+                    change: (isFinite(Number(it.change)) ? Number(it.change) : null),
+                    pe: (isFinite(Number(it.pe)) && Number(it.pe) > 0 ? Number(it.pe) : null),
+                    pb: (isFinite(Number(it.pb)) && Number(it.pb) > 0 ? Number(it.pb) : null),
+                    quoteTime: it.quoteTime || ''
+                });
+            });
+            if(!rows.length) return null;
+            let quoteDate = '';
+            rows.forEach(function(r){
+                const d = quoteCacheDateOfRow(r);
+                if(d && d > quoteDate) quoteDate = d;
+            });
+            return {
+                t: Date.now(),
+                quoteDate: quoteDate,
+                fx: Number(hkFxRate) || null,
+                cash: Number(historyData.cashBalance) || 0,
+                rows: rows
+            };
+        }
+        function saveQuoteCache(force){
+            if(_allDataClearing) return;
+            const now = Date.now();
+            if(!force && now - Number(_quoteCacheLastWriteAt || 0) < 5 * 60 * 1000) return;
+            const payload = buildQuoteCachePayload();
+            if(!payload) return;
+            _quoteCacheLastWriteAt = now;
+            try{ lsSet(QUOTE_CACHE_KEY, JSON.stringify(payload)); }catch(e){}
+        }
+        function applyQuoteCache(){
+            const cache = readQuoteCache();
+            if(!cache || !cache.rows || !cache.rows.length) return;
+            const rows = cache.rows;
+            (holdDataList || []).forEach(function(it){
+                const market = String(it.marketType || '');
+                const code = String(it.code || '');
+                const r = rows.find(function(x){ return String(x.market || '') === market && String(x.code || '') === code; });
+                if(!r) return;
+                const price = Number(r.price);
+                if(isFinite(price) && price > 0) it.nowPrice = price;
+                const pct = Number(r.changePct);
+                if(r.changePct != null && isFinite(pct)) it.changePct = pct;
+                const prev = Number(r.prevClose);
+                if(r.prevClose != null && isFinite(prev) && prev > 0) it.prevClose = prev;
+                const open = Number(r.openPrice);
+                if(r.openPrice != null && isFinite(open) && open > 0) it.openPrice = open;
+                const chg = Number(r.change);
+                if(r.change != null && isFinite(chg)) it.change = chg;
+                if(r.pe != null && isFinite(Number(r.pe)) && Number(r.pe) > 0) it.pe = Number(r.pe);
+                if(r.pb != null && isFinite(Number(r.pb)) && Number(r.pb) > 0) it.pb = Number(r.pb);
+                if(r.quoteTime) it.quoteTime = r.quoteTime;
+            });
+            const t = Number(cache.t) || 0;
+            if(t > 0) quoteUpdatedTs = Math.max(Number(quoteUpdatedTs) || 0, t);
+            // 旧缓存时间作为节流起点：若上次缓存已超过 5 分钟，下一次成功刷新会立即写新缓存。
+            _quoteCacheLastWriteAt = t;
+        }
+        function hasWeekdayBetweenDate(fromStr, toStr){
+            const p1 = String(fromStr).split('-').map(Number);
+            const p2 = String(toStr).split('-').map(Number);
+            if(p1.length !== 3 || p2.length !== 3) return true;
+            const d = new Date(p1[0], p1[1] - 1, p1[2]);
+            const end = new Date(p2[0], p2[1] - 1, p2[2]);
+            d.setDate(d.getDate() + 1);
+            while(d < end){
+                const day = d.getDay();
+                if(day !== 0 && day !== 6) return true;
+                d.setDate(d.getDate() + 1);
+            }
+            return false;
+        }
+        function dateKeyLocal(d){
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         }
 
         // ==================== 资产分析历史数据 ====================
         // 存储：每日总资产快照、每月归档总资产、每年分红、每年收益率
         const HISTORY_KEY = 'dividendHistory';
-        let historyData = { dailyAssets: {}, monthlyAssets: {}, monthlyStartAssets: {}, yearlyAssets: {}, yearlyDiv: {}, yearlyReturn: {}, yearlyNetInflow: {}, initialCost: 0, initialCostDate: '2020-01-01', fundInflows: [], navAlgoVer: 0, yearlyNav: {}, manualYearlyAssets: {}, manualYearlyDiv: {}, manualYearlyReturn: {}, manualYearlyDivAsOf: {}, assetHighs: [], closedStocks: [], portfolioStartYear: null, cashFlowLog: [], cashBalance: 0, yearPositionSnapshots: {} };
+        function emptyHistoryData(){
+            return { dailyAssets: {}, monthlyAssets: {}, monthlyStartAssets: {}, yearlyAssets: {}, yearlyDiv: {}, yearlyReturn: {}, yearlyNetInflow: {}, initialCost: 0, initialCostDate: '2020-01-01', fundInflows: [], navAlgoVer: 0, yearlyNav: {}, manualYearlyAssets: {}, manualYearlyDiv: {}, manualYearlyReturn: {}, manualYearlyDivAsOf: {}, assetHighs: [], closedStocks: [], portfolioStartYear: null, cashFlowLog: [], cashBalance: 0, yearPositionSnapshots: {}, yearlyDivReady: false, yearlyReturnReady: false };
+        }
+        let historyData = emptyHistoryData();
         let historyYearlyComputed = false; // 每年分红/收益率只需在首次分红数据就绪后算一次
         let analysisChartsRendered = false; // 分析页图表只需渲染一次，之后切换tab不重复渲染
 
@@ -17652,6 +17796,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 const hasRate = !(rate === null || rate === undefined || rate === '' || !isFinite(Number(rate)));
                 const row = { date: String(date), total: Number(total), rate: hasRate ? Number(rate) : null, ts: Date.now() };
                 if(opts && opts.seed) row.seed = 1;
+                if(opts && opts.derived) row.derived = 1;
+                if(opts && opts.complete) row.complete = 1;
+                if(opts && opts.backfilled) row.backfilled = 1;
                 return AppDB.putObj(ASSET_DAILY, row).then(function(){ return true; }).catch(function(){ return false; });
             },
             get: function(date){
@@ -17797,11 +17944,23 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 else chosen = idbEnv || lsEnv;
                 if(chosen){
                     _kvMemo[key] = chosen.s;
-                    if(!lsEnv || chosen.t > lsEnv.t){
+                    // HISTORY_KEY 不再回写 localStorage 大副本：启动时即使从旧 LS 迁移到 IDB，
+                    // 也只写 IDB，避免每次启动重新生成一份整份历史副本。
+                    if(key !== HISTORY_KEY && (!lsEnv || chosen.t > lsEnv.t)){
                         try{ localStorage.setItem(key, JSON.stringify({ s: chosen.s, t: chosen.t })); }catch(e){}
                     }
+                    let historyIdbSynced = false;
                     if(AppDB.ok && (!idbEnv || chosen.t > idbEnv.t)){
-                        try{ await AppDB.put('main', key, JSON.stringify({ s: chosen.s, t: chosen.t })); }catch(e){}
+                        try{
+                            await AppDB.put('main', key, JSON.stringify({ s: chosen.s, t: chosen.t }));
+                            historyIdbSynced = true;
+                        }catch(e){}
+                    } else if(key === HISTORY_KEY && AppDB.ok && idbEnv){
+                        historyIdbSynced = true;
+                    }
+                    // 只有历史大副本已确认在 IDB 中，才删除 localStorage 残留旧副本，回收 5MB 配额。
+                    if(key === HISTORY_KEY && historyIdbSynced){
+                        try{ localStorage.removeItem(key); }catch(e){}
                     }
                 }
             };
@@ -17881,7 +18040,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             if(_allDataClearing) return val;
             _kvMemo[key] = val;
             const env = mainEnv(val);
-            if(!NO_LS_BACKUP[key]){
+            // 整份历史只写 IndexedDB：localStorage 只保留持仓（STORAGE_KEY）等轻量灾备副本。
+            // IndexedDB 不可用时仍降级写 localStorage，避免彻底无持久化。
+            const skipLsCopy = (key === HISTORY_KEY && AppDB.ok);
+            if(!NO_LS_BACKUP[key] && !skipLsCopy){
                 try{ localStorage.setItem(key, env); }catch(e){}
             }
             if(key === HISTORY_KEY || key === STORAGE_KEY) _dirtyMain[key] = env;
@@ -17922,7 +18084,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                         setTimeout(function(){ flushAll(); }, 1500);
                     } else {
                         _flushRetry = 0;
-                        // IndexedDB 持续失败：数据已安全保留在内存与 localStorage 副本，放弃本次落库，下次保存再试
+                        // IndexedDB 持续失败：主数据仍在内存；持仓仍保留 localStorage 副本，
+                        // 整份历史按本次要求不再同步写 localStorage 大副本，等下次保存重试 IDB。
                     }
                 } else if(_flushAgain){
                     _flushAgain = false;
@@ -17937,9 +18100,27 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             flushAll();
         }
         document.addEventListener('visibilitychange', function(){
-            if(document.visibilityState === 'hidden'){ flushAssetDailyNow(); flushAllNow(); }
+            if(document.visibilityState === 'hidden'){
+                // 关闭/切后台：把最后一次报价、当日资产快照、整份历史一起落盘一次。
+                // 这里是一次性耐久写，不是行情轮询写；用来兜住“盘中打开一次就关掉”的资产数据。
+                try{ saveQuoteCache(true); }catch(e){}
+                try{ flushHeroIntradayCache(); }catch(e){}
+                try{ flushHoldSparkHistoryNow(); }catch(e){}
+                try{ flushHoldSparkDayHistoryNow(); }catch(e){}
+                try{ recordDailyAssets({ force: true }); }catch(e){}
+                flushAssetDailyNow();
+                flushAllNow();
+            }
         });
-        window.addEventListener('pagehide', function(){ flushAssetDailyNow(); flushAllNow(); });
+        window.addEventListener('pagehide', function(){
+            try{ saveQuoteCache(true); }catch(e){}
+            try{ flushHeroIntradayCache(); }catch(e){}
+            try{ flushHoldSparkHistoryNow(); }catch(e){}
+            try{ flushHoldSparkDayHistoryNow(); }catch(e){}
+            try{ recordDailyAssets({ force: true }); }catch(e){}
+            flushAssetDailyNow();
+            flushAllNow();
+        });
 
         function loadHistory(){
             try{
@@ -17958,10 +18139,19 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     historyData.manualYearlyDiv = parsed.manualYearlyDiv || {};
                     historyData.manualYearlyReturn = parsed.manualYearlyReturn || {};
                     historyData.manualYearlyDivAsOf = parsed.manualYearlyDivAsOf || {};
+                    // 历史年度账本只读标记：一旦某年完成固化，后续启动不再按当前持仓/现价重算。
+                    // 旧数据没有这两个标记时，首次只会补缺失年份，已有历史值原样保留。
+                    historyData.yearlyDivReady = !!parsed.yearlyDivReady;
+                    historyData.yearlyReturnReady = !!parsed.yearlyReturnReady;
+                    // 每次启动仍允许刷新“当年”分红/收益率；历史年份由上面的 Ready 标记保护，只读不重算。
+                    historyYearlyComputed = false;
                     historyData.assetHighs = parsed.assetHighs || [];
                     historyData.closedStocks = parsed.closedStocks || [];
                     historyData.cashFlowLog = parsed.cashFlowLog || [];
                     historyData.cashBalance = Number(parsed.cashBalance) || 0;
+                    // 交易编辑日志是账本源数据的一部分，必须随历史一起加载；
+                    // 旧版导入/导出曾漏掉它，导致编辑记录无法重建。
+                    historyData.stockEditLog = parsed.stockEditLog || [];
                     if(parsed.portfolioStartYear) historyData.portfolioStartYear = parsed.portfolioStartYear;
                     historyData.initialCost = Number(parsed.initialCost) || 0;
                     historyData.initialCostDate = parsed.initialCostDate || '2020-01-01';
@@ -18154,6 +18344,54 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             if(row.type === 'buy') agg.trade.byYear[y].buy += amt;
             else agg.trade.byYear[y].sell += amt;
         }
+        // 账本源数据指纹：交易/分红/资金流水任何编辑、删除、改价都会改变指纹，
+        // Ledger 只在指纹变化时做一次“清表重建”，不再靠数组长度水位猜增量。
+        function ledgerMix(h, v){
+            const s = String(v == null ? '' : v);
+            for(let i = 0; i < s.length; i++){
+                h ^= s.charCodeAt(i);
+                h = Math.imul(h, 16777619) >>> 0;
+            }
+            return h;
+        }
+        function ledgerCashSourceHash(){
+            let h = 2166136261;
+            const add = function(v){ h = ledgerMix(h, v); h = ledgerMix(h, '|'); };
+            add('cash-v2');
+            add(Number(historyData.initialCost) || 0);
+            add(historyData.initialCostDate || '2020-01-01');
+            add(Number(hkFxRate) || 1);
+            (historyData.fundInflows || []).forEach(function(f){
+                add(f.date); add(f.amount); add(f.ts); add(f.cashAfter);
+            });
+            const lists = (holdDataList || []).concat(closedForDivStat());
+            lists.forEach(function(it){
+                add(it.id); add(it.marketType); add(it.code); add(it.name); add(it.divMigrated ? 1 : 0);
+                (it.transactions || []).forEach(function(t){
+                    add(t.t); add(t.delta); add(t.price); add(t.fee); add(t.cashAfter);
+                });
+                (it.exDivRecords || []).forEach(function(r){
+                    add(r.date); add(r.perShare); add(r.count); add(r.amount); add(r.ts); add(r.cashAfter);
+                });
+            });
+            return (h >>> 0).toString(16);
+        }
+        function ledgerTradeSourceHash(){
+            let h = 2166136261;
+            const add = function(v){ h = ledgerMix(h, v); h = ledgerMix(h, '|'); };
+            add('trade-v2');
+            const lists = (holdDataList || []).concat(closedForDivStat());
+            lists.forEach(function(it){
+                add(it.id); add(it.marketType); add(it.code); add(it.name);
+                (it.transactions || []).forEach(function(t){
+                    add(t.t); add(t.delta); add(t.price); add(t.fee); add(t.tProfit);
+                });
+            });
+            (historyData.stockEditLog || []).forEach(function(e){
+                add(e.t); add(e.code); add(e.market); add(e.name); add(e.detail);
+            });
+            return (h >>> 0).toString(16);
+        }
 
         const Ledger = {
             ready: false,
@@ -18164,6 +18402,34 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             tradeState: null,
             _cashSync: null,
             _tradeSync: null,
+            _writeQueue: null,
+
+            enqueueWrite: function(task){
+                const prev = this._writeQueue || Promise.resolve();
+                const next = prev.then(task, task);
+                this._writeQueue = next.catch(function(){});
+                return next;
+            },
+
+            reset: function(){
+                this.ready = false;
+                this.readyPromise = null;
+                this.meta = null;
+                this.agg = null;
+                this.cfState = null;
+                this.tradeState = null;
+                this._cashSync = null;
+                this._tradeSync = null;
+                this._writeQueue = null;
+            },
+
+            cashSourceHash: function(){
+                return ledgerCashSourceHash();
+            },
+
+            tradeSourceHash: function(){
+                return ledgerTradeSourceHash();
+            },
 
             init: function(){
                 if(_allDataClearing) return Promise.resolve(false);
@@ -18210,7 +18476,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                         cfState: self.cfState,
                         tradeState: self.tradeState,
                         cashAt: historyData.cashFlowUpdatedAt || '',
-                        tradeAt: statsRefreshNow()
+                        tradeAt: statsRefreshNow(),
+                        cashSourceHash: self.cashSourceHash(),
+                        tradeSourceHash: self.tradeSourceHash()
                     };
                     await AppDB.put('ledgerMeta', 'ledgerMeta', self.meta);
                     historyData.cashFlowLog = [];
@@ -18334,6 +18602,55 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 return self.agg;
             },
 
+            // 全量重建：清表后从当前源数据重新生成。编辑/删除/改价都能被吃掉；
+            // 手动“修改余额”行不是源数据，先暂存下来再放回，避免重建丢账。
+            rebuildCash: async function(){
+                if(_allDataClearing || !AppDB.ok || !AppDB.db) return false;
+                const self = this;
+                const manualRows = [];
+                await AppDB.forEach(LEDGER_CF, function(row){
+                    if(row && (row.manual || row.type === 'adj')) manualRows.push(row);
+                });
+                await AppDB.clearStore(LEDGER_CF);
+                await self.buildAllCash();
+                if(manualRows.length) await AppDB.putObjBatch(LEDGER_CF, manualRows);
+                await self.recomputeAgg();
+                self.cfState = self.currentCashState();
+                self.meta = {
+                    migrated: true,
+                    agg: self.agg,
+                    cfState: self.cfState,
+                    tradeState: self.tradeState || self.currentTradeState(),
+                    cashAt: historyData.cashFlowUpdatedAt || '',
+                    tradeAt: (self.meta && self.meta.tradeAt) || statsRefreshNow(),
+                    cashSourceHash: self.cashSourceHash(),
+                    tradeSourceHash: self.meta && self.meta.tradeSourceHash
+                };
+                await self.persistMeta();
+                return true;
+            },
+
+            rebuildTrade: async function(){
+                if(_allDataClearing || !AppDB.ok || !AppDB.db) return false;
+                const self = this;
+                await AppDB.clearStore(LEDGER_TRADE);
+                await self.buildAllTrade();
+                await self.recomputeAgg();
+                self.tradeState = self.currentTradeState();
+                self.meta = {
+                    migrated: true,
+                    agg: self.agg,
+                    cfState: self.cfState || self.currentCashState(),
+                    tradeState: self.tradeState,
+                    cashAt: historyData.cashFlowUpdatedAt || '',
+                    tradeAt: statsRefreshNow(),
+                    cashSourceHash: self.meta && self.meta.cashSourceHash,
+                    tradeSourceHash: self.tradeSourceHash()
+                };
+                await self.persistMeta();
+                return true;
+            },
+
             persistMeta: function(){
                 if(_allDataClearing) return Promise.resolve(false);
                 this.meta = {
@@ -18342,7 +18659,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     cfState: this.cfState,
                     tradeState: this.tradeState,
                     cashAt: historyData.cashFlowUpdatedAt || '',
-                    tradeAt: (this.meta && this.meta.tradeAt) || statsRefreshNow()
+                    tradeAt: (this.meta && this.meta.tradeAt) || statsRefreshNow(),
+                    cashSourceHash: this.meta && this.meta.cashSourceHash,
+                    tradeSourceHash: this.meta && this.meta.tradeSourceHash
                 };
                 const m = this.meta;
                 return AppDB.put('ledgerMeta', 'ledgerMeta', m).catch(function(e){ console.error('ledger meta save failed', e); });
@@ -18353,67 +18672,16 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 const self = this;
                 if(!this.ready){ return this.init().then(function(){ return self.syncCash(); }); }
                 if(this._cashSync) return this._cashSync;
-                this._cashSync = (async function(){
-                    const state = self.cfState || self.currentCashState();
-                    let batch = [], seen = {}, changed = false;
-                    const flush = async function(){
-                        if(!batch.length || _allDataClearing) return;
-                        const rows = batch.splice(0, batch.length);
-                        const fresh = [];
-                        for(let i = 0; i < rows.length; i++){
-                            const old = await AppDB.get(LEDGER_CF, rows[i].id);
-                            if(!old) fresh.push(rows[i]);
-                        }
-                        if(fresh.length){
-                            await AppDB.putObjBatch(LEDGER_CF, fresh);
-                            fresh.forEach(function(r){ ledgerAddCashAgg(self.agg, r); });
-                            changed = true;
-                        }
-                    };
-                    const pending = function(){ return batch.length; };
-                    const push = function(raw){
-                        const row = ledgerCashRow(raw);
-                        if(seen[row.id]) return;
-                        seen[row.id] = true;
-                        batch.push(row);
-                    };
-                    const initKey = String(Number(historyData.initialCost) || 0) + '|' + String(historyData.initialCostDate || '2020-01-01');
-                    const initCost = Number(historyData.initialCost) || 0;
-                    if(state.initKey !== initKey){
-                        if(initCost !== 0) push({ type: initCost > 0 ? 'in' : 'out', title: '初始投入', detail: '组合启动资金', amount: initCost, dateStr: historyData.initialCostDate || '2020-01-01' });
-                        state.initKey = initKey;
+                this._cashSync = this.enqueueWrite(async function(){
+                    // 源数据指纹未变：不重复重建，也不重复加 agg。
+                    if(self.meta && self.meta.cashSourceHash === self.cashSourceHash()){
+                        self.cfState = self.currentCashState();
+                        return false;
                     }
-                    const flows = historyData.fundInflows || [];
-                    const flowStart = flows.length > (state.flowCount || 0) ? (state.flowCount || 0) : 0;
-                    for(let i = flowStart; i < flows.length; i++){
-                        const f = flows[i];
-                        const amt = Number(f.amount) || 0;
-                        if(!amt) continue;
-                        push({ type: amt >= 0 ? 'in' : 'out', title: amt >= 0 ? '资金转入' : '资金取出', detail: '资金流水记录', amount: amt, dateStr: String(f.date || '').substring(0, 10), cashAfter: f.cashAfter, ts: f.ts });
-                        if(pending() >= 500) await flush();
-                    }
-                    state.flowCount = flows.length;
-                    const closedSet = {};
-                    closedForDivStat().forEach(function(c){ closedSet[(c.marketType || '') + '|' + (c.code || '')] = true; });
-                    const lists = [];
-                    holdDataList.forEach(function(it){ lists.push({ key: 'hold:' + it.id, it: it }); });
-                    closedForDivStat().forEach(function(it){ lists.push({ key: 'closed:' + it.id, it: it }); });
-                    for(let i = 0; i < lists.length; i++){
-                        const rec = lists[i];
-                        const prev = (state.scopes && state.scopes[rec.key]) || { tx: 0, div: 0 };
-                        const txLen = (rec.it.transactions || []).length;
-                        const divLen = (rec.it.exDivRecords || []).length;
-                        const fromTx = txLen > prev.tx ? prev.tx : 0;
-                        const fromDiv = divLen > prev.div ? prev.div : 0;
-                        await self.appendCashStockRows(rec.it, fromTx, fromDiv, closedSet, push, flush, pending);
-                        state.scopes[rec.key] = { tx: txLen, div: divLen };
-                    }
-                    await flush();
-                    self.cfState = state;
-                    if(changed) historyData.cashFlowUpdatedAt = todayStr() + ' ' + statsRefreshNow();
-                    await self.persistMeta();
-                    return changed;
-                })().catch(function(e){
+                    const ok = await self.rebuildCash();
+                    if(ok) historyData.cashFlowUpdatedAt = todayStr() + ' ' + statsRefreshNow();
+                    return ok;
+                }).catch(function(e){
                     console.error('Ledger cash sync failed', e);
                     return false;
                 }).finally(function(){ self._cashSync = null; });
@@ -18425,55 +18693,13 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 const self = this;
                 if(!this.ready){ return this.init().then(function(){ return self.syncTrade(); }); }
                 if(this._tradeSync) return this._tradeSync;
-                this._tradeSync = (async function(){
-                    const state = self.tradeState || self.currentTradeState();
-                    let batch = [], seen = {}, changed = false;
-                    const flush = async function(){
-                        if(!batch.length || _allDataClearing) return;
-                        const rows = batch.splice(0, batch.length);
-                        const fresh = [];
-                        for(let i = 0; i < rows.length; i++){
-                            const old = await AppDB.get(LEDGER_TRADE, rows[i].id);
-                            if(!old) fresh.push(rows[i]);
-                        }
-                        if(fresh.length){
-                            await AppDB.putObjBatch(LEDGER_TRADE, fresh);
-                            fresh.forEach(function(r){ ledgerAddTradeAgg(self.agg, r); });
-                            changed = true;
-                        }
-                    };
-                    const push = function(raw){
-                        const row = ledgerTradeRow(raw);
-                        if(seen[row.id]) return;
-                        seen[row.id] = true;
-                        batch.push(row);
-                    };
-                    const lists = [];
-                    holdDataList.forEach(function(it){ lists.push({ key: 'hold:' + it.id, it: it }); });
-                    closedForDivStat().forEach(function(it){ lists.push({ key: 'closed:' + it.id, it: it }); });
-                    for(let i = 0; i < lists.length; i++){
-                        const rec = lists[i];
-                        const prev = (state.scopes && state.scopes[rec.key]) || { tx: 0 };
-                        const tx = rec.it.transactions || [];
-                        const from = tx.length > prev.tx ? prev.tx : 0;
-                        for(let j = from; j < tx.length; j++){
-                            push(ledgerTradeRowFromTx(rec.it, tx[j]));
-                            if(batch.length >= 500) await flush();
-                        }
-                        state.scopes[rec.key] = { tx: tx.length };
+                this._tradeSync = this.enqueueWrite(async function(){
+                    if(self.meta && self.meta.tradeSourceHash === self.tradeSourceHash()){
+                        self.tradeState = self.currentTradeState();
+                        return false;
                     }
-                    const edits = historyData.stockEditLog || [];
-                    const editFrom = edits.length > (state.editCount || 0) ? (state.editCount || 0) : 0;
-                    for(let i = editFrom; i < edits.length; i++){
-                        push(ledgerTradeRowFromEdit(edits[i]));
-                        if(batch.length >= 500) await flush();
-                    }
-                    state.editCount = edits.length;
-                    await flush();
-                    self.tradeState = state;
-                    await self.persistMeta();
-                    return changed;
-                })().catch(function(e){
+                    return await self.rebuildTrade();
+                }).catch(function(e){
                     console.error('Ledger trade sync failed', e);
                     return false;
                 }).finally(function(){ self._tradeSync = null; });
@@ -18622,16 +18848,144 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         // 当天快照的唯一计算口径：总资产 = 市值 + 现金；
         // rate = 总收益率（累计，直接复用 calcPnlRet，与"我的"页 / 本页顶部汇总卡同一份结果，口径唯一）。
         // 表内不保存当日收益率。
-        function buildTodayAssetDailySnapshot(){
+        function assetDailySnapshotDate(now){
+            const d = (now instanceof Date) ? now : new Date();
+            const day = d.getDay();
+            const mins = d.getHours() * 60 + d.getMinutes();
+            const liveDate = dateKeyLocal(d);
+            const qDate = latestHoldQuoteDate();
+            // 行情报价还停留在上一交易日（盘前、周末、节假日）时，快照归到报价所属日。
+            if(qDate && qDate < liveDate) return qDate;
+            if(day === 0 || day === 6) return pnlReferenceDateStr(d);
+            // 交易日 9:30 前，集合竞价阶段的报价不是有效收盘/连续竞价价格，不能写当天快照；
+            // 盘前 9:00 前若没有 quoteTime，则按上一交易日归属。
+            if(mins < 9 * 60) return pnlReferenceDateStr(d);
+            if(mins < 9 * 60 + 30) return '';
+            return liveDate;
+        }
+        function buildTodayAssetDailySnapshot(now){
             if(!holdDataList.length && !(Number(historyData.cashBalance) > 0)) return null;
+            const d = (now instanceof Date) ? now : new Date();
+            const date = assetDailySnapshotDate(d);
+            if(!date) return null;
             let total = 0;
             holdDataList.forEach(function(it){ total += getMarketValue(it); });
+            // 统一按首页当前总资产口径落库：市值 + 当前现金。
+            // 9 点前没有资金操作时，这个值就是上一交易日收盘总资产；不做启动分红/流水回滚。
             total += Number(historyData.cashBalance) || 0;
             const val = Number(total.toFixed(2));
             const pr = calcPnlRet();
-            const rate = (pr.ret != null && isFinite(Number(pr.ret))) ? Number(Number(pr.ret).toFixed(4)) : null;
-            return { date: todayStr(), total: val, rate: rate };
+            const rate = (date === dateKeyLocal(d) && pr.ret != null && isFinite(Number(pr.ret)))
+                ? Number(Number(pr.ret).toFixed(4)) : null;
+            return { date: date, total: val, rate: rate };
         }
+        function dateKeyFromMaybeTs(v){
+            if(v == null) return '';
+            const s = String(v);
+            if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+            const n = Number(v);
+            return isFinite(n) && n > 0 ? dateKeyLocal(new Date(n)) : '';
+        }
+        // 上一交易日收盘之后，是否发生过任何会改变持仓数量/现金的事情：
+        // 买入卖出、清仓、新建仓、资金转入转出、分红入账、手工现金变动。
+        // 只要发生过，就不能拿“今天的现金/今天的持仓”去补写昨天的收盘资产，宁可缺一行也不写错。
+        function hasPostClosePortfolioChange(qDate){
+            const parts = String(qDate).split('-').map(Number);
+            if(parts.length !== 3) return true;
+            const nextDay = new Date(parts[0], parts[1] - 1, parts[2] + 1).getTime();
+            let changed = false;
+            (holdDataList || []).forEach(function(it){
+                if(changed) return;
+                if(it.createdAt && dateKeyFromMaybeTs(it.createdAt) > qDate){
+                    // 旧数据可能被 init 补成“今天”的 createdAt；只要存在上一收盘之前的交易，
+                    // 就说明它不是今天新建的仓位，不能因为补的日期误判。
+                    const hasHistoryBefore = (it.transactions || []).some(function(tx){ return Number(tx && tx.t) < nextDay; });
+                    if(!it.createdAtEstimated && !hasHistoryBefore) changed = true;
+                }
+                (it.transactions || []).forEach(function(tx){
+                    if(Number(tx && tx.t) >= nextDay) changed = true;
+                });
+                (it.exDivRecords || []).forEach(function(r){
+                    if(String(r && r.date || '').slice(0, 10) > qDate) changed = true;
+                });
+            });
+            (historyData.fundInflows || []).forEach(function(f){
+                const d = dateKeyFromMaybeTs(f && (f.date || f.ts));
+                if(d > qDate) changed = true;
+            });
+            (historyData.closedStocks || []).forEach(function(c){
+                const d = String(c && (c.closeDate || c.createdAt) || '').slice(0, 10);
+                if(d > qDate) changed = true;
+            });
+            (historyData.cashFlowLog || []).forEach(function(r){
+                const d = String(r && (r.dateStr || r.date) || '').slice(0, 10);
+                if(d > qDate && Number(r && r.amount) !== 0) changed = true;
+            });
+            return changed;
+        }
+        // 最简补写：只要目标交易日没有有效的资产行，就直接拿“首页当前总资产”落一行，
+        // 并标记 complete，保证同一缺口本次/以后不再重复补。不做盈亏回推、不做现金/股数回滚。
+        // 9 点前当前总资产就是上一交易日收盘；9 点后如果昨日仍缺，也按用户要求直接落当前首页总资产。
+        async function writeHomeTotalSnapshotIfMissing(date, total){
+            if(!date) return false;
+            let row = null;
+            try{ row = await AssetDaily.get(date); }catch(e){ row = null; }
+            if(row && Number(row.total) > 0){
+                // 历史行已存在时，补上“已完整保存”标记，避免后续再走补写分支；
+                // 今天的行不在这里标记，仍由页面关闭/收盘/资金变动正常更新。
+                if(date !== todayStr() && !Number(row.complete)){
+                    try{ await AssetDaily.put(date, Number(row.total), row.rate, { complete: 1, derived: (Number(row.derived) ? 1 : 0) }); }catch(e){}
+                }
+                return false;
+            }
+            const val = Number(Number(total).toFixed(2));
+            if(!(val > 0)) return false;
+            let ok = false;
+            try{ ok = await AssetDaily.put(date, val, null, { complete: 1, backfilled: 1 }); }catch(e){ ok = false; }
+            if(!ok) return false;
+            if(!historyData.dailyAssets) historyData.dailyAssets = {};
+            const old = historyData.dailyAssets[date];
+            historyData.dailyAssets[date] = val;
+            if(old == null || Math.abs(Number(old) - val) > 0.005) saveHistory();
+            return true;
+        }
+
+        async function markAssetDailyComplete(date){
+            let row = null;
+            try{ row = await AssetDaily.get(date); }catch(e){ row = null; }
+            if(!row || !(Number(row.total) > 0) || Number(row.complete) === 1) return false;
+            try{
+                return await AssetDaily.put(date, Number(row.total), row.rate, {
+                    complete: 1,
+                    derived: (Number(row.derived) ? 1 : 0),
+                    backfilled: (Number(row.backfilled) ? 1 : 0)
+                });
+            }catch(e){ return false; }
+        }
+
+        async function ensureHomeTotalSnapshotForMissingDates(){
+            if(!_assetDailyDataLoaded) return false;
+            const total = Number(calcSummary().totalAsset);
+            if(!(total > 0)) return false;
+            const today = todayStr();
+            let wrote = false;
+            // 上一交易日（含周末的周五）缺失时，直接写首页当前总资产。
+            const prev = prevTradingDayStr(today);
+            if(prev && prev !== today){
+                try{ if(await writeHomeTotalSnapshotIfMissing(prev, total)) wrote = true; }catch(e){}
+            }
+            // 今天只有行情已经进入当天、且过了集合竞价（9:30）时才写；
+            // 9 点前首页总资产仍是昨天收盘，不能拿它冒充今天。
+            const qDate = latestHoldQuoteDate();
+            const mins = new Date().getHours() * 60 + new Date().getMinutes();
+            const todayHasQuote = (qDate === today) || (!qDate && !holdDataList.length);
+            if(todayHasQuote && mins >= 9 * 60 + 30){
+                try{ if(await writeHomeTotalSnapshotIfMissing(today, total)) wrote = true; }catch(e){}
+                try{ await markAssetDailyComplete(today); }catch(e){}
+            }
+            return wrote;
+        }
+
         function assetDailyRowMatches(row, snap){
             if(!row || !snap) return false;
             const total = Number(row.total);
@@ -18661,11 +19015,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         // 启动/收盘后的“检查后写入”：当天没有记录，或总资产/收益率与最新值不一致时才写。
         async function ensureTodayAssetDailySnapshot(){
-            if(!isTradingDay(new Date())) return true;
-            // 数据未完整加载 / 仍在启动保护期内：不落库，保留 pending 以便保护期结束后重试。
-            if(!assetDailyWritesReady()) return false;
             const snap = buildTodayAssetDailySnapshot();
             if(!snap) return true;
+            // 数据未完整加载 / 仍在启动保护期内：不落库，保留 pending 以便保护期结束后重试。
+            if(!assetDailyWritesReady()) return false;
             let row = null;
             try{ row = await AssetDaily.get(snap.date); }catch(e){ return false; }
             if(assetDailyRowMatches(row, snap)){
@@ -18678,15 +19031,22 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         // 记录今日总资产（每次加载覆盖当天，确保月底归档用最新值；总资产 = 市值 + 现金）
         // 双写：main 里的 dailyAssets 保留为兼容层，独立 assetDaily 表承载长期按日轨迹。
-        function recordDailyAssets(){
-            // 启动保护期：init 未完成 / 未满 3 分钟，任何页面刷新或用户操作都不得写快照。
-            if(!assetDailyWritesReady()) return false;
+        function recordDailyAssets(opts){
+            opts = opts || {};
+            // 正常轮询/启动路径仍需等 3 分钟保护期；页面关闭/切后台是最后一次耐久写，
+            // 只要历史数据已加载且本轮行情完整成功，就允许立即落库（rate 用 null 防止半载入的收益率）。
+            const force = !!opts.force;
+            if(!assetDailyWritesReady()){
+                if(!force || !_assetDailyDataLoaded || !lastQuoteRefreshOk) return false;
+            }
             // 启动后首次快照必须等到“所有需要报价的持仓都刷新成功”；不能用缓存价落库。
             if(_assetDailyStartupPending && !lastQuoteRefreshOk) return false;
-            // 非交易日不写资产快照：周末没有新的收盘价，写入只会产生虚假的“每日记录”。
-            if(!isTradingDay(new Date())) return false;
             const snap = buildTodayAssetDailySnapshot();
             if(!snap) return false;
+            // 补写上一交易日时，若该收盘之后已经发生买卖、转入转出、分红、清仓或现金流水，
+            // 当前股数/现金已不再是那天的收盘状态；没有完整的回滚链路时不能直接写，避免污染历史。
+            if(snap.date !== todayStr() && hasPostClosePortfolioChange(snap.date)) return false;
+            if(!assetDailyWritesReady()) snap.rate = null;
             syncHistoryDailyTotal(snap);
             queueAssetDailySnapshot(snap.date, snap.total, snap.rate);
             return true;
@@ -20673,128 +21033,102 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             }
             if(changed) saveHistory();
         }
+        // 历史年度分红只认实际到账记录：优先 divPaidRecords（按 exDate 归属），
+        // 没有到账流水时再退回 exDivRecords。绝不再用“当前持股数 × 历史每股分红”倒推，
+        // 否则清仓/加减仓后历史年份会跟着变化。
+        function calcHistoricalDivFromActualRecords(year){
+            const yr = String(year);
+            let total = 0, found = false;
+            const lists = (holdDataList || []).concat(closedForDivStat());
+            lists.forEach(function(it){
+                const paid = (it.divPaidRecords || []).filter(function(r){
+                    return r && r.exDate && String(r.exDate).substring(0, 4) === yr;
+                });
+                const src = paid.length ? paid : (it.exDivRecords || []).filter(function(r){
+                    return r && r.date && String(r.date).substring(0, 4) === yr;
+                });
+                if(src.length) found = true;
+                src.forEach(function(r){
+                    total += Number(r.amount) || 0;
+                });
+            });
+            return { total: total, found: found };
+        }
+
         // 计算每年分红收入（从组合建立年起算，仅统计真实已发放的分红）
-        // 首次计算后，历史年份数据固定，只更新当前年份（新增/删除股票不影响历史）
+        // 历史年份只固化一次；之后只读，不再按当前持仓/当前价重算覆盖。
         function computeYearlyDiv(){
             // 组合起始年：首次运行时设定为当前年，不回溯更早年份（无历史持仓数据）
             if(!historyData.portfolioStartYear){
                 historyData.portfolioStartYear = new Date().getFullYear();
                 saveHistory();
             }
-            const startY = historyData.portfolioStartYear;
+            if(!historyData.yearlyDiv) historyData.yearlyDiv = {};
+            const startY = Number(historyData.portfolioStartYear) || new Date().getFullYear();
             const curY = new Date().getFullYear();
-            // 如果已经计算过，只更新当前年份（历史年份数据固定，不随持仓变化）
-            if(historyYearlyComputed){
-                // 当年年度分红收入 = 今年已收（历史，与"今年已收"一致，含手动基准与清仓股）
-                //                   + 今年剩余未到账预测（现股数 × 每股）
-                const curYearDiv = calcCurYearDiv();
-                // 跳过手动编辑的年份，不覆盖用户输入
-                if(!(historyData.manualYearlyDiv && historyData.manualYearlyDiv[curY])){
-                    historyData.yearlyDiv[curY] = Number(curYearDiv.toFixed(2));
+            const curYS = String(curY);
+            // 已固化：只更新当前年份，历史年份一律不动
+            if(historyData.yearlyDivReady){
+                if(!(historyData.manualYearlyDiv && historyData.manualYearlyDiv[curYS])){
+                    historyData.yearlyDiv[curYS] = Number(calcCurYearDiv().toFixed(2));
                 }
                 saveHistory();
                 return;
             }
-            // 首次计算：计算所有年份（从startY到curY）
-            const byYear = {};
-            for(let y = startY; y <= curY; y++) byYear[y] = 0;
-            holdDataList.forEach(function(it){
-                const count = Number(it.count) || 0;
-                if(it.marketType === 'A'){
-                    for(let y = startY; y <= curY; y++){
-                        const per = getDivPerShareInYear(it, y);
-                        if(per > 0) byYear[y] += per * count;
-                    }
-                } else {
-                    // 港股：优先按手动到账流水归属各年份；无任何流水时以每股分红(扣税后)估算计入当前年
-                    const recs = it.divPaidRecords || [];
-                    let anyRec = false;
-                    recs.forEach(function(r){
-                        const yr = r.exDate ? String(r.exDate).substring(0, 4) : '';
-                        if(/^\d{4}$/.test(yr) && Number(yr) >= startY && Number(yr) <= curY){
-                            byYear[yr] += Number(r.amount) || 0;
-                            anyRec = true;
-                        }
-                    });
-                    if(!anyRec){
-                        let per = Number(it.divPerShare) || 0;
-                        if(it.divTaxRate != null && Number(it.divTaxRate) > 0) per = per * (1 - divTaxRateOf(it));
-                        byYear[curY] += per * count;
-                    }
-                }
-            });
-            // 当年：统一用"历史已收 + 未来预测"口径（含手动基准与清仓股），覆盖上面按当前股数的粗略估算
-            byYear[curY] = calcCurYearDiv();
-            Object.keys(byYear).forEach(function(y){
-                // 跳过手动编辑的年份，不覆盖用户输入
-                if(historyData.manualYearlyDiv && historyData.manualYearlyDiv[y]) return;
-                historyData.yearlyDiv[y] = Number(byYear[y].toFixed(2));
-            });
-            // 清除组合起始年以前的旧数据（之前版本误存的早年分红）
-            Object.keys(historyData.yearlyDiv).forEach(function(y){
-                if(Number(y) < startY && !(historyData.manualYearlyDiv && historyData.manualYearlyDiv[y])) delete historyData.yearlyDiv[y];
-            });
+            // 首次迁移：只补“缺失”的历史年份；已有历史值（含手动值）原样保留
+            for(let y = startY; y < curY; y++){
+                const ys = String(y);
+                if(historyData.manualYearlyDiv && historyData.manualYearlyDiv[ys]) continue;
+                if(historyData.yearlyDiv[ys] != null && isFinite(Number(historyData.yearlyDiv[ys]))) continue;
+                const actual = calcHistoricalDivFromActualRecords(ys);
+                if(actual.found) historyData.yearlyDiv[ys] = Number(actual.total.toFixed(2));
+            }
+            // 当年：统一用“历史已收 + 未来预测”口径（含手动基准与清仓股）
+            if(!(historyData.manualYearlyDiv && historyData.manualYearlyDiv[curYS])){
+                historyData.yearlyDiv[curYS] = Number(calcCurYearDiv().toFixed(2));
+            }
+            // 不删除组合起始年以前的任何历史行；旧版本误存的数据由用户自行决定去留。
+            historyData.yearlyDivReady = true;
             saveHistory();
         }
-        // 计算每年总收益率 = (年末总资产 - 年初总资产 + 当年分红) / 年初总资产 × 100%
-        // 首次计算后，历史年份数据固定，只更新当前年份（新增/删除股票不影响历史）
+        // 计算每年总收益率：历史年份只固化一次，之后只读；当年才允许按最新总资产更新。
+        // 历史年份不再用“当年第一个月末资产”作起点，也不再把分红重复加到已含现金的年末资产上。
         function computeYearlyReturn(){
-            const months = Object.keys(historyData.monthlyAssets).sort();
-            if(!months.length) return;
             const curY = String(new Date().getFullYear());
-            // 如果已经计算过，只更新当前年份（历史年份数据固定，不随持仓变化）
-            if(historyYearlyComputed){
-                // 当前年份收益率计算：优先用yearStart（年初市值快照），如果没有则用monthlyAssets
-                let startVal = 0;
-                if(historyData.yearStart && historyData.yearStart.market > 0){
-                    // 年初基准 = 年初市值 + 年初现金（老数据无 cash 字段按 0，即现金从 0 开始）
-                    startVal = Number(historyData.yearStart.market) + (Number(historyData.yearStart.cash) || 0);
-                } else {
-                    const curYearMonths = months.filter(function(m){ return m.substring(0,4) === curY; }).sort();
-                    if(curYearMonths.length){
-                        startVal = historyData.monthlyAssets[curYearMonths[0]];
+            const curYNum = Number(curY);
+            if(!historyData.yearlyReturn) historyData.yearlyReturn = {};
+            // 已固化：只更新当年
+            if(historyData.yearlyReturnReady){
+                const endVal = Number(calcSummary().totalAsset) || 0;
+                if(endVal > 0 && !(historyData.manualYearlyReturn && historyData.manualYearlyReturn[curY])){
+                    const stCur = calcYearStats(curY, endVal);
+                    if(stCur.rate != null && isFinite(Number(stCur.rate))){
+                        historyData.yearlyReturn[curY] = Number(stCur.rate.toFixed(2));
                     }
                 }
-                if(startVal > 0){
-                    // 年末总资产 = 市值 + 现金（与首页"今年收益率"同口径）
-                    let endVal = Number(calcSummary().totalAsset) || 0;
-                    const yearDiv = historyData.yearlyDiv[curY] || 0;
-                    if(endVal > 0){
-                        // 跳过手动编辑的年份，不覆盖用户输入
-                        if(!(historyData.manualYearlyReturn && historyData.manualYearlyReturn[curY])){
-                            // 当年归档值同样取自 calcYearStats（加权平均本金口径），避免两处算法不一致
-                            const stCur = calcYearStats(curY, endVal);
-                            if(stCur.rate != null && isFinite(stCur.rate)) historyData.yearlyReturn[curY] = Number(stCur.rate.toFixed(2));
-                        }
-                    }
-                    saveHistory();
-                }
+                saveHistory();
                 return;
             }
-            // 首次计算：计算所有年份
-            const byYearMonths = {};
-            months.forEach(function(m){
-                const y = m.substring(0,4);
-                if(!byYearMonths[y]) byYearMonths[y] = [];
-                byYearMonths[y].push(m);
-            });
-            Object.keys(byYearMonths).forEach(function(y){
-                const ms = byYearMonths[y].sort();
-                const startVal = historyData.monthlyAssets[ms[0]];
-                let endVal;
-                if(y === curY){
-                    // 当年年末 = 当前总资产（市值 + 现金）
-                    endVal = Number(calcSummary().totalAsset) || 0;
-                } else {
-                    endVal = historyData.monthlyAssets[ms[ms.length-1]];
+            // 首次迁移：已有历史值原样保留；只补缺失年份，且只用历史年末资产/当年流水口径。
+            const startY = Number(historyData.portfolioStartYear) || curYNum;
+            for(let y = startY; y < curYNum; y++){
+                const ys = String(y);
+                if(historyData.yearlyReturn[ys] != null && isFinite(Number(historyData.yearlyReturn[ys]))) continue;
+                if(historyData.manualYearlyReturn && historyData.manualYearlyReturn[ys]) continue;
+                const st = calcYearStats(ys, null, ys + '-12-31');
+                if(st.rate != null && isFinite(Number(st.rate))){
+                    historyData.yearlyReturn[ys] = Number(st.rate.toFixed(2));
                 }
-                const yearDiv = historyData.yearlyDiv[y] || 0;
-                if(startVal > 0 && endVal > 0){
-                    // 跳过手动编辑的年份，不覆盖用户输入
-                    if(historyData.manualYearlyReturn && historyData.manualYearlyReturn[y]) return;
-                    historyData.yearlyReturn[y] = Number(((endVal - startVal + yearDiv) / startVal * 100).toFixed(2));
+            }
+            // 当年：用统一年度账本口径
+            const endVal = Number(calcSummary().totalAsset) || 0;
+            if(endVal > 0 && !(historyData.manualYearlyReturn && historyData.manualYearlyReturn[curY])){
+                const stCur = calcYearStats(curY, endVal);
+                if(stCur.rate != null && isFinite(Number(stCur.rate))){
+                    historyData.yearlyReturn[curY] = Number(stCur.rate.toFixed(2));
                 }
-            });
+            }
+            historyData.yearlyReturnReady = true;
             saveHistory();
         }
 
@@ -23342,6 +23676,12 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 costPrice: cost,
                 nowPrice: Number(item.nowPrice) || 0,
                 closePrice: Number(closePx.toFixed(4)),
+                // 当日盈亏需要上一交易日收盘价；清仓/删除时把当时的昨收一并冻结，
+                // 避免之后只凭归档流水无法还原“今天相对昨天”的已实现盈亏。
+                prevClose: Number(item.prevClose) || 0,
+                change: (item.change == null || isNaN(Number(item.change))) ? null : Number(item.change),
+                changePct: getEffectiveChangePct(item.changePct),
+                closeTs: Date.now(),
                 pnl: Number(pnl.toFixed(2)),
                 pnlPct: Number(pnlPct.toFixed(2)),
                 totalReceived: Number(getItemTotalReceived(item).toFixed(2)), // 清仓时刻累计已收分红（累计分红排行用）
@@ -23401,6 +23741,16 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 el.innerText = fmt ? fmt(target) : String(Math.round(target));
                 return;
             }
+            const _placeholder = !String(el.innerText || '').trim()
+                || /^(--|0\.00)$/.test(String(el.innerText || '').trim())
+                || (el.classList && el.classList.contains('is-loading'));
+            if(!(key in _numAnims) && _placeholder){
+                // 占位符/骨架阶段不做首帧 tween：requestAnimationFrame 在后台窗口会暂停，
+                // 若继续走 tween，数字会长期停在“--/---”，看起来像数据丢失。
+                _numAnims[key] = target;
+                el.innerText = fmt ? fmt(target) : String(Math.round(target));
+                return;
+            }
             if(!(key in _numAnims)){
                 // 首次渲染：从 0 平滑滚到目标，让数字带"跳动质感"；主数字首次可单独用更长时长
                 const _t0 = performance.now();
@@ -23441,11 +23791,17 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             if(!el || el.classList.contains('hidden')){
                 if(done) done();
                 restoreScroll();
+                try{ startSmartRefresh(); }catch(e){}
                 return;
             }
             // P0 卡片 Peek/Pop：只对已登记原点的页面做“缩回原卡片”，其余页面保持原右滑淡出
             if(window.__peekExit && el.__peekOrigin){
-                window.__peekExit(el, function(){ if(done) done(); if(!(opts && opts.skipRestore)) restoreScroll(); }, opts);
+                window.__peekExit(el, function(){
+                    if(done) done();
+                    if(!(opts && opts.skipRestore)) restoreScroll();
+                    // 回到首页/统计今日后立即恢复主行情定时器；回到我的/自选等页面由门控自动停主轮询。
+                    try{ startSmartRefresh(); }catch(e){}
+                }, opts);
                 return;
             }
             // 内联动画强制退场（inline 优先级最高，确保覆盖页面级入场动画）
@@ -23456,6 +23812,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 // 先执行 done（显示主页面并重渲染，文档高度恢复），再恢复滚动——若先恢复，详情页隐藏后文档变短，滚动位置会被浏览器钳制
                 if(done) done();
                 restoreScroll();
+                try{ startSmartRefresh(); }catch(e){}
             }, 250);
         }
         // 当前可见的二级详情页（统计页多详情用）
@@ -39200,6 +39557,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             // 避免卡片缝隙和页面边缘透出藏品馆的深酒红卡面。
             page.classList.toggle('sd-stage-bg', sdDetailOrigin === 'collection');
             page.classList.remove('hidden');
+            // 详情页一出现就停掉主行情/自选定时器；详情只由 sdLive（6–10 秒报价）和 K 线（30 秒）负责。
+            try{ stopRefreshTick(); stopWatchTick(); }catch(e){}
             document.querySelector('#sdTitle').innerText = name || code;
             document.querySelector('#sdCode').innerText = code + (market === 'HK' ? '.HK' : '.SH');
             document.querySelector('#sdTime').innerText = '加载中…';
@@ -39428,7 +39787,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 }
             });
         }
-        // ===== 详情页实时刷新（报价/盘口合并，6–10 秒随机；K 线/成交明细 15 秒；非交易时段自动停） =====
+        // ===== 详情页实时刷新（报价/盘口合并，6–10 秒随机；K 线/成交明细 30 秒；非交易时段自动停） =====
         let sdLiveTimer = null, sdLiveSeq = 0, sdLiveBusy = false, sdKlineTimer = null, sdKlineRefreshSeq = 0;
         function sdDetailJitterDelay(){
             return 6000 + Math.floor(Math.random() * 4001); // 6–10 秒
@@ -39453,7 +39812,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 // 盘口已由报价一次带回；这里只补“分时成交明细”，避免第三列空掉
                 if(sdKlineKlt === 0){ try{ sdBookFetch(sdKlineCode, sdKlineMarket); }catch(e){} }
                 if(seq === sdKlineRefreshSeq) sdKlineSchedule();
-            }, 15000);
+            }, 30000);
         }
         function sdLiveStop(){
             sdLiveSeq++;
@@ -43632,6 +43991,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 const anTimeEl = document.querySelector('#statsAnalysisTime');
                 if(anTimeEl) anTimeEl.innerText = upAn;
             }
+            // 今日涨跌幅详情：打开即恢复 6–10 秒报价；其它统计子页属于静态/本地数据页，门控会自动停主轮询。
+            try{ startSmartRefresh(); }catch(e){}
         }
         // 首页汇总卡"今日盈亏"入口：打开统计页"今日涨跌幅"详情（同步渲染内容保证生长动画开始即就绪），
         // 返回时回到首页（与 openDivDetail 的"从哪来回哪去"模式一致）
@@ -47247,8 +47608,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const dayPnlAmtEl = document.querySelector('#statsDayPnlAmt');
             const dayPnlPctEl = document.querySelector('#statsDayPnlPct');
             const todaySnap = calcTodayPnlSnapshot();
-            if(todaySnap.hasValidDayPct){
-                const hasPct = todaySnap.dayPnlPct != null && !isNaN(Number(todaySnap.dayPnlPct));
+            if(todaySnap.hasValidDayPnl){
+                const hasPct = todaySnap.hasValidDayPct && todaySnap.dayPnlPct != null && !isNaN(Number(todaySnap.dayPnlPct));
                 const dayPnlPct = hasPct ? Number(todaySnap.dayPnlPct) : null;
                 const amtCls = todaySnap.totalDayPnl > 0.01 ? 'text-[#e03131]' : (todaySnap.totalDayPnl < -0.01 ? 'text-[#00a05c]' : 'text-[#1f2937]');
                 const pctCls = !hasPct ? 'text-[#9a8b76]' : (dayPnlPct > 0.005 ? 'text-[#e03131]' : (dayPnlPct < -0.005 ? 'text-[#00a05c]' : 'text-[#1f2937]'));
@@ -47293,7 +47654,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 if(v < -0.005) return 'text-[#00a05c]';
                 return 'text-[#1f2937]';
             };
-            const hasData = !!snap.hasValidDayPct;
+            const hasData = !!snap.hasValidDayPnl;
             const listEl = el('statsTodayContribList');
             const chipEl = el('statsTodayWinLoseChip');
 
@@ -50328,6 +50689,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 const startYNum = Number(historyData.portfolioStartYear || curYStr);
                 let baseVal = 0;
                 let baseDateStr = null;
+                // yearlyAssets[prevYear] 是上一年年末的收盘总资产，基准时点是次年 01-01 00:00；
+                // yearStart 是“当年第一次打开时的快照”，可能已经包含 01-01 之后的流水，
+                // 因此这两种基准对基准日当天流水的包含规则不同，不能混在一起。
+                let baseIsCurrentYearStart = false;
                 if(historyData.yearlyAssets && historyData.yearlyAssets[String(startYNum - 1)] > 0){
                     baseVal = historyData.yearlyAssets[String(startYNum - 1)];
                     baseDateStr = String(startYNum) + '-01-01';
@@ -50336,12 +50701,32 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     baseDateStr = curYStr + '-01-01';
                 } else if(historyData.yearStart && historyData.yearStart.market > 0){
                     baseVal = Number(historyData.yearStart.market) + (Number(historyData.yearStart.cash) || 0);
-                    baseDateStr = curYStr + '-01-01';
+                    // 注意：yearStart 是“当年第一次打开”的快照，不是严格的 01-01 零点。
+                    // 旧数据没有 date 时，优先用当年第一条 dailyAssets 的日期近似；再没有才退回 01-01。
+                    // 否则 1 月 2 日之后、首次打开之前的外部流水会被基准包含一次，又在下面被加一次。
+                    const ysDate = String(historyData.yearStart.date || '');
+                    let approxDate = '';
+                    if(/^\d{4}-\d{2}-\d{2}$/.test(ysDate) && ysDate >= curYStr + '-01-01' && ysDate <= todayStr()){
+                        approxDate = ysDate;
+                    } else {
+                        const curDaily = Object.keys(historyData.dailyAssets || {}).filter(function(d){
+                            return /^\d{4}-\d{2}-\d{2}$/.test(d) && d.substring(0, 4) === curYStr;
+                        }).sort();
+                        if(curDaily.length) approxDate = curDaily[0];
+                    }
+                    baseDateStr = approxDate || curYStr + '-01-01';
+                    baseIsCurrentYearStart = true;
                 }
                 if(baseVal > 0 && baseDateStr){
+                    // 只累计“基准日之后”的外部净流入，不能把已包含在 baseVal 里的往年流水再加一遍。
+                    // yearlyNetInflow 是按年聚合的旧字段，无法判断日期，这里改用逐笔 getFundFlows()。
                     let totalNetInflow = 0;
-                    Object.keys(historyData.yearlyNetInflow || {}).forEach(function(y){
-                        totalNetInflow += Number(historyData.yearlyNetInflow[y]) || 0;
+                    const todayS = todayStr();
+                    getFundFlows().forEach(function(f){
+                        const d = String(f.date || '');
+                        if(!d || d > todayS) return;
+                        if(baseIsCurrentYearStart ? !(d > baseDateStr) : !(d >= baseDateStr)) return;
+                        totalNetInflow += Number(f.amount) || 0;
                     });
                     const baseAdj = baseVal + totalNetInflow;
                     if(baseAdj > 0 && totalAsset > 0){
@@ -51865,7 +52250,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 const topSum = (first ? Number(first.pnl) || 0 : 0) + (second ? Number(second.pnl) || 0 : 0);
                 const others = pnl - topSum;
                 let conclusion = '今天还没有有效的昨收基准，暂时无法拆解今日盈亏。';
-                if(snap.hasValidDayPct){
+                if(snap.hasValidDayPnl){
                     if(top.length){
                         conclusion = '今天 ' + fmtPnlTop(pnl, true) + '，前两大贡献：'
                             + cfEsc(first.name) + ' ' + fmtPnlTop(first.pnl, true)
@@ -51986,64 +52371,159 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             cfOpenWhy('detail');
         }
 
+        // 当日已清仓标的：把归档交易还原成一个“count=0、昨收冻结”的临时 item，
+        // 复用 calcDayFlow 的同一套当日公式，避免再写第二套盈亏算法。
+        function closedStockDayItem(rec){
+            if(!rec) return null;
+            const trs = rec.transactions || [];
+            let lastTs = Number(rec.closeTs) || 0;
+            if(!lastTs){
+                for(let i = 0; i < trs.length; i++){
+                    const t = Number(trs[i] && trs[i].t) || 0;
+                    if(t > lastTs) lastTs = t;
+                }
+            }
+            if(!lastTs){
+                lastTs = Date.parse(String(rec.closeDate || todayStr()) + 'T15:00:00') || Date.now();
+            }
+            return Object.assign({}, rec, {
+                count: 0,
+                nowPrice: Number(rec.closePrice) || Number(rec.nowPrice) || 0,
+                prevClose: Number(rec.prevClose) || 0,
+                change: rec.change,
+                changePct: rec.changePct,
+                __refTs: lastTs,
+                transactions: trs
+            });
+        }
+
         function calcTodayPnlSnapshot(){
             let totalDayPnl = 0, totalMarketValue = 0, totalPrevMv = 0, hasValidDayPct = false;
             let totalDayT = 0, hasDayT = false;
             let buyAmt = 0, sellAmt = 0, tradeCount = 0, tMatchCount = 0;
             let winCount = 0, loseCount = 0, flatCount = 0;
+            let expectedBaseCount = 0, validBaseCount = 0, invalidBaseCount = 0;
             const contributors = [];
+            const candidates = [];
             holdDataList.forEach(function(it){
-                // 当日已清仓（count=0）仍可能有卖出实现盈亏，不能因当前持仓为 0 而漏算
-                if(it.nowPrice){
-                    const flow = calcDayFlow(it);
-                    if(flow.hasBase){
-                        hasValidDayPct = true;
-                        const fx = it.marketType === 'HK' ? hkFxRate : 1;
-                        const pnl = Number(flow.pnl) || 0;
-                        totalMarketValue += Number(it.nowPrice) * (Number(it.count) || 0) * fx;
-                        totalPrevMv += flow.prevMv;
-                        totalDayPnl += pnl;
-                        buyAmt += Number(flow.buyAmt) || 0;
-                        sellAmt += Number(flow.sellAmt) || 0;
-                        tradeCount += Number(flow.tradeCount) || 0;
-                        if((Number(flow.tMatchCount) || 0) > 0){
-                            hasDayT = true;
-                            totalDayT += flow.tProfit;
-                            tMatchCount += Number(flow.tMatchCount) || 0;
-                        }
-                        if(pnl > 0.005) winCount++;
-                        else if(pnl < -0.005) loseCount++;
-                        else flatCount++;
-                        contributors.push({
-                            code: it.code,
-                            name: it.name || it.code || '--',
-                            marketType: it.marketType,
-                            pnl: pnl,
-                            changePct: getEffectiveChangePct(it.changePct),
-                            nowPrice: Number(it.nowPrice) || 0,
-                            count: Number(it.count) || 0,
-                            marketValue: Number(it.nowPrice) * (Number(it.count) || 0) * fx
-                        });
+                if(!it) return;
+                if((Number(it.count) || 0) > 0 || Number(it.nowPrice) > 0) candidates.push({ it: it, closed: false });
+            });
+            (historyData.closedStocks || []).forEach(function(rec){
+                if(!rec || String(rec.closeDate || '') !== todayStr()) return;
+                if((Number(rec.count) || 0) <= 0) return;
+                const tmp = closedStockDayItem(rec);
+                if(tmp) candidates.push({ it: tmp, closed: true, rec: rec });
+            });
+            candidates.forEach(function(entry){
+                const it = entry.it;
+                const flow = calcDayFlow(it);
+                const fx = it.marketType === 'HK' ? hkFxRate : 1;
+                // 当日清仓的记录可能没有 prevClose（卖出后已不在持仓行情里）。
+                // 它本来就不进入当前市值，也没有可靠的昨收基准；不能因此把整张首页的百分比打成“--”。
+                // 直接跳过这条不完整清仓记录，保留其余持仓的正常百分比。
+                if(entry.closed && !(Number(it.prevClose) > 0) && !flow.hasBase) return;
+                expectedBaseCount++;
+                let pnl = Number(flow.pnl) || 0;
+                let prevMv = Number(flow.prevMv) || 0;
+                // 删除持仓（不是卖出）也会进入 closedStocks，但没有当日卖出流水；
+                // 此时 calcDayFlow 的 prevQty 为 0，需要按“昨收 → 删除时现价”补一次价格变动。
+                if(entry.closed && (Number(flow.tradeCount) || 0) === 0){
+                    const prevClose = Number(it.prevClose) || 0;
+                    const px = Number(it.nowPrice) || 0;
+                    const cnt = Number(entry.rec && entry.rec.count) || 0;
+                    if(prevClose > 0 && px > 0 && cnt > 0){
+                        prevMv = prevClose * cnt * fx;
+                        pnl = (px - prevClose) * cnt * fx;
                     }
                 }
+                if(!flow.hasBase || !(prevMv >= 0) || (entry.closed && !(Number(it.prevClose) > 0) && (Number(flow.tradeCount) || 0) === 0)){
+                    invalidBaseCount++;
+                    return;
+                }
+                validBaseCount++;
+                totalMarketValue += Number(it.nowPrice) * (Number(it.count) || 0) * fx;
+                totalPrevMv += prevMv;
+                totalDayPnl += pnl;
+                buyAmt += Number(flow.buyAmt) || 0;
+                sellAmt += Number(flow.sellAmt) || 0;
+                tradeCount += Number(flow.tradeCount) || 0;
+                if((Number(flow.tMatchCount) || 0) > 0){
+                    hasDayT = true;
+                    totalDayT += flow.tProfit;
+                    tMatchCount += Number(flow.tMatchCount) || 0;
+                }
+                if(pnl > 0.005) winCount++;
+                else if(pnl < -0.005) loseCount++;
+                else flatCount++;
+                contributors.push({
+                    code: it.code,
+                    name: it.name || it.code || '--',
+                    marketType: it.marketType,
+                    pnl: pnl,
+                    changePct: getEffectiveChangePct(it.changePct),
+                    nowPrice: Number(it.nowPrice) || 0,
+                    count: entry.closed ? (Number(entry.rec && entry.rec.count) || 0) : (Number(it.count) || 0),
+                    marketValue: Number(it.nowPrice) * (Number(it.count) || 0) * fx,
+                    closed: !!entry.closed
+                });
             });
             const netCashFlow = sellAmt - buyAmt;
             const refDateStr = pnlReferenceDateStr();
             const prevCloseAssetTotal = (_prevCloseAssetBaseForDay === refDateStr) ? Number(_prevCloseAssetBase) : null;
+            // 金额完整性只取决于“是否有可用的昨收基准”，不要求全部标的都有。
+            // 旧版只要有一只标的能算就展示金额；分母缺失只影响百分比，不能把金额一起隐藏。
+            const hasValidDayPnl = validBaseCount > 0;
+            // 百分比优先用 assetDaily 里真实存在的上一交易日总资产。
+            // 若该行暂时缺失，只做“显示层”兜底：当前总资产 - 今日盈亏；
+            // 前提是没有外部转入/取出、现金流水或分红到账，否则不回推。
+            // 注意：兜底结果只用于本次显示，绝不写回 assetDaily，历史快照仍按缺失补写规则落库。
+            let prevCloseAssetTotalForPct = prevCloseAssetTotal;
+            let prevCloseAssetTotalDerived = false;
+            if(!(prevCloseAssetTotal > 0) && hasValidDayPnl && invalidBaseCount === 0
+                && validBaseCount === expectedBaseCount){
+                const todayExternalNet = getFundFlows().reduce(function(sum, f){
+                    return String(f && f.date || '') === refDateStr ? sum + (Number(f.amount) || 0) : sum;
+                }, 0);
+                const todayCashLogNet = (historyData.cashFlowLog || []).reduce(function(sum, r){
+                    return String(r && (r.dateStr || r.date) || '').slice(0, 10) === refDateStr
+                        ? sum + (Number(r.amount) || 0) : sum;
+                }, 0);
+                const hasTodayDiv = holdDataList.some(function(it){
+                    return (it && it.divPaidRecords || []).some(function(r){
+                        return String(r && (r.exDate || r.date) || '').slice(0, 10) === refDateStr
+                            && Number(r.amount) > 0;
+                    });
+                });
+                const currentTotalAsset = Number(calcSummary().totalAsset) || 0;
+                if(currentTotalAsset > 0 && Math.abs(todayExternalNet) < 0.005
+                    && Math.abs(todayCashLogNet) < 0.005 && !hasTodayDiv){
+                    const derived = currentTotalAsset - totalDayPnl;
+                    if(derived > 0){
+                        prevCloseAssetTotalForPct = derived;
+                        prevCloseAssetTotalDerived = true;
+                    }
+                }
+            }
+            // 百分比必须全部标的都有昨收基准，且上一交易日总资产存在，避免用残缺分子算比例。
+            hasValidDayPct = hasValidDayPnl && invalidBaseCount === 0
+                && validBaseCount === expectedBaseCount && prevCloseAssetTotalForPct > 0;
             return {
                 totalDayPnl: totalDayPnl,
                 totalMarketValue: totalMarketValue,
                 totalPrevMv: totalPrevMv,
-                prevCloseAssetTotal: prevCloseAssetTotal > 0 ? prevCloseAssetTotal : null,
+                prevCloseAssetTotal: prevCloseAssetTotalForPct > 0 ? prevCloseAssetTotalForPct : null,
+                prevCloseAssetTotalDerived: prevCloseAssetTotalDerived,
                 marketValueDelta: totalMarketValue - totalPrevMv,
                 netCashFlow: netCashFlow,
                 buyAmt: buyAmt,
                 sellAmt: sellAmt,
                 tradeCount: tradeCount,
+                hasValidDayPnl: hasValidDayPnl,
                 hasValidDayPct: hasValidDayPct,
                 // 主流券商口径：今日盈亏 ÷ 昨日收盘总资产（昨日收盘市值 + 昨日闲置现金）。
                 // 不用当前市值做分母，也不受今天的买卖/转账改变。
-                dayPnlPct: prevCloseAssetTotal > 0 ? (totalDayPnl / prevCloseAssetTotal * 100) : null,
+                dayPnlPct: prevCloseAssetTotalForPct > 0 ? (totalDayPnl / prevCloseAssetTotalForPct * 100) : null,
                 totalDayT: totalDayT,
                 hasDayT: hasDayT,
                 tMatchCount: tMatchCount,
@@ -52093,25 +52573,38 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const d = pnlReferenceDate(now);
             return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         }
+        // 严格取“盈亏归属日”的前一个工作日（周末回退）。
+        // 这里不猜节假日：找不到该日的收盘快照就返回 null，百分比显示 "--"，
+        // 绝不再拿更早的旧快照冒充上一交易日。
+        function prevTradingDayStr(refDateStr){
+            const p = String(refDateStr || '').split('-');
+            if(p.length !== 3) return '';
+            const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+            if(isNaN(d.getTime())) return '';
+            d.setDate(d.getDate() - 1);
+            while(d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1);
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
 
-        // 分母 = 盈亏归属日的前一日收盘总资产。
-        // 例如周二 9 点前显示周一盈亏，用周五收盘总资产；周末显示周五盈亏，用周四收盘总资产。
+        // 分母 = 盈亏归属日的前一交易日收盘总资产。
+        // 只用“精确日期”的 assetDaily 行，缺失时用同一天的 dailyAssets 兼容行；
+        // 不再取“ref 之前最近一条”，避免隔几天打开时拿上周旧资产当昨日分母。
         async function loadPrevCloseAssetBase(refDateStr){
             const ref = refDateStr || pnlReferenceDateStr();
             if(_prevCloseAssetBaseForDay === ref) return _prevCloseAssetBase;
-            let hit = latestHistoryTotalBefore(ref);
-            try{
-                const p = String(ref).split('-');
-                const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
-                d.setDate(d.getDate() - 1);
-                const prevDate = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-                const rows = await AppDB.range(ASSET_DAILY, ASSET_DAILY_START_DATE, prevDate, 1, 'prev');
-                const row = rows && rows[0];
-                const total = row ? Number(row.total) : 0;
-                if(row && String(row.date) < ref && total > 0 && (!hit || String(row.date) > hit.date)){
-                    hit = { date: String(row.date), total: total };
+            const prevDate = prevTradingDayStr(ref);
+            let hit = null;
+            if(prevDate){
+                try{
+                    const row = await AssetDaily.get(prevDate);
+                    const total = row ? Number(row.total) : 0;
+                    if(total > 0) hit = { date: prevDate, total: total };
+                }catch(e){}
+                if(!hit){
+                    const v = Number(historyData.dailyAssets && historyData.dailyAssets[prevDate]);
+                    if(v > 0) hit = { date: prevDate, total: v };
                 }
-            }catch(e){}
+            }
             _prevCloseAssetBase = hit ? hit.total : null;
             _prevCloseAssetBaseDate = hit ? hit.date : '';
             _prevCloseAssetBaseForDay = ref;
@@ -52208,9 +52701,19 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             _heroIntradayData = data;
             return data;
         }
-        function saveHeroIntradayData(data){
+        var _heroIntradayLastSaveAt = 0;
+        // 1D 采样只在内存里每 6–10 秒追加；持久化最多每分钟一次，关闭/切后台时强制落一次。
+        // 这样图表仍然实时，且不会每次行情刷新都序列化 6KB 到 localStorage。
+        function saveHeroIntradayData(data, force){
+            if(!data) return;
             _heroIntradayData = data;
+            var now = Date.now();
+            if(!force && now - Number(_heroIntradayLastSaveAt || 0) < 60 * 1000) return;
+            _heroIntradayLastSaveAt = now;
             try{ lsSet(HERO_INTRADAY_KEY, JSON.stringify(data)); }catch(e){}
+        }
+        function flushHeroIntradayCache(){
+            if(_heroIntradayData) saveHeroIntradayData(_heroIntradayData, true);
         }
         // 原始采样清洗：去掉历史 seed 估算点，只保留可绘制的时间/资产点。
         function heroCleanIntradayPoints(points){
@@ -52357,7 +52860,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             }).map(function(p){
                 return { t: Number(p.t), v: Number(p.v) };
             });
-            saveHeroIntradayData({ date: today, points: pts });
+            saveHeroIntradayData({ date: today, points: pts }, true);
         }
         // 只记录真实总资产快照，不再用“当前总资产 − 今日盈亏”反推开盘值。
         // 每次 6–10 秒刷新都落一个点；同一秒内重复刷新只更新最后一个点，避免抖动。
@@ -52948,9 +53451,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             if(todayPnlEl && todayPnlPctEl){
                 const todaySnap = calcTodayPnlSnapshot();
                 const totalDayPnl = todaySnap.totalDayPnl;
-                const hasValidDayPct = todaySnap.hasValidDayPct;
-                _todayPnlNow = hasValidDayPct ? Number(totalDayPnl) : null;
-                if(!hasValidDayPct){
+                const hasValidDayPnl = !!todaySnap.hasValidDayPnl;
+                const hasValidDayPct = !!todaySnap.hasValidDayPct;
+                _todayPnlNow = hasValidDayPnl ? Number(totalDayPnl) : null;
+                if(!hasValidDayPnl){
                     // 交易日 9:00–9:15 集合竞价前：一律直接 "--"，不再走首屏 6 秒 loading，
                     // 避免刚打开页面时先闪 0.00 / 0.00%。
                     if(isPreOpen()){
@@ -52988,7 +53492,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 } else {
                     if(_todayPnlLoadTimer){ clearTimeout(_todayPnlLoadTimer); _todayPnlLoadTimer = null; }
                     _todayPnlLoadStartedAt = 0;
-                    const hasPct = todaySnap.dayPnlPct != null && !isNaN(Number(todaySnap.dayPnlPct));
+                    const hasPct = hasValidDayPct && todaySnap.dayPnlPct != null && !isNaN(Number(todaySnap.dayPnlPct));
                     const dayPnlPct = hasPct ? Number(todaySnap.dayPnlPct) : null;
                     // 金额主色：涨红跌绿
                     const amtCls = totalDayPnl > 0.005 ? 'text-[#e03131]' : (totalDayPnl < -0.005 ? 'text-[#00a05c]' : 'text-[#ffffff]');
@@ -53248,7 +53752,11 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             _holdSparkSaveTimer = setTimeout(function(){
                 _holdSparkSaveTimer = null;
                 try{ lsSet(HOLD_SPARK_KEY, JSON.stringify(loadHoldSparkHistory())); }catch(e){}
-            }, 1200);
+            }, 60 * 1000);
+        }
+        function flushHoldSparkHistoryNow(){
+            if(_holdSparkSaveTimer){ clearTimeout(_holdSparkSaveTimer); _holdSparkSaveTimer = null; }
+            try{ lsSet(HOLD_SPARK_KEY, JSON.stringify(loadHoldSparkHistory())); }catch(e){}
         }
 
         // 新版卡片走势：只保留最近 3 个有记录的交易日，每天最多 200 个 5 分钟点。
@@ -53305,7 +53813,11 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             _holdSparkDaySaveTimer = setTimeout(function(){
                 _holdSparkDaySaveTimer = null;
                 try{ lsSet(HOLD_SPARK_DAY_KEY, JSON.stringify(loadHoldSparkDayHistory())); }catch(e){}
-            }, 1200);
+            }, 60 * 1000);
+        }
+        function flushHoldSparkDayHistoryNow(){
+            if(_holdSparkDaySaveTimer){ clearTimeout(_holdSparkDaySaveTimer); _holdSparkDaySaveTimer = null; }
+            try{ lsSet(HOLD_SPARK_DAY_KEY, JSON.stringify(loadHoldSparkDayHistory())); }catch(e){}
         }
         // 记录窗口：交易日 9:30 起；A 股到 15:00、港股到 16:00，午间不记；按 5 分钟整点归桶，每桶只记第一个成功报价。
         // 9:00–9:30 不记、不画，避免把集合竞价/盘前报价混进当天分时。
@@ -54526,9 +55038,11 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const run = function(){
                 if(idx >= need.length){
                     finFetching = false;
-                    ensureStockScores(true);
+                    // 财务数据刷新完成后不强制重算评分：评分按自然月缓存，
+                    // 本月已算过就保持，下个月首次打开评分页再按新财务重算。
+                    const snap = ensureStockScores();
                     const pg = document.querySelector('#pageStockScores');
-                    if(pg && !pg.classList.contains('hidden')) renderStockScores(ensureStockScores(true));
+                    if(pg && !pg.classList.contains('hidden')) renderStockScores(snap);
                     return;
                 }
                 const c = need[idx++];
@@ -55100,14 +55614,35 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             list.sort(function(a, b){ return b.score - a.score || b.yieldPct - a.yieldPct; });
             return list;
         }
-        // 确保评分快照（与刷新点同键；过期或缺失则重算覆盖存储）
-        // force=true 用于财务数据后台补齐完成后强制重建，避免同日快照复用导致新拉到财务不生效
-        // 评分算法版本号：护城河/负债率等评分逻辑升级时递增，强制旧缓存重算（否则手机端一直显示旧点评）
-        const SCORE_SNAP_VERSION = 9;
+        // 确保评分快照：自然月缓存（用户要求股票评分一个月更新一次）。
+        // 同月内只有“持仓/自选新增了评分快照里没有的代码”才补算，其余直接复用。
+        // force=true 仅用于评分页自动补齐财务数据后的一次重建。
+        // 评分算法版本号：护城河/负债率等评分逻辑升级时递增，强制旧缓存重算。
+        const SCORE_SNAP_VERSION = 10;
+        function getStockScorePeriodKey(){
+            const d = new Date();
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+        }
+        function stockScoreNeedCodes(){
+            const set = {};
+            (holdDataList || []).forEach(function(it){
+                if(Number(it.count) > 0) set[String(it.code)] = 1;
+            });
+            loadWatchList().forEach(function(w){ set[String(w.code)] = 1; });
+            return Object.keys(set);
+        }
+        function stockScoreSnapshotCovers(snap){
+            if(!snap || !Array.isArray(snap.list)) return false;
+            const need = stockScoreNeedCodes();
+            if(!need.length) return true;
+            const got = {};
+            snap.list.forEach(function(x){ if(x && x.code != null) got[String(x.code)] = 1; });
+            return need.every(function(c){ return !!got[c]; });
+        }
         function ensureStockScores(force){
-            const key = getStatsPeriodKey();
+            const key = getStockScorePeriodKey();
             let snap = loadStockScores();
-            if(!force && snap && snap.period === key && snap.ver === SCORE_SNAP_VERSION && snap.list) return snap;
+            if(!force && snap && snap.period === key && snap.ver === SCORE_SNAP_VERSION && stockScoreSnapshotCovers(snap)) return snap;
             const list = computeStockScores();
             snap = { ver: SCORE_SNAP_VERSION, period: key, time: statsRefreshNow(), date: todayStr(), list: list };
             saveStockScores(snap);
@@ -56856,8 +57391,19 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const entrySub = document.querySelector('#arEntrySub');
             if(entrySub) entrySub.innerText = new Date().getFullYear() + '年度 · 收益率 / 归因 / 分红 / 持仓';
         })();
+        // 导出时把 IndexedDB 里的账本/资产日表也带上；旧版只导 main+history，
+        // 换设备后资产趋势、现金流、交易统计会整块丢失。
+        async function collectLedgerForExport(){
+            const out = { assetDaily: [], cfLog: [], tradeEvents: [], ledgerMeta: null };
+            if(!AppDB.ok || !AppDB.db) return out;
+            await AppDB.forEach(ASSET_DAILY, function(row){ out.assetDaily.push(row); });
+            await AppDB.forEach(LEDGER_CF, function(row){ out.cfLog.push(row); });
+            await AppDB.forEach(LEDGER_TRADE, function(row){ out.tradeEvents.push(row); });
+            try{ out.ledgerMeta = await AppDB.get('ledgerMeta', 'ledgerMeta'); }catch(e){}
+            return out;
+        }
         // 我的页面：导出数据（主数据 + 全部非缓存用户数据；可重建缓存类不导出）
-        document.querySelector('#exportDataBtn').addEventListener('click', function(){
+        document.querySelector('#exportDataBtn').addEventListener('click', async function(){
             // 主数据：持仓 + 历史（独立顶层字段，兼容旧版导入）
             const holdData = JSON.parse(lsGet(STORAGE_KEY) || '[]');
             const historyData = JSON.parse(lsGet(HISTORY_KEY) || '{}');
@@ -56867,12 +57413,17 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             EXPORT_KEYS.forEach(function(k){
                 if(k in _kvMemo && _kvMemo[k] != null) kvOut[k] = _kvMemo[k];
             });
+            let ledger = { assetDaily: [], cfLog: [], tradeEvents: [], ledgerMeta: null };
+            // 导出前先等账本写入队列排空，避免导出的 cfLog/tradeEvents 落后于最新编辑。
+            try{ if(Ledger._writeQueue) await Ledger._writeQueue; }catch(e){}
+            try{ ledger = await collectLedgerForExport(); }catch(e){ console.error('export ledger failed', e); }
             const exportObj = {
-                version: '2.0',
+                version: '2.1',
                 exportTime: new Date().toISOString(),
                 app: '细水长流-股息持仓记录',
                 holdData: holdData,
                 historyData: historyData,
+                ledger: ledger,
                 kv: kvOut
             };
             const blob = new Blob([JSON.stringify(exportObj, null, 2)], {type: 'application/json'});
@@ -56883,9 +57434,66 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             a.click();
             URL.revokeObjectURL(url);
             const nKv = Object.keys(kvOut).length;
-            showToast('数据已导出（持仓+历史+' + nKv + '项设置/记录）');
+            showToast('数据已导出（持仓+历史+资产日+现金流+交易统计+' + nKv + '项设置/记录）');
         });
 
+        // 导入账本前先清空旧账户的 assetDaily / cfLog / tradeEvents / ledgerMeta；
+        // 再把导入文件里的资产日表写回，现金/交易账本按导入后的持仓与历史全量重建。
+        // 旧 cashFlowLog 可能含有旧账户的重复行，只保留 manual/adj 手工调整，避免混入旧账户数据。
+        async function clearAndRestoreLedger(ledger, importedHistory){
+            if(!AppDB.ok || !AppDB.db) return false;
+            // 等旧账本写入队列排空，避免清表后被上一轮 sync 又写回旧账户数据
+            try{ if(Ledger._writeQueue) await Ledger._writeQueue; }catch(e){}
+            Ledger.reset();
+            await AppDB.clearStore(ASSET_DAILY);
+            await AppDB.clearStore(LEDGER_CF);
+            await AppDB.clearStore(LEDGER_TRADE);
+            await AppDB.clearStore('ledgerMeta');
+            let dailyRows = [];
+            if(ledger && Array.isArray(ledger.assetDaily)){
+                dailyRows = ledger.assetDaily.filter(function(r){
+                    return r && /^\d{4}-\d{2}-\d{2}$/.test(String(r.date || '')) && isFinite(Number(r.total));
+                }).map(function(r){
+                    return { date: String(r.date), total: Number(r.total), rate: (r.rate === null || r.rate === undefined || !isFinite(Number(r.rate))) ? null : Number(r.rate), ts: Number(r.ts) || Date.now() };
+                });
+            }
+            if(!dailyRows.length && importedHistory && importedHistory.dailyAssets){
+                Object.keys(importedHistory.dailyAssets).forEach(function(d){
+                    const v = Number(importedHistory.dailyAssets[d]);
+                    if(/^\d{4}-\d{2}-\d{2}$/.test(d) && isFinite(v)) dailyRows.push({ date: d, total: v, rate: null, ts: Date.now() });
+                });
+            }
+            if(dailyRows.length){
+                for(let i = 0; i < dailyRows.length; i += 400){
+                    await AppDB.putObjBatch(ASSET_DAILY, dailyRows.slice(i, i + 400));
+                }
+            }
+            const manualRows = [];
+            const sourceLog = (ledger && Array.isArray(ledger.cfLog) && ledger.cfLog.length)
+                ? ledger.cfLog
+                : ((importedHistory && Array.isArray(importedHistory.cashFlowLog)) ? importedHistory.cashFlowLog : []);
+            sourceLog.forEach(function(r){
+                if(r && (r.manual || r.type === 'adj')) manualRows.push(r);
+            });
+            // 防止 init 迁移分支把旧 cashFlowLog 的重复行当成账本
+            historyData.cashFlowLog = [];
+            saveHistory();
+            await Ledger.init();
+            for(let i = 0; i < manualRows.length; i++){
+                const r = manualRows[i];
+                await Ledger.addCashRow({
+                    type: 'adj',
+                    title: r.title || '余额调整',
+                    detail: r.detail || '',
+                    amount: Number(r.amount) || 0,
+                    dateStr: r.dateStr || '',
+                    cashAfter: r.cashAfter,
+                    manual: true,
+                    ts: Number(r.ts) || 0
+                });
+            }
+            return true;
+        }
         // 我的页面：导入持仓数据
         document.querySelector('#importDataBtn').addEventListener('click', function(){
             document.querySelector('#importFileInput').click();
@@ -56904,7 +57512,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     // 支持两种格式：新格式（对象，含holdData/historyData/hkFxRate）和旧格式（纯数组，只有持仓数据）
                     let holdData = null;
                     let historyData = null;
-                    let hkFxRate = null;
+                    let importedHkFx = null;
                     let formatType = '';
 
                     if(Array.isArray(parsed)){
@@ -56915,7 +57523,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                         // 新格式：对象，包含完整数据
                         holdData = parsed.holdData;
                         historyData = parsed.historyData || null;
-                        hkFxRate = parsed.hkFxRate || null;
+                        importedHkFx = parsed.hkFxRate || null;
                         formatType = '新格式（完整数据）';
                     } else {
                         showToast('文件格式错误：无法识别的数据格式');
@@ -56946,8 +57554,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                         const yearRetCount = Object.keys(historyData.yearlyReturn || {}).length;
                         confirmMsg += '\n含历史数据：' + yearDivCount + '年分红/' + yearRetCount + '年收益率';
                     }
-                    if(hkFxRate){
-                        confirmMsg += '\n含港币汇率：' + hkFxRate;
+                    if(importedHkFx){
+                        confirmMsg += '\n含港币汇率：' + importedHkFx;
                     }
                     if(parsed && Array.isArray(parsed.milestones) && parsed.milestones.length){
                         confirmMsg += '\n含里程碑节点：' + parsed.milestones.length + '个';
@@ -56972,68 +57580,76 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     confirmMsg += '\n导入后将覆盖现有数据！';
 
                     // 确认导入
-                    showConfirm(confirmMsg, function(){
-                        // 保存持仓数据
-                        normalizeCost4List(holdData);
-                        lsSet(STORAGE_KEY, JSON.stringify(holdData));
-                        holdDataList = holdData;
-                        _holdDataLoaded = true;
-                        // 保存历史数据（如果有）
-                        if(historyData){
+                    showConfirm(confirmMsg, async function(){
+                        try{
+                            // 保存持仓数据
+                            normalizeCost4List(holdData);
+                            lsSet(STORAGE_KEY, JSON.stringify(holdData));
+                            holdDataList = holdData;
+                            _holdDataLoaded = true;
+                            // 保存历史数据；没有历史时也必须用空历史覆盖，不能沿用旧账户
+                            historyData = Object.assign(emptyHistoryData(), (historyData && typeof historyData === 'object') ? historyData : {});
                             lsSet(HISTORY_KEY, JSON.stringify(historyData));
-                            historyData = historyData;
-                            // 重新加载历史数据到内存
                             loadHistory();
-                            // 历史趋势只读 assetDaily 表，启动不再迁移旧 dailyAssets，也不回算历史收益率。
+                            // 先把本 App 非缓存用户数据白名单清空，再写导入值；
+                            // 否则导入文件里没有的旧账户关注/提醒/目标/设置会残留，和“覆盖导入”语义不符。
+                            EXPORT_KEYS.forEach(function(k){ try{ lsRemove(k); }catch(e){} });
+                            // 保存港币汇率（如果有）
+                            if(importedHkFx){
+                                lsSet('dividendHkFx', String(importedHkFx));
+                            }
+                            // 保存里程碑节点（如果有）
+                            if(parsed && Array.isArray(parsed.milestones)){
+                                saveMilestones(parsed.milestones);
+                            }
+                            // 保存行业映射配置（如果有）
+                            if(parsed && parsed.industryMapping){
+                                try{ lsSet('dividendIndustryMapping', parsed.industryMapping); }catch(e){}
+                                industryMapCfg = null;
+                            }
+                            // 保存港股行业映射（兼容旧格式）
+                            if(parsed && parsed.hkIndustryMapping){
+                                try{ lsSet('dividendHkIndustryMap', parsed.hkIndustryMapping); }catch(e){}
+                                hkIndustryMapCfg = null;
+                            }
+                            // 通用恢复：2.0 格式的本 App 非缓存用户数据（仅白名单 key，防止无关/第三方数据混入）
+                            if(parsed && parsed.kv && typeof parsed.kv === 'object'){
+                                Object.keys(parsed.kv).forEach(function(k){
+                                    if(EXPORT_KEYS.indexOf(k) < 0) return;
+                                    try{ lsSet(k, String(parsed.kv[k])); }catch(e){}
+                                });
+                                // 行业映射可能含于 kv，失效对应内存缓存
+                                if(parsed.kv['dividendIndustryMapping']) industryMapCfg = null;
+                                if(parsed.kv['dividendHkIndustryMap']) hkIndustryMapCfg = null;
+                            }
+                            // 汇率以导入后的存储为准；没有导入值就回到默认，不能沿用旧账户汇率
+                            const fxSaved = Number(lsGet('dividendHkFx'));
+                            hkFxRate = (fxSaved > 0.5 && fxSaved < 1.5) ? fxSaved : 0.85;
+                            // 旧备份没有“分组成员”键：按股票记录里的旧 group 重建，避免沿用导入前的分组残留
+                            if(!(parsed && parsed.kv && parsed.kv['dividendWatchGroupMembersV1'])){
+                                rebuildWatchMembersFromCatalog();
+                            }
+                            // 账本必须与导入文件里的账户同源：先清旧四表，再按导入后的持仓/历史重建
+                            await clearAndRestoreLedger(parsed && parsed.ledger, historyData);
+                            // 重置分红缓存，重新拉取
+                            Object.keys(divCacheMap).forEach(function(k){ delete divCacheMap[k]; });
+                            historyYearlyComputed = false;
+                            analysisChartsRendered = false;
+                            // 里程碑页数据可能变化，销毁图表下次渲染
+                            invalidateMilestoneChart();
+                            // 重新渲染
+                            renderPage();
+                            // 主动刷新数据
+                            if(holdDataList.length){
+                                setTimeout(function(){ refreshAll(); }, 500);
+                            }
+                            // 导入属于数据变更：立即失效按天快照，下次读取重建为最新
+                            invalidateStatsSnaps();
+                            showToast('成功导入' + validCount + '条持仓数据' + (historyData ? '及历史数据' : '') + '（含资产日/现金流/交易统计）');
+                        }catch(err){
+                            console.error('import failed', err);
+                            showToast('导入失败：' + (err.message || '未知错误'));
                         }
-                        // 保存港币汇率（如果有）
-                        if(hkFxRate){
-                            lsSet('dividendHkFx', String(hkFxRate));
-                            hkFxRate = Number(hkFxRate);
-                        }
-                        // 保存里程碑节点（如果有）
-                        if(parsed && Array.isArray(parsed.milestones)){
-                            saveMilestones(parsed.milestones);
-                        }
-                        // 保存行业映射配置（如果有）
-                        if(parsed && parsed.industryMapping){
-                            try{ lsSet('dividendIndustryMapping', parsed.industryMapping); }catch(e){}
-                            industryMapCfg = null;
-                        }
-                        // 保存港股行业映射（兼容旧格式）
-                        if(parsed && parsed.hkIndustryMapping){
-                            try{ lsSet('dividendHkIndustryMap', parsed.hkIndustryMapping); }catch(e){}
-                            hkIndustryMapCfg = null;
-                        }
-                        // 通用恢复：2.0 格式的本 App 非缓存用户数据（仅白名单 key，防止无关/第三方数据混入）
-                        if(parsed && parsed.kv && typeof parsed.kv === 'object'){
-                            Object.keys(parsed.kv).forEach(function(k){
-                                if(EXPORT_KEYS.indexOf(k) < 0) return;
-                                try{ lsSet(k, String(parsed.kv[k])); }catch(e){}
-                            });
-                            // 行业映射可能含于 kv，失效对应内存缓存
-                            if(parsed.kv['dividendIndustryMapping']) industryMapCfg = null;
-                            if(parsed.kv['dividendHkIndustryMap']) hkIndustryMapCfg = null;
-                        }
-                        // 旧备份没有“分组成员”键：按股票记录里的旧 group 重建，避免沿用导入前的分组残留
-                        if(!(parsed && parsed.kv && parsed.kv['dividendWatchGroupMembersV1'])){
-                            rebuildWatchMembersFromCatalog();
-                        }
-                        // 重置分红缓存，重新拉取
-                        Object.keys(divCacheMap).forEach(function(k){ delete divCacheMap[k]; });
-                        historyYearlyComputed = false;
-                        analysisChartsRendered = false;
-                        // 里程碑页数据可能变化，销毁图表下次渲染
-                        invalidateMilestoneChart();
-                        // 重新渲染
-                        renderPage();
-                        // 主动刷新数据
-                        if(holdDataList.length){
-                            setTimeout(function(){ refreshAll(); }, 500);
-                        }
-                        // 导入属于数据变更：立即失效按天快照，下次读取重建为最新
-                        invalidateStatsSnaps();
-                        showToast('成功导入' + validCount + '条持仓数据' + (historyData ? '及历史数据' : ''));
                     });
                 }catch(err){
                     showToast('文件解析失败：' + (err.message || '未知错误'));
@@ -57117,8 +57733,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         });
 
         init().then(function(){
-            // 初始化完成后确保启动快照依赖的首次行情刷新会执行（避免 500ms 定时器早于 init 完成而落空）。
-            if(_assetDailyStartupPending && !refreshing) refreshAll();
+            // 启动后执行一次完整行情对齐（即使周末/非交易时段也执行）：
+            // 保证“上次打开后隔了几天再打开”时，当前总资产/今日盈亏先按最新收盘价重算，
+            // 再决定是否补写上一交易日快照；之后仍由页面门控决定是否 6–10 秒轮询。
+            if(holdDataList.length && !refreshing) refreshAll();
         });
         initHighFx();
 
@@ -57155,14 +57773,32 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         function refreshJitterDelay(){
             return 6000 + Math.floor(Math.random() * 4001); // 6–10 秒
         }
+        function isLiveQuotePage(){
+            if(document.hidden) return false;
+            // 个股详情由 sdLive/K线自己的可见性定时器负责；此时绝不能再全持仓 6–10 秒刷新。
+            try{ if(sdDetailVisible()) return false; }catch(e){}
+            const visibleDetails = Array.from(document.querySelectorAll('.detail-page')).filter(function(el){ return !el.classList.contains('hidden'); });
+            // 只有“当前唯一的详情页就是今日涨跌幅”时才算实时页；
+            // 若同时残留其它详情页（切换异常/动画未完成），宁可停刷新，也不要在静态页后台跑全持仓轮询。
+            if(visibleDetails.length === 1 && visibleDetails[0].id === 'pageStatsToday') return true;
+            if(activeTab !== 'hold') return false;
+            const holdPg = document.querySelector('#pageHold');
+            if(!holdPg || holdPg.classList.contains('hidden')) return false;
+            // 首页本身，或从首页卡片长按打开的持仓卡详情：允许刷新。
+            // 其它任何 detail-page（我的/年报/设置/评分/资产/统计其它板块等）可见时都停止主行情轮询。
+            if(visibleDetails.length && !(visibleDetails.length === 1 && visibleDetails[0].id === 'pageHoldCardDetail')) return false;
+            return true;
+        }
         function scheduleRefreshTick(){
             if(refreshTimer || refreshing || document.hidden) return;
             if(!isTradingTime() || !holdDataList.length) return;
+            if(!isLiveQuotePage()) return;
             const seq = refreshSchedulerSeq;
             refreshTimer = setTimeout(function(){
                 refreshTimer = null;
                 if(seq !== refreshSchedulerSeq || document.hidden) return;
                 if(!isTradingTime() || !holdDataList.length) return;
+                if(!isLiveQuotePage()) return;
                 Promise.resolve(refreshAll()).catch(function(){}).then(function(){
                     if(seq === refreshSchedulerSeq) scheduleRefreshTick();
                 });
@@ -57189,7 +57825,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             if(watchRefreshTimer){ clearTimeout(watchRefreshTimer); watchRefreshTimer = null; }
         }
         function startSmartRefresh(){
-            if(isTradingTime() && (holdDataList.length || activeTab === 'hold')) scheduleRefreshTick();
+            // 主行情只在首页/首页今日盈亏/统计-今日详情保持 6–10 秒；其它页面停主轮询。
+            // 自选页仍用独立的自选行情定时器（只看自选/指数）。
+            if(isTradingTime() && holdDataList.length && isLiveQuotePage()) scheduleRefreshTick();
             else stopRefreshTick();
             if(isTradingTime() && isWatchPageVisible()) scheduleWatchTick();
             else stopWatchTick();
@@ -57214,6 +57852,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     const done = await ensureTodayAssetDailySnapshot();
                     if(done){
                         _assetDailyCloseDoneKey = key;
+                        try{ await markAssetDailyComplete(todayStr()); }catch(e){}
                         refreshStatsAfterCloseSnapshot();
                     }
                 }catch(e){}
@@ -57228,6 +57867,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     const done = await ensureTodayAssetDailySnapshot();
                     if(done){
                         _assetDailyCloseDoneKey = key;
+                        try{ await markAssetDailyComplete(todayStr()); }catch(e){}
                         refreshStatsAfterCloseSnapshot();
                     }
                 }catch(e){}

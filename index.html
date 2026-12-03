@@ -35439,14 +35439,27 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             svg += '</svg>';
             return svg;
         }
-        // 右侧成就章：月桂环抱宝石；本金已归时加一把小钥匙，整体为纸面盲压
+        // 六芒星：证书压印用的十二顶点星形，尖角利落，内外半径控制厚薄
+        function collectionSixStarPath(cx, cy, outer, inner){
+            let d = '';
+            for(let i = 0; i < 12; i++){
+                const ang = (-90 + i * 30) * Math.PI / 180;
+                const r = i % 2 === 0 ? outer : inner;
+                const x = cx + Math.cos(ang) * r;
+                const y = cy + Math.sin(ang) * r;
+                d += (i ? 'L' : 'M') + x.toFixed(2) + ' ' + y.toFixed(2) + ' ';
+            }
+            return d + 'Z';
+        }
+        // 右侧成就章：月桂环抱六芒星；回本为空心压印，回本且集齐为实心金章
         function collectionHonorSealSvg(done, net){
             const ring = done ? '#E4C78F' : '#8A3A4A';
             const ringOp = done ? 0.80 : (net ? 0.56 : 0.46);
             const soft = done ? 'rgba(244,222,178,.42)' : 'rgba(124,43,61,.22)';
             const ink = done ? '#EAD1A0' : 'rgba(124,43,61,.66)';
             const inkOp = done ? 0.90 : (net ? 0.70 : 0.56);
-            const keyInk = done ? '#F3D9A4' : 'rgba(124,43,61,.72)';
+            const starSolid = '#F1D35F';
+            const starEdge = '#C9A04A';
             const micro = done ? 'rgba(240,215,170,.52)' : 'rgba(124,43,61,.34)';
             let svg = '<svg class="collection-honor-svg" viewBox="0 0 30 32" aria-hidden="true" focusable="false">';
             svg += '<circle cx="15" cy="13.35" r="12.34" fill="none" stroke="' + ring + '" stroke-width="0.95" opacity="' + ringOp + '"/>';
@@ -35464,18 +35477,12 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             }
             leavesLeft.forEach(function(p){ svg += leaf(p[0], p[1], p[2]); });
             leavesRight.forEach(function(p){ svg += leaf(p[0], p[1], p[2]); });
+            const starPath = collectionSixStarPath(15, 13.35, 4.55, 2.52);
+            const solidStarPath = collectionSixStarPath(15, 13.35, 5.80, 3.20);
             if(net && done){
-                svg += '<path d="M15 7.40 L17.20 10.75 L15 14.10 L12.80 10.75 Z" fill="none" stroke="' + ink + '" stroke-width="0.74" opacity="' + inkOp + '"/>';
-                svg += '<path d="M15 9.35 L16.20 10.75 L15 12.15 L13.80 10.75 Z" fill="none" stroke="' + soft + '" stroke-width="0.36"/>';
-                svg += '<circle cx="15" cy="18.55" r="1.18" fill="none" stroke="' + keyInk + '" stroke-width="0.62"/>';
-                svg += '<line x1="15" y1="19.75" x2="15" y2="22.85" stroke="' + keyInk + '" stroke-width="0.62"/>';
-                svg += '<line x1="15" y1="22.85" x2="17.10" y2="22.85" stroke="' + keyInk + '" stroke-width="0.62"/>';
-                svg += '<line x1="15" y1="21.65" x2="16.50" y2="21.65" stroke="' + keyInk + '" stroke-width="0.52"/>';
+                svg += '<path d="' + solidStarPath + '" fill="' + starSolid + '" stroke="' + starEdge + '" stroke-width="0.22" stroke-linejoin="miter"/>';
             }else if(net){
-                svg += '<circle cx="15" cy="9.95" r="1.55" fill="none" stroke="' + keyInk + '" stroke-width="0.66"/>';
-                svg += '<line x1="15" y1="11.55" x2="15" y2="16.45" stroke="' + keyInk + '" stroke-width="0.66"/>';
-                svg += '<line x1="15" y1="16.45" x2="17.55" y2="16.45" stroke="' + keyInk + '" stroke-width="0.66"/>';
-                svg += '<line x1="15" y1="14.85" x2="16.75" y2="14.85" stroke="' + keyInk + '" stroke-width="0.54"/>';
+                svg += '<path d="' + starPath + '" fill="none" stroke="#8A3A4A" stroke-width="0.72" stroke-linejoin="miter" stroke-opacity="0.80"/>';
             }else if(done){
                 svg += '<path d="M15 8.95 L18.05 13.30 L15 17.65 L11.95 13.30 Z" fill="none" stroke="' + ink + '" stroke-width="0.78" opacity="' + inkOp + '"/>';
                 svg += '<path d="M15 11.05 L16.55 13.30 L15 15.55 L13.45 13.30 Z" fill="none" stroke="' + soft + '" stroke-width="0.38"/>';

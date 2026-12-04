@@ -11925,7 +11925,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             #pageHoldCardDetail .hcd-honor-title{
                 margin-top:6px;
                 font-family:"Songti SC","Noto Serif SC",Georgia,serif;
-                font-size:22px;font-weight:600;line-height:1.18;letter-spacing:.08em;
+                font-size:18px;font-weight:600;line-height:1.18;letter-spacing:.08em;
                 color:#521c26;
             }
             #pageHoldCardDetail .hcd-honor-sub{
@@ -12035,11 +12035,11 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             #pageHoldCardDetail .hcd-honor-badge.is-locked .hcd-honor-badge-state{color:#8D7662;}
             #pageHoldCardDetail .hcd-honor-medal{
                 position:relative;z-index:2;
-                width:46px;height:46px;flex:0 0 46px;
+                width:46px;height:49px;flex:0 0 46px;
                 margin:1px auto 2px;
                 filter:drop-shadow(0 3px 4px rgba(48,13,18,.38));
             }
-            #pageHoldCardDetail .hcd-honor-medal svg{display:block;width:100%;height:100%;}
+            #pageHoldCardDetail .hcd-honor-medal svg{position:relative;z-index:1;display:block;width:100%;height:100%;shape-rendering:geometricPrecision;text-rendering:geometricPrecision;}
             #pageHoldCardDetail .hcd-honor-badge.is-locked .hcd-honor-medal{
                 filter:drop-shadow(0 1px 0 rgba(255,255,255,.86));
                 opacity:.96;
@@ -12114,10 +12114,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             @media(min-width:700px){
                 #pageHoldCardDetail .hcd-honor{padding:0 15px 14px;margin-top:15px;}
                 #pageHoldCardDetail .hcd-honor-head{padding-top:18px;padding-bottom:13px;}
-                #pageHoldCardDetail .hcd-honor-title{font-size:24px;}
+                #pageHoldCardDetail .hcd-honor-title{font-size:18px;}
                 #pageHoldCardDetail .hcd-honor-grid{gap:9px;margin-top:13px;}
                 #pageHoldCardDetail .hcd-honor-badge{min-height:142px;padding:9px 8px;}
-                #pageHoldCardDetail .hcd-honor-medal{width:54px;height:54px;flex-basis:54px;}
+                #pageHoldCardDetail .hcd-honor-medal{width:54px;height:58px;flex-basis:54px;}
                 #pageHoldCardDetail .hcd-honor-badge-title{font-size:11.5px;}
                 #pageHoldCardDetail .hcd-honor-badge-sub{font-size:5.8px;}
                 #pageHoldCardDetail .hcd-honor-badge-detail{font-size:8px;}
@@ -38096,6 +38096,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             var cash = Number(sum.cash) || 0;
             var annualDiv = Number(sum.totalYearDiv) || 0;
             var received = Number(sum.totalReceived) || 0;
+            var cumDiv = Number(sum.totalDivReceived) || 0;
             var cumPnl = Number(pr.pnl) || 0;
             var gross = Number(pr.gross) || 0;
             var attack = gross > 0 ? (cumPnl / gross * 100) : null;
@@ -38219,6 +38220,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 nav:nav,
                 annualDiv:annualDiv,
                 received:received,
+                cumDiv:cumDiv,
                 cumPnl:cumPnl,
                 gross:gross,
                 attack:attack,
@@ -38519,8 +38521,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 },
                 {
                     no:'10', group:'jewelry', groupLabel:'首饰', slot:'胸针', name:'复利胸针', latin:'BROOCH', icon:'brooch',
-                    kind:'pct', value:(d.attack == null ? 0 : d.attack), target:100, missing:(d.attack == null),
-                    short:'收益 100%', goal:'累计收益率达到 100%'
+                    kind:'money', value:d.cumPnl, target:1000000,
+                    short:'总盈利 ¥100万', goal:'累计盈利达到 ¥100万'
                 },
                 {
                     no:'11', group:'armament', groupLabel:'武器', slot:'权杖', name:'十藏权杖', latin:'SCEPTER', icon:'scepter',
@@ -38528,9 +38530,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     short:'藏品 10件', goal:'已集齐藏品达到 10件'
                 },
                 {
-                    no:'12', group:'armament', groupLabel:'坐骑', slot:'坐骑', name:'双百金鞍', latin:'STEED', icon:'steed',
-                    kind:'money', value:d.totalAsset, target:2000000,
-                    short:'资产 ¥200万', goal:'总资产达到 ¥200万'
+                    no:'12', group:'armament', groupLabel:'坐骑', slot:'坐骑', name:'长红金鞍', latin:'STEED', icon:'steed',
+                    kind:'money', value:d.cumDiv, target:1000000,
+                    short:'累计分红 ¥100万', goal:'累计分红达到 ¥100万'
                 }
             ];
             rules.forEach(function(r){
@@ -61796,39 +61798,11 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
 
         function hcdHonorSealSvg(badge){
-            const earned = !!badge.earned;
-            const starPath = typeof collectionSixStarPath === 'function'
-                ? collectionSixStarPath(30, 30, 24, 13.7)
-                : 'M30 6 L34 21 L50 21 L37 30 L43 46 L30 36 L17 46 L23 30 L10 21 L26 21 Z';
-            const gold = earned ? '#E4C78F' : 'rgba(122,52,65,.40)';
-            const goldHi = earned ? '#FFEDB3' : 'rgba(122,52,65,.56)';
-            const gradId = 'hcdStarGold-' + badge.key;
-            const starFill = earned ? ('url(#' + gradId + ')') : 'rgba(255,253,248,.72)';
-            const innerFill = earned ? '#3D141C' : 'rgba(255,252,245,.94)';
-            const icon = earned ? '#FFEDBE' : 'rgba(104,73,59,.62)';
-            let svg = '<svg viewBox="0 0 60 60" aria-hidden="true" focusable="false">';
-            if(earned){
-                svg += '<defs><linearGradient id="' + gradId + '" x1=".08" y1="0" x2=".82" y2="1">'
-                    + '<stop offset="0" stop-color="#FFF3BB"/>'
-                    + '<stop offset=".35" stop-color="#F1D35F"/>'
-                    + '<stop offset=".72" stop-color="#D8A93F"/>'
-                    + '<stop offset="1" stop-color="#F8E08A"/>'
-                    + '</linearGradient></defs>';
-            }
-            svg += '<circle cx="30" cy="30" r="28.4" fill="none" stroke="' + gold + '" stroke-width=".55" opacity="' + (earned ? .62 : .30) + '"/>';
-            if(earned){
-                for(let i = 0; i < 6; i++){
-                    const a = (-90 + i * 60) * Math.PI / 180;
-                    const r1 = 27.1, r2 = 29.2;
-                    svg += '<line x1="' + (30 + Math.cos(a) * r1).toFixed(2) + '" y1="' + (30 + Math.sin(a) * r1).toFixed(2) + '" x2="' + (30 + Math.cos(a) * r2).toFixed(2) + '" y2="' + (30 + Math.sin(a) * r2).toFixed(2) + '" stroke="' + goldHi + '" stroke-width=".55" opacity=".48"/>';
-                }
-            }
-            svg += '<path d="' + starPath + '" fill="' + starFill + '" stroke="' + goldHi + '" stroke-width="' + (earned ? 1.12 : .92) + '" stroke-linejoin="miter"/>';
-            svg += '<circle cx="30" cy="30" r="11.7" fill="' + innerFill + '" stroke="' + gold + '" stroke-width="' + (earned ? .95 : .70) + '"/>';
-            svg += '<circle cx="30" cy="30" r="9.9" fill="none" stroke="' + goldHi + '" stroke-width=".35" opacity="' + (earned ? .62 : .30) + '"/>';
-            svg += hcdHonorIconSvg(badge.key, icon);
-            svg += '</svg>';
-            return svg;
+            // 已铸：复用藏品馆“本金已归 + 持仓达成”的实心金星。
+            // 未铸：改用藏品馆未完成卡的“空心六芒星”结构，沿用同一支月桂环与未点亮配色，
+            // 不再使用实心金星，避免未铸卡看起来已经点亮。
+            if(badge && badge.earned) return collectionHonorSealSvg(true, true);
+            return collectionHonorSealSvg(false, true).replace('>RECOVERED</text>', '>IN BUILD</text>');
         }
 
         function hcdHonorBadgeHtml(b, i){

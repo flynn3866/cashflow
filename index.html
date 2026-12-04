@@ -38102,6 +38102,50 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             var costYield = gross > 0 ? Number(sum.costYield) : null;
             if(costYield != null && !isFinite(costYield)) costYield = null;
 
+            // 最新净值：与“我的 → 最新净值”同一口径；没有资金流水时按页面回退值 1.00。
+            var nav = 1;
+            try{
+                var navSeries = calcNavSeries();
+                var lastNavRow = navSeries.length ? navSeries[navSeries.length - 1] : null;
+                if(lastNavRow && isFinite(Number(lastNavRow.nav)) && Number(lastNavRow.nav) > 0){
+                    nav = Number(lastNavRow.nav);
+                }else{
+                    var navSnap = (loadStatsDaily() || {}).mine || {};
+                    if(navSnap.nav != null && isFinite(Number(navSnap.nav)) && Number(navSnap.nav) > 0) nav = Number(navSnap.nav);
+                }
+            }catch(e){ nav = 1; }
+
+            // 资产负债表口径的总净资产（含固定资产）：用于“余裕战靴”，不再使用现金余额。
+            var assetNetAll = 0;
+            var assetBookReady = false;
+            try{
+                var assetT = assetTotals() || {};
+                assetNetAll = Number(assetT.netAll) || 0;
+                assetBookReady = (Number(assetT.assets) || 0) > 0 || (Number(assetT.liab) || 0) > 0;
+            }catch(e){}
+
+            // “任一持仓股”持股年数：按最早买入交易计算；没有交易时回退到建档日期。
+            var maxHoldYears = 0;
+            var holdAgeKnown = false;
+            var nowMs = Date.now();
+            (Array.isArray(holdDataList) ? holdDataList : []).forEach(function(item){
+                if(!item || Number(item.count) <= 0) return;
+                var firstTs = 0;
+                (Array.isArray(item.transactions) ? item.transactions : []).forEach(function(tx){
+                    var t = Number(tx && tx.t);
+                    if(t > 0 && Number(tx && tx.delta) > 0 && (!firstTs || t < firstTs)) firstTs = t;
+                });
+                if(!firstTs && item.createdAt){
+                    var createdTs = Date.parse(item.createdAt);
+                    if(isFinite(createdTs)) firstTs = createdTs;
+                }
+                if(firstTs > 0){
+                    var holdYears = Math.max(0, (nowMs - firstTs) / (365.25 * 24 * 3600 * 1000));
+                    if(holdYears > maxHoldYears) maxHoldYears = holdYears;
+                    holdAgeKnown = true;
+                }
+            });
+
             var holdings = (Array.isArray(holdDataList) ? holdDataList : []).map(function(item){
                 var mv = 0;
                 var industry = '其他';
@@ -38170,12 +38214,17 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 totalMv:totalMv,
                 cash:cash,
                 cashRatio:totalAsset > 0 ? cash / totalAsset * 100 : null,
+                assetNetAll:assetNetAll,
+                assetBookReady:assetBookReady,
+                nav:nav,
                 annualDiv:annualDiv,
                 received:received,
                 cumPnl:cumPnl,
                 gross:gross,
                 attack:attack,
                 costYield:costYield,
+                maxHoldYears:maxHoldYears,
+                holdAgeKnown:holdAgeKnown,
                 holdings:holdings,
                 holdCount:Number(sum.holdLen) || holdings.length,
                 industryCount:industryCount,
@@ -38411,6 +38460,11 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             if(!isFinite(n)) return '--';
             return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
         }
+        function personaRegaliaDecimal(v){
+            var n = Number(v);
+            if(!isFinite(n)) return '--';
+            return n.toFixed(2);
+        }
 
         function personaRegaliaRules(d){
             var years = 0;
@@ -38420,8 +38474,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             var rules = [
                 {
                     no:'01', group:'armor', groupLabel:'防具', slot:'头冠', name:'资产之冠', latin:'CROWN', icon:'crown',
-                    kind:'money', value:d.totalAsset, target:1000000,
-                    short:'资产 ¥100万', goal:'总资产达到 ¥100万'
+                    kind:'money', value:d.totalAsset, target:10000000,
+                    short:'资产 ¥1,000万', goal:'总资产达到 ¥1,000万'
                 },
                 {
                     no:'02', group:'armor', groupLabel:'防具', slot:'胸甲', name:'息流胸甲', latin:'CUIRASS', icon:'cuirass',
@@ -38430,8 +38484,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 },
                 {
                     no:'03', group:'armor', groupLabel:'防具', slot:'护手', name:'长持护手', latin:'GAUNTLETS', icon:'gauntlets',
-                    kind:'count', value:d.holdCount, target:5, unit:'只',
-                    short:'持仓 5只', goal:'持仓数量达到 5只'
+                    kind:'years', value:d.maxHoldYears, target:10, unit:'年', missing:(!d.holdAgeKnown),
+                    short:'单只 10年', goal:'任一持仓股持股年数达到 10 年以上'
                 },
                 {
                     no:'04', group:'armor', groupLabel:'防具', slot:'腿甲', name:'经纬腿甲', latin:'GREAVES', icon:'greaves',
@@ -38440,13 +38494,13 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 },
                 {
                     no:'05', group:'armor', groupLabel:'防具', slot:'战靴', name:'余裕战靴', latin:'SABATONS', icon:'sabatons',
-                    kind:'money', value:d.cash, target:100000,
-                    short:'现金 ¥10万', goal:'现金余额达到 ¥10万'
+                    kind:'money', value:d.assetNetAll, target:3000000, missing:(!d.assetBookReady),
+                    short:'净资产 ¥300万', goal:'资产负债表中净资产保持 ¥300万以上'
                 },
                 {
-                    no:'06', group:'jewelry', groupLabel:'首饰', slot:'项链', name:'初藏项链', latin:'NECKLACE', icon:'necklace',
-                    kind:'count', value:d.completed, target:3, unit:'件',
-                    short:'藏品 3件', goal:'已集齐藏品达到 3件'
+                    no:'06', group:'jewelry', groupLabel:'首饰', slot:'项链', name:'王者项链', latin:'NECKLACE', icon:'necklace',
+                    kind:'pct', value:(d.attack == null ? 0 : d.attack), target:1000, missing:(d.attack == null),
+                    short:'收益 1,000%', goal:'累计收益率达到 1,000%'
                 },
                 {
                     no:'07', group:'jewelry', groupLabel:'首饰', slot:'耳坠', name:'五藏耳坠', latin:'EARRINGS', icon:'earrings',
@@ -38459,9 +38513,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     short:'年限 5年', goal:'投资年限达到 5年'
                 },
                 {
-                    no:'09', group:'jewelry', groupLabel:'首饰', slot:'手镯', name:'盈利手镯', latin:'BRACELET', icon:'bracelet',
-                    kind:'money', value:d.cumPnl, target:500000,
-                    short:'盈利 ¥50万', goal:'累计盈利达到 ¥50万'
+                    no:'09', group:'jewelry', groupLabel:'首饰', slot:'手镯', name:'净值手镯', latin:'NAV BRACELET', icon:'bracelet',
+                    kind:'nav', value:d.nav, target:10,
+                    short:'净值 10.00', goal:'最新净值达到 10.00 以上'
                 },
                 {
                     no:'10', group:'jewelry', groupLabel:'首饰', slot:'胸针', name:'复利胸针', latin:'BROOCH', icon:'brooch',
@@ -38494,6 +38548,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                         else if(r.kind === 'count') r.remaining = '还差 ' + Math.ceil(gap) + ' ' + r.unit;
                         else if(r.kind === 'years') r.remaining = '还差 ' + Math.ceil(gap) + ' 年';
                         else if(r.kind === 'pct') r.remaining = '还差 ' + Math.ceil(gap) + '%';
+                        else if(r.kind === 'nav') r.remaining = '还差 ' + personaRegaliaDecimal(gap);
                     }
                 }
             });

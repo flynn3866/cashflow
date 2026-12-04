@@ -61647,19 +61647,6 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
 
         // ===== 持仓荣耀殿堂：六枚铸章，全部由当前持仓记录生成 =====
-        function hcdHonorRank(item, pick){
-            const list = (typeof holdDataList !== 'undefined' && Array.isArray(holdDataList)) ? holdDataList : [];
-            const rows = list.map(function(it){
-                let value = 0;
-                try{ value = Number(pick(it)) || 0; }catch(e){}
-                return { id: it.id, value: value, code: String(it.code || ''), market: String(it.marketType || 'A') };
-            }).sort(function(a, b){
-                return (b.value - a.value) || a.code.localeCompare(b.code) || a.market.localeCompare(b.market);
-            });
-            const idx = rows.findIndex(function(r){ return String(r.id) === String(item.id); });
-            return { rank: idx < 0 ? 0 : idx + 1, total: rows.length };
-        }
-
         function hcdHonorShareTier(item){
             const n = Math.max(0, Number(item && item.count) || 0);
             let info = null;
@@ -61838,38 +61825,70 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             return { title: choose.title, copy: choose.nextCopy || choose.detail };
         }
 
+        function hcdHonorMoney(v){
+            // 徽章门槛展示使用向下截断，避免 499,999.99 被四舍五入成“50.00万”而误判为达标。
+            const n = Math.abs(Number(v) || 0);
+            if(n >= 100000000) return (Math.floor(n / 1000000) / 100).toFixed(2) + '亿';
+            if(n >= 10000) return (Math.floor(n / 100) / 100).toFixed(2) + '万';
+            return n.toFixed(2);
+        }
+
+        function hcdHonorSignedMoney(v){
+            const n = Number(v) || 0;
+            const sign = n > 0 ? '+' : (n < 0 ? '-' : '');
+            return sign + '¥' + hcdHonorMoney(Math.abs(n));
+        }
+
+        function hcdHonorProgress(v, target){
+            const n = Math.max(0, Number(v) || 0);
+            if(!(target > 0)) return n > 0 ? 100 : 0;
+            const pct = n / target * 100;
+            // 未达标时即使差 0.01 也停在 99.9%，不把进度条画成 100%。
+            return Math.max(0, Math.min(n >= target ? 100 : 99.9, pct));
+        }
+
         function hcdHonorHallHtml(item, m){
             const share = hcdHonorShareTier(item);
             const zero = hcdHonorCost(item, m);
             const age = hcdHonorAge(item);
-            const pos = hcdHonorRank(item, function(it){ return getMarketValue(it); });
+            const marketValue = Math.max(0, Number(m.itemMarketTotal) || 0);
+            const weightTarget = 500000;
             const weight = {
-                key: 'weight', title: '仓位前五', sub: 'TOP 5 WEIGHT',
-                detail: '第 ' + pos.rank + ' / ' + pos.total + ' 位 · ' + (Number(m.holdPct) || 0).toFixed(1) + '%',
-                nextCopy: pos.rank <= 5 ? '保持仓位前五' : ('再前进 ' + Math.max(1, pos.rank - 5) + ' 位进入前五'),
-                progress: null, earned: pos.rank >= 1 && pos.rank <= 5,
-                rankPoints: pos.rank === 6 ? 18 : (pos.rank === 7 ? 8 : 0),
-                rule: '按当前持仓市值排名，进入前五。'
+                key: 'weight', title: '五十万金仓', sub: '500K VAULT',
+                detail: '市值 ¥' + hcdHonorMoney(marketValue) + ' / 50万',
+                nextCopy: marketValue >= weightTarget
+                    ? '市值已达五十万'
+                    : ('还差 ¥' + hcdHonorMoney(weightTarget - marketValue) + ' 达到五十万'),
+                progress: hcdHonorProgress(marketValue, weightTarget),
+                earned: marketValue >= weightTarget,
+                rule: '当前持仓市值达到 50 万元（¥500,000）即点亮；按最新价折算人民币市值。'
             };
-            const div = hcdHonorRank(item, function(it){ return getItemTotalReceived(it); });
-            const received = Math.max(0, Number(m.itemTotalReceived) || 0);
+            const receivedRaw = Math.max(0, Number(m.itemTotalReceived) || 0);
+            const received = receivedRaw * (m.isHk ? hkFxRate : 1);
+            const dividendTarget = 100000;
             const dividend = {
-                key: 'dividend', title: '分红前五', sub: 'TOP 5 DIVIDEND',
-                detail: received > 0 ? ('第 ' + div.rank + ' / ' + div.total + ' 位 · ¥' + fmtMoneyExact(received)) : '暂无累计分红到账',
-                nextCopy: received > 0 ? (div.rank <= 5 ? '保持累计分红贡献前五' : ('再前进 ' + Math.max(1, div.rank - 5) + ' 位进入前五')) : '等待下一笔分红到账',
-                progress: null, earned: received > 0 && div.rank >= 1 && div.rank <= 5,
-                rankPoints: 0,
-                rule: '累计分红到账金额排名前五，且实际到账大于 0。'
+                key: 'dividend', title: '十万金穗', sub: '100K HARVEST',
+                detail: '累计 ¥' + hcdHonorMoney(received) + ' / 10万',
+                nextCopy: received >= dividendTarget
+                    ? '累计分红已过十万'
+                    : ('还差 ¥' + hcdHonorMoney(dividendTarget - received) + ' 达到十万'),
+                progress: hcdHonorProgress(received, dividendTarget),
+                earned: received >= dividendTarget,
+                rule: '累计分红到账金额达到 10 万元（¥100,000）即点亮；按已到账记录累计，不含预测。'
             };
-            const profitRank = hcdHonorRank(item, function(it){ return getPnl(it); });
             const pnl = Number(m.itemPnl) || 0;
+            const profitTarget = 1000000;
             const profit = {
-                key: 'profit', title: '盈利前五', sub: 'TOP 5 PROFIT',
-                detail: pnl !== 0 ? ('第 ' + profitRank.rank + ' / ' + profitRank.total + ' 位 · ' + fmtPnlTop(pnl, true)) : '暂无累计盈亏',
-                nextCopy: pnl > 0 ? (profitRank.rank <= 5 ? '保持累计盈利前五' : ('再前进 ' + Math.max(1, profitRank.rank - 5) + ' 位进入前五')) : (pnl < 0 ? '累计盈亏转正后进入前五' : '等待累计盈亏形成'),
-                progress: null, earned: pnl > 0 && profitRank.rank >= 1 && profitRank.rank <= 5,
-                rankPoints: pnl > 0 && profitRank.rank === 6 ? 18 : (pnl > 0 && profitRank.rank === 7 ? 8 : 0),
-                rule: '累计盈亏排名前五，且累计盈亏大于 0。'
+                key: 'profit', title: '百万金阶', sub: 'MILLION TIER',
+                detail: '累计 ' + hcdHonorSignedMoney(pnl) + ' / 100万',
+                nextCopy: pnl >= profitTarget
+                    ? '累计盈利已过百万'
+                    : (pnl > 0
+                        ? ('还差 ¥' + hcdHonorMoney(profitTarget - pnl) + ' 达到百万')
+                        : (pnl < 0 ? '累计盈亏转正后继续累积' : '等待累计盈利形成')),
+                progress: hcdHonorProgress(pnl, profitTarget),
+                earned: pnl >= profitTarget,
+                rule: '累计盈亏达到 100 万元（¥1,000,000）即点亮；按最新价与成本折算人民币累计盈亏。'
             };
             const badges = [share, zero, age, weight, dividend, profit];
             const earnedCount = badges.filter(function(b){ return b.earned; }).length;
@@ -61890,7 +61909,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 + '</div>'
                 + '<div class="hcd-honor-foot">'
                 + '<div class="hcd-honor-next"><span class="hcd-honor-next-kicker">NEXT HONOR</span><b class="hcd-honor-next-title">' + targetEsc(next.title) + '</b><span class="hcd-honor-next-copy">' + targetEsc(next.copy) + '</span></div>'
-                + '<div class="hcd-honor-note">排名类勋章按当前市值、累计到账与累计盈亏实时判定；其余按股数、成本与买入日期。六枚只用于档案陈列，不改变任何成本、收益或排名。</div>'
+                + '<div class="hcd-honor-note">市值、累计分红与累计盈利三枚按绝对金额门槛实时判定，不再比较名次；其余按股数、成本与买入日期。六枚只用于档案陈列，不改变任何成本、收益或排名。</div>'
                 + '</div>'
                 + '</section>';
         }

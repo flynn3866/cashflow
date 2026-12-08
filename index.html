@@ -66004,7 +66004,13 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const itemMarketTotal = getMarketValue(item);
             const itemAnnualDiv = getAnnualDiv(item);
             const itemTotalReceived = getItemTotalReceived(item);
-            const stockYield = itemMarketTotal > 0 ? ((itemAnnualDiv / itemMarketTotal) * 100).toFixed(2) : '0.00';
+            const itemYearReceived = getReceivedThisYear(item);
+            // 详情卡展示口径：刚买入的股票当年已无在途分红时，getAnnualDiv 会是 0；
+            // 用最近年度每股方案 × 当前股数做“年度参考”兜底，只用于详情卡展示与股息率，不进入组合实收/年度分红合计。
+            let annualRefPer = Number(item.divPerShare) || 0;
+            if(isHk && item.divTaxRate != null && Number(item.divTaxRate) > 0) annualRefPer = annualRefPer * (1 - divTaxRateOf(item));
+            const itemAnnualDivDisplay = Math.max(itemAnnualDiv, annualRefPer * (Number(item.count) || 0));
+            const stockYield = itemMarketTotal > 0 ? ((itemAnnualDivDisplay / itemMarketTotal) * 100).toFixed(2) : '0.00';
             const beD = calcBreakEvenData(item);
             const beNoText = beD.beNo == null ? '暂无预测' : fmtBeYears(beD.beNo);
             const beReText = beD.beRe == null ? '未测算' : fmtBeYears(beD.beRe);
@@ -66053,7 +66059,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 isCostRecovered: item.costPrice < 0,
                 itemMarketTotal: itemMarketTotal,
                 itemAnnualDiv: itemAnnualDiv,
+                itemAnnualDivDisplay: itemAnnualDivDisplay,
                 itemTotalReceived: itemTotalReceived,
+                itemYearReceived: itemYearReceived,
                 stockYield: stockYield,
                 beNoText: beNoText,
                 beReText: beReText,
@@ -66697,7 +66705,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const dossierRole = (annualDivBasis > 0)
                 ? (Math.max(costYield, marketYield) >= 4 ? '收息核心' : (Math.max(costYield, marketYield) >= 2 ? '收息主力' : '收息配置'))
                 : '价格仓位';
-            const dossierYearsText = holdYears == null ? '持有待记录' : ('持有 ' + Math.max(0, holdYears).toFixed(1) + ' 年');
+            const dossierYearsText = holdYears == null ? '持有待记录' : (holdYears < 0.1 ? '刚建仓' : ('持有 ' + Math.max(0, holdYears).toFixed(1) + ' 年'));
             const dossierDaysText = holdDays == null ? '--' : holdDays.toLocaleString('zh-CN') + ' 天';
             const dossierYearsShort = holdYears == null ? '待记录' : (Math.max(0, holdYears).toFixed(1) + ' 年');
             const dossierLevel = 'LV.' + marketLv.levelText;
@@ -66734,6 +66742,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                         <div class="hcd-pos-name">${item.name}</div>
                         <div class="hcd-pos-meta">${m.tagText} · ${m.industry || '其他'} · ${dossierYearsText}</div>
                     </div>
+                    <div class="hcd-pos-annual" title="按最近年度分红方案 × 当前持股数估算，仅供展示参考">
+                        <span class="hcd-pos-annual-label">预测年分红</span>
+                        <div class="hcd-pos-annual-val"><small>¥</small><b id="hcdHeroAnnualDiv">${fmtMoneyTop(m.itemAnnualDivDisplay, false)}</b></div>
+                    </div>
                 </div>
                 <div class="hcd-pos-quote">
                     <span class="hcd-pos-quote-label">现价</span>
@@ -66745,12 +66757,13 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 <div class="hcd-pos-primary">
                     <div class="hcd-pos-shares">
                         <span class="hcd-pos-label">持仓股数</span>
-                        <div class="hcd-pos-shares-val"><b id="hcdSharesNum">${(Number(item.count) || 0).toLocaleString('zh-CN')}</b><small>股</small></div>
-                    </div>
-                    <div class="hcd-pos-weight">
-                        <span class="hcd-pos-label">个股仓位</span>
-                        <div class="hcd-pos-weight-val"><b id="hcdHoldPct">${m.holdPct}%</b><em>组合占比</em></div>
-                        <div class="hcd-pos-weight-track"><i id="hcdHoldBar" style="width:${Math.max(0, Math.min(100, Number(m.holdPct) || 0))}%"></i></div>
+                        <div class="hcd-pos-shares-line">
+                            <div class="hcd-pos-shares-val"><b id="hcdSharesNum">${(Number(item.count) || 0).toLocaleString('zh-CN')}</b><small>股</small></div>
+                            <div class="hcd-pos-weight-mini">
+                                <span>个股仓位</span>
+                                <b id="hcdHoldPct">${m.holdPct}%</b>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="hcd-pos-facts">
@@ -66796,9 +66809,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                         <em>已到账分红</em>
                     </div>
                     <div class="hcd-pos-return-cell">
-                        <span class="hcd-pos-return-label">预测年分红</span>
-                        <div class="hcd-pos-return-val"><b id="hcdDiv" style="color:#8f2437">${fmtMoneyTop(m.itemAnnualDiv, true)}</b></div>
-                        <em>按当前持仓</em>
+                        <span class="hcd-pos-return-label">今年已收</span>
+                        <div class="hcd-pos-return-val"><b id="hcdYearReceived" style="color:#8f2437">${fmtMoneyTop(m.itemYearReceived, true)}</b></div>
+                        <em>年内到账分红</em>
                     </div>
                     <div class="hcd-pos-return-cell">
                         <span class="hcd-pos-return-label">股息率</span>
@@ -67162,9 +67175,6 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             set('#hcdHeroMarket', fmtMoney(m.itemMarketTotal));
             set('#hcdHeroCost', m.costDisplay);
             set('#hcdHoldPct', m.holdPct + '%');
-            var holdBarEl = pageEl.querySelector('#hcdHoldBar');
-            if(holdBarEl) holdBarEl.style.width = Math.max(0, Math.min(100, Number(m.holdPct) || 0)) + '%';
-            set('#hcdDossierHoldPct', m.holdPct + '%');
             set('#hcdSharesNum', (Number(item.count) || 0).toLocaleString('zh-CN'));
             set('#hcdShares', (Number(item.count) || 0).toLocaleString('zh-CN') + ' 股');
             set('#hcdMetricPnl', fmtPnlTop(m.itemPnl, true), pnlColor);
@@ -67203,9 +67213,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             var ytdPctEl = pageEl.querySelector('#hcdYtdPct');
             if(ytdPctEl) ytdPctEl.style.display = (m.ytdText === '--') ? 'none' : '';
             set('#hcdYtdPct', m.ytdText, m.ytdColor);
-            set('#hcdAnnualDiv', fmtMoney(m.itemAnnualDiv), '#8f2437');
+            set('#hcdHeroAnnualDiv', fmtMoneyTop(m.itemAnnualDivDisplay, false), '#E8C98E');
             set('#hcdReceived', fmtMoneyTop(m.itemTotalReceived, true));
-            set('#hcdDiv', fmtMoneyTop(m.itemAnnualDiv, true), '#8f2437');
+            set('#hcdYearReceived', fmtMoneyTop(m.itemYearReceived, true), '#8f2437');
             set('#hcdYield', m.stockYield + '%');
             set('#hcdBeNo', m.beNoText, m.beNoText === '已回本' ? HCD_PURPLE : '#3b3530');
             set('#hcdBeRe', m.beReText, m.beReText === '已回本' ? HCD_PURPLE : '#3b3530');
@@ -71909,7 +71919,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;
         }
         body #pageHoldCardDetail .hcd-pos-kicker{
-            min-width:0;font-size:7.5px;line-height:1.2;font-weight:650;letter-spacing:.16em;
+            min-width:0;font-size:7.8px;line-height:1.2;font-weight:650;letter-spacing:.16em;
             color:rgba(225,198,151,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
         }
         body #pageHoldCardDetail .hcd-pos-level{
@@ -71930,24 +71940,43 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             padding-left:4px;border-left:1px solid rgba(233,206,150,.20);
         }
         body #pageHoldCardDetail .hcd-pos-identity{
-            position:relative;z-index:2;display:flex;align-items:center;gap:10px;margin-top:11px;min-width:0;
+            position:relative;z-index:2;display:flex;align-items:center;gap:11px;margin-top:15px;min-width:0;
         }
         body #pageHoldCardDetail .hcd-pos-idtext{min-width:0;flex:1;}
         body #pageHoldCardDetail .hcd-pos-name{
-            font-size:20px;line-height:1.16;font-weight:660;letter-spacing:.025em;color:#FCF6EA;
+            font-size:24px;line-height:1.12;font-weight:670;letter-spacing:.02em;color:#FCF6EA;
             white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
         }
         body #pageHoldCardDetail .hcd-pos-meta{
-            margin-top:3px;font-size:9.5px;line-height:1.3;letter-spacing:.035em;
+            margin-top:4px;font-size:9.8px;line-height:1.3;letter-spacing:.035em;
             color:rgba(246,237,222,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+        }
+        body #pageHoldCardDetail .hcd-pos-annual{
+            margin-left:auto;align-self:flex-end;display:flex;flex-direction:column;align-items:flex-end;gap:3px;
+            padding-left:10px;min-width:0;flex:0 0 auto;white-space:nowrap;text-align:right;
+        }
+        body #pageHoldCardDetail .hcd-pos-annual-label{
+            display:flex;align-items:baseline;gap:3px;font-size:7.8px;line-height:1;font-weight:600;letter-spacing:.075em;
+            color:rgba(241,220,184,.52);white-space:nowrap;
+        }
+        body #pageHoldCardDetail .hcd-pos-annual-val{
+            display:flex;align-items:baseline;gap:2px;min-width:0;white-space:nowrap;
+        }
+        body #pageHoldCardDetail .hcd-pos-annual-val small{
+            font-size:8.6px;line-height:1;font-weight:600;color:rgba(226,194,134,.66);flex:0 0 auto;
+        }
+        body #pageHoldCardDetail .hcd-pos-annual-val b{
+            font-family:"Space Grotesk",Bahnschrift,"DIN Alternate",system-ui,sans-serif;
+            font-size:17px;line-height:1;font-weight:660;letter-spacing:-.022em;color:#DFC18A;
+            font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;
         }
         body #pageHoldCardDetail .hcd-pos-quote{
             position:relative;z-index:2;display:flex;align-items:baseline;gap:5px;min-width:0;
-            margin-top:11px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.085);
+            margin-top:12px;padding-bottom:11px;border-bottom:1px solid rgba(255,255,255,.085);
         }
         body #pageHoldCardDetail .hcd-pos-quote-label{
-            flex:0 0 auto;font-size:7.4px;line-height:1.1;font-weight:600;letter-spacing:.11em;
-            color:rgba(246,237,222,.46);
+            flex:0 0 auto;font-size:7.8px;line-height:1.1;font-weight:600;letter-spacing:.11em;
+            color:rgba(246,237,222,.48);
         }
         body #pageHoldCardDetail .hcd-pos-quote-price{
             display:inline-flex;align-items:baseline;min-width:0;flex:0 0 auto;white-space:nowrap;
@@ -71964,48 +71993,41 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         body #pageHoldCardDetail .hcd-pos-quote-amt{font-size:11.5px;line-height:1;font-weight:650;font-variant-numeric:tabular-nums;}
         body #pageHoldCardDetail .hcd-pos-quote-pct{font-size:10.5px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums;}
         body #pageHoldCardDetail .hcd-pos-quote em{
-            margin-left:1px;font-style:normal;font-size:7.4px;line-height:1;letter-spacing:.06em;color:rgba(246,237,222,.34);
+            margin-left:1px;font-style:normal;font-size:7.8px;line-height:1;letter-spacing:.055em;color:rgba(246,237,222,.36);
         }
         body #pageHoldCardDetail .hcd-pos-primary{
-            position:relative;z-index:2;display:grid;grid-template-columns:1.18fr .88fr;gap:16px;
+            position:relative;z-index:2;display:block;
             margin-top:12px;padding-bottom:13px;border-bottom:1px solid rgba(255,255,255,.085);
         }
-        body #pageHoldCardDetail .hcd-pos-shares,
-        body #pageHoldCardDetail .hcd-pos-weight{min-width:0;}
+        body #pageHoldCardDetail .hcd-pos-shares{min-width:0;}
         body #pageHoldCardDetail .hcd-pos-label{
             display:block;font-size:8.2px;line-height:1.2;font-weight:600;letter-spacing:.10em;
             color:rgba(241,220,184,.54);white-space:nowrap;
         }
+        body #pageHoldCardDetail .hcd-pos-shares-line{
+            display:flex;align-items:flex-end;justify-content:space-between;gap:6px;margin-top:5px;min-width:0;
+        }
         body #pageHoldCardDetail .hcd-pos-shares-val{
-            display:flex;align-items:baseline;gap:4px;margin-top:5px;min-width:0;
+            display:flex;align-items:baseline;gap:4px;margin-top:0;min-width:0;
         }
         body #pageHoldCardDetail .hcd-pos-shares-val b{
             font-family:"Space Grotesk",Bahnschrift,"DIN Alternate",system-ui,sans-serif;
-            font-size:33px;line-height:.94;font-weight:730;letter-spacing:-.045em;color:#FFFCF5;
+            font-size:28px;line-height:.96;font-weight:730;letter-spacing:-.04em;color:#FFFCF5;
             font-variant-numeric:tabular-nums;white-space:nowrap;
         }
         body #pageHoldCardDetail .hcd-pos-shares-val small{
             font-size:9.5px;line-height:1;font-weight:550;letter-spacing:.04em;color:rgba(246,237,222,.46);flex:0 0 auto;
         }
-        body #pageHoldCardDetail .hcd-pos-weight-val{
-            display:flex;align-items:baseline;gap:5px;margin-top:6px;min-width:0;white-space:nowrap;
+        body #pageHoldCardDetail .hcd-pos-weight-mini{
+            display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end;gap:3px;
+            padding-bottom:2px;min-width:0;white-space:nowrap;flex:0 0 auto;
         }
-        body #pageHoldCardDetail .hcd-pos-weight-val b{
+        body #pageHoldCardDetail .hcd-pos-weight-mini span{
+            font-size:7.8px;line-height:1;font-weight:550;letter-spacing:.065em;color:rgba(246,237,222,.46);
+        }
+        body #pageHoldCardDetail .hcd-pos-weight-mini b{
             font-family:"Space Grotesk",Bahnschrift,system-ui,sans-serif;
-            font-size:21px;line-height:1;font-weight:700;letter-spacing:-.025em;color:#E8C98E;font-variant-numeric:tabular-nums;
-        }
-        body #pageHoldCardDetail .hcd-pos-weight-val em{
-            font-style:normal;font-size:7.2px;line-height:1;font-weight:550;letter-spacing:.06em;color:rgba(246,237,222,.40);
-        }
-        body #pageHoldCardDetail .hcd-pos-weight-track{
-            position:relative;height:3px;margin-top:7px;border-radius:99px;overflow:hidden;
-            background:rgba(255,255,255,.10);box-shadow:inset 0 1px 2px rgba(0,0,0,.22);
-        }
-        body #pageHoldCardDetail .hcd-pos-weight-track i{
-            display:block;height:100%;border-radius:99px;
-            background:linear-gradient(90deg,#8E5E35 0%,#C79850 58%,#E8C98E 100%);
-            box-shadow:0 0 8px rgba(216,181,116,.24);
-            transition:width .28s ease;
+            font-size:13px;line-height:1;font-weight:650;letter-spacing:-.015em;color:#FFFFFF;font-variant-numeric:tabular-nums;
         }
         body #pageHoldCardDetail .hcd-pos-facts{
             position:relative;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:12px;
@@ -72028,8 +72050,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             color:rgba(232,201,142,.70)!important;font-size:10px!important;font-weight:600!important;margin-right:1px;
         }
         body #pageHoldCardDetail .hcd-pos-fact em{
-            display:block;margin-top:4px;font-style:normal;font-size:7.2px;line-height:1.2;letter-spacing:.035em;
-            color:rgba(246,237,222,.34);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+            display:block;margin-top:4px;font-style:normal;font-size:7.8px;line-height:1.2;letter-spacing:.03em;
+            color:rgba(246,237,222,.38);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
         }
         body #pageHoldCardDetail .hcd-pos-pnl{
             position:relative;z-index:2;margin:13px -18px 0;padding:11px 18px 1px;
@@ -72038,17 +72060,17 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         body #pageHoldCardDetail .hcd-pos-pnl-head{display:flex;align-items:baseline;gap:7px;}
         body #pageHoldCardDetail .hcd-pos-pnl-head span{
-            font-size:8.4px;line-height:1.2;font-weight:650;letter-spacing:.10em;color:rgba(241,220,184,.60);
+            font-size:8.2px;line-height:1.2;font-weight:650;letter-spacing:.10em;color:rgba(241,220,184,.60);
         }
         body #pageHoldCardDetail .hcd-pos-pnl-head em{
-            font-style:normal;font-size:7px;line-height:1.2;letter-spacing:.03em;color:rgba(246,237,222,.32);
+            font-style:normal;font-size:7.8px;line-height:1.2;letter-spacing:.025em;color:rgba(246,237,222,.36);
         }
         body #pageHoldCardDetail .hcd-pos-pnl-val{
             display:flex;align-items:baseline;gap:7px;margin-top:3px;min-width:0;white-space:nowrap;
         }
         body #pageHoldCardDetail .hcd-pos-pnl-val b{
             font-family:"Space Grotesk",Bahnschrift,"DIN Alternate",system-ui,sans-serif;
-            font-size:26px;line-height:1;font-weight:730;letter-spacing:-.030em;font-variant-numeric:tabular-nums;
+            font-size:28px;line-height:1;font-weight:730;letter-spacing:-.032em;font-variant-numeric:tabular-nums;
         }
         body #pageHoldCardDetail .hcd-pos-pnl-val i{
             font-style:normal;font-size:10.5px;line-height:1;font-weight:600;letter-spacing:.01em;
@@ -72133,6 +72155,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         body #pageHoldCardDetail .hcd-pos-goal .hcd-goal-strip-pct{font-size:11px;color:#7A2334;}
         body #pageHoldCardDetail .hcd-pos-goal .hcd-goal-strip-note{font-size:8.8px;color:#9A8371;}
         body #pageHoldCardDetail .hcd-pos-goal .hcd-goal-strip-track{height:2.5px;}
+        /* 宽屏只收第一行读数宽度：仓位仍靠右，但不被推到卡片最边缘 */
+        @media (min-width:700px){
+            body #pageHoldCardDetail .hcd-pos-shares{max-width:520px;}
+        }
     </style>
     <style id="wealth-atlas-20261205">
         /* 财富地图：上层资产配置地图，下层行业钻取账本 */

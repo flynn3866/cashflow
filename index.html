@@ -21,7 +21,7 @@
     <meta name="theme-color" content="#FFFFFF">
     <title>细水长流 - 股息持仓记录</title>
     <!-- 版本号：每次更新文件时修改此版本号，手机端会自动检测并刷新 -->
-    <script>window.APP_VERSION = '20261209.680';</script>
+    <script>window.APP_VERSION = '20261209.681';</script>
 
     <script>
         // ===== 图标体系：统一线性 SVG（stroke 1.8 圆角端点，currentColor 继承颜色，em 继承字号） =====
@@ -668,7 +668,13 @@
             }
 
             /* ===== 卡片点击后的全屏持仓详情（Peek/Pop） ===== */
+            /* 深色背景压在翻书 stage（z61）之上，详情再压背景；仍低于交易洞察 z64 与操作栏 z70 */
+            #holdCardDetailBackdrop{
+                z-index:62!important;
+            }
+            /* 详情必须始终高于翻书 stage（z61），包括开合过程中的竞态；同时低于交易洞察 z64 与操作栏 z70 */
             #pageHoldCardDetail{
+                z-index:63!important;
                 top:16px;
                 bottom:var(--app-bottom-nav-h,58px);
                 border-radius:18px 18px 0 0;
@@ -42632,7 +42638,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                         const handoff = function(){
                             if(collectionBookState !== state || state.phase !== 'opening') return;
                             // 书本留在屏幕中央作为“详情页的来源”，不再淡出。
-                            // 详情页 z60 盖在书本 z59 之上，视觉上就是从书页里浮出来。
+                            // 详情页 z63 始终盖在书本 z59/z61 之上，视觉上就是从书页里浮出来。
                             state.phase = 'detail';
                             try{
                                 state.stage.classList.add('is-under');

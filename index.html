@@ -21,7 +21,7 @@
     <meta name="theme-color" content="#FFFFFF">
     <title>细水长流 - 股息持仓记录</title>
     <!-- 版本号：每次更新文件时修改此版本号，手机端会自动检测并刷新 -->
-    <script>window.APP_VERSION = '20261209.675';</script>
+    <script>window.APP_VERSION = '20261209.680';</script>
 
     <script>
         // ===== 图标体系：统一线性 SVG（stroke 1.8 圆角端点，currentColor 继承颜色，em 继承字号） =====
@@ -6900,6 +6900,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             background:rgba(255,253,249,.94);
             -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
             box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 10px 28px -24px rgba(45,33,28,.55);
+            transition:opacity .28s ease;
         }
         #pageCollection .collection-topbar::before{
             content:"";position:absolute;left:0;right:0;top:0;height:2px;border-radius:16px 16px 0 0;
@@ -12658,6 +12659,13 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
     </style>
     <style id="collection-book-open-20261209">
         /* ===== 藏品馆 · 点击藏书：封面翻开 → 详情生长；关闭详情 → 详情收回 → 封面合上 ===== */
+        #pageCollection{
+            overflow-x:clip;
+            touch-action:pan-y pinch-zoom;
+        }
+        /* 双列藏书向内收一档：右侧书口不再贴屏幕，卡片也略收小，避免整页被撑出横向手感 */
+        #pageCollection .collection-grid:not(.is-solo){padding:0 12px;column-gap:24px;row-gap:20px;}
+        #pageCollection #collectionBody .collection-grid:not(.is-solo) .collection-card{min-height:0;}
         #pageCollection #collectionBody .collection-card.is-book-lifted{
             visibility:hidden!important;
             pointer-events:none!important;
@@ -12672,9 +12680,25 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             perspective-origin:14% 46%;
             -webkit-perspective:860px;
             -webkit-perspective-origin:14% 46%;
+            will-change:transform,opacity;
+            transform-origin:50% 50%;
         }
         .collection-book-anim-stage.is-closing{z-index:59;}
         .collection-book-anim-stage.is-under{z-index:59;}
+        .collection-book-focus-mask{
+            position:fixed;
+            inset:0;
+            z-index:58;
+            background:
+                radial-gradient(120% 82% at 50% 46%,rgba(28,14,18,.84) 0%,rgba(10,4,6,.95) 55%,rgba(3,1,2,.98) 100%);
+            opacity:0;
+            pointer-events:auto;
+            touch-action:none;
+            will-change:opacity;
+        }
+        #pageCollection.is-book-focusing .collection-topbar{
+            opacity:.24;
+        }
         .collection-book-anim-stage .cb-page{
             position:absolute;
             left:3px;
@@ -12738,7 +12762,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         .collection-book-anim-stage .cb-page-title{
             position:absolute;
-            z-index:4;
+            z-index:2;
             left:26px;
             top:24px;
             max-width:calc(100% - 44px);
@@ -12777,7 +12801,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         .collection-book-anim-stage .cb-page-foot{
             position:absolute;
-            z-index:4;
+            z-index:2;
             right:18px;
             bottom:15px;
             font-family:"Space Grotesk","Noto Sans SC",sans-serif;
@@ -12786,6 +12810,144 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             letter-spacing:.13em;
             color:rgba(124,88,48,.52);
             pointer-events:none;
+        }
+        .collection-book-anim-stage .cb-page-rich{
+            position:absolute;
+            z-index:2;
+            left:26px;
+            right:calc(13px + var(--cb-w) * .012);
+            top:calc(24px + var(--cb-w) * .25);
+            bottom:calc(18px + var(--cb-h) * .035);
+            display:flex;
+            flex-direction:column;
+            gap:calc(var(--cb-w) * .025);
+            min-height:0;
+            color:rgba(75,25,33,.78);
+            pointer-events:none;
+        }
+        .collection-book-anim-stage .cb-page-meta{
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:6px;
+            min-height:calc(var(--cb-w) * .064);
+        }
+        .collection-book-anim-stage .cb-page-code{
+            min-width:0;
+            max-width:72%;
+            overflow:hidden;
+            text-overflow:ellipsis;
+            white-space:nowrap;
+            font-family:"Space Grotesk","Noto Sans SC",sans-serif;
+            font-size:calc(var(--cb-w) * .036);
+            line-height:1;
+            letter-spacing:.075em;
+            color:rgba(112,78,44,.76);
+        }
+        .collection-book-anim-stage .cb-page-status{
+            flex:0 0 auto;
+            padding:calc(var(--cb-w) * .012) calc(var(--cb-w) * .030);
+            border:1px solid rgba(116,32,52,.26);
+            border-radius:999px;
+            background:rgba(255,250,242,.56);
+            box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+            font-family:"Noto Serif SC","Songti SC",Georgia,serif;
+            font-size:calc(var(--cb-w) * .033);
+            line-height:1;
+            letter-spacing:.05em;
+            color:#742034;
+            white-space:nowrap;
+        }
+        .collection-book-anim-stage .cb-page-chart{
+            position:relative;
+            flex:1 1 auto;
+            min-height:calc(var(--cb-w) * .31);
+            display:flex;
+            flex-direction:column;
+            padding:calc(var(--cb-w) * .026) calc(var(--cb-w) * .034) calc(var(--cb-w) * .022);
+            border:1px solid rgba(139,99,52,.24);
+            border-radius:3px;
+            background:
+                linear-gradient(158deg,rgba(255,253,248,.72) 0%,rgba(248,238,221,.46) 100%);
+            box-shadow:
+                inset 0 1px 0 rgba(255,255,255,.72),
+                0 1px 0 rgba(255,255,255,.38);
+            overflow:hidden;
+        }
+        .collection-book-anim-stage .cb-page-chart::before{
+            content:"";
+            position:absolute;
+            left:4px;
+            top:4px;
+            width:5px;
+            height:5px;
+            border-left:1px solid rgba(154,112,58,.32);
+            border-top:1px solid rgba(154,112,58,.32);
+        }
+        .collection-book-anim-stage .cb-page-chart-head{
+            display:flex;
+            align-items:baseline;
+            justify-content:space-between;
+            gap:5px;
+            min-width:0;
+            font-family:"Space Grotesk","Noto Sans SC",sans-serif;
+            line-height:1;
+            letter-spacing:.10em;
+        }
+        .collection-book-anim-stage .cb-page-chart-title{
+            min-width:0;
+            overflow:hidden;
+            text-overflow:ellipsis;
+            white-space:nowrap;
+            font-size:calc(var(--cb-w) * .029);
+            color:rgba(112,78,44,.62);
+        }
+        .collection-book-anim-stage .cb-page-chart-note{
+            flex:0 0 auto;
+            font-size:calc(var(--cb-w) * .026);
+            color:rgba(116,32,52,.66);
+            letter-spacing:.08em;
+        }
+        .collection-book-anim-stage .cb-page-chart svg{
+            display:block;
+            width:100%;
+            flex:1 1 auto;
+            min-height:0;
+            margin-top:calc(var(--cb-w) * .016);
+        }
+        .collection-book-anim-stage .cb-page-stats{
+            display:flex;
+            align-items:flex-end;
+            justify-content:space-between;
+            gap:8px;
+            margin-top:auto;
+            padding-top:calc(var(--cb-w) * .022);
+            border-top:1px solid rgba(164,120,63,.20);
+        }
+        .collection-book-anim-stage .cb-page-stat{
+            display:flex;
+            flex-direction:column;
+            gap:2px;
+            min-width:0;
+        }
+        .collection-book-anim-stage .cb-page-stat b{
+            overflow:hidden;
+            text-overflow:ellipsis;
+            white-space:nowrap;
+            font-family:"Space Grotesk","Noto Sans SC",sans-serif;
+            font-size:calc(var(--cb-w) * .040);
+            line-height:1;
+            font-weight:600;
+            letter-spacing:.015em;
+            color:rgba(75,25,33,.82);
+        }
+        .collection-book-anim-stage .cb-page-stat i{
+            font-style:normal;
+            font-family:"Space Grotesk","Noto Sans SC",sans-serif;
+            font-size:calc(var(--cb-w) * .026);
+            line-height:1;
+            letter-spacing:.12em;
+            color:rgba(124,88,48,.55);
         }
         .collection-book-anim-stage .cb-shade{
             position:absolute;
@@ -42280,6 +42442,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             try{ (state.anims || []).forEach(function(a){ try{ a.cancel(); }catch(e){} }); }catch(e){}
             try{ (state.timers || []).forEach(function(t){ clearTimeout(t); }); }catch(e){}
             try{ if(state.stage && state.stage.parentNode) state.stage.parentNode.removeChild(state.stage); }catch(e){}
+            try{ if(state.mask && state.mask.parentNode) state.mask.parentNode.removeChild(state.mask); }catch(e){}
+            try{ const page = document.querySelector('#pageCollection'); if(page) page.classList.remove('is-book-focusing'); }catch(e){}
             try{ if(state.card) state.card.classList.remove('is-book-lifted'); }catch(e){}
             if(collectionBookState === state) collectionBookState = null;
         }
@@ -42306,8 +42470,19 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const pageEl = stage.querySelector('.cb-page');
             const serialEl = card.querySelector('.collection-cert-no');
             const nameEl = card.querySelector('.collection-name');
+            const codeEl = card.querySelector('.collection-cert-code');
+            const dateEl = card.querySelector('.collection-date b');
+            const sharesEl = card.querySelector('.collection-ledger-current');
+            const honorEl = card.querySelector('.collection-honor-seal');
             const serialText = serialEl ? serialEl.textContent.trim() : '';
             const nameText = nameEl ? nameEl.textContent.trim() : '';
+            const codeText = codeEl ? codeEl.textContent.trim() : 'COLLECTION ARCHIVE';
+            const dateText = dateEl ? dateEl.textContent.trim() : '—';
+            const sharesText = sharesEl ? sharesEl.textContent.replace(/股/g,'').trim() : '—';
+            const honorText = honorEl ? (honorEl.getAttribute('aria-label') || '') : '';
+            const statusText = /本金已归/.test(honorText)
+                ? '本金已归'
+                : ((honorText.split('·').pop() || '').replace(/\s/g,'') || '已集齐');
             if(pageEl && (serialText || nameText)){
                 const titleEl = document.createElement('div');
                 titleEl.className = 'cb-page-title';
@@ -42331,6 +42506,41 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     pageEl.appendChild(footEl);
                 }
             }
+            if(pageEl){
+                const trendId = 'cbTrendFill' + Math.random().toString(36).slice(2, 8);
+                const trendSvg = '<svg viewBox="0 0 120 56" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
+                    + '<defs><linearGradient id="' + trendId + '" x1="0" y1="0" x2="0" y2="1">'
+                    + '<stop offset="0" stop-color="#A97B45" stop-opacity=".30"></stop>'
+                    + '<stop offset="1" stop-color="#A97B45" stop-opacity="0"></stop>'
+                    + '</linearGradient></defs>'
+                    + '<g stroke="#BFA988" stroke-width=".5" stroke-dasharray="1.5 4" opacity=".34">'
+                    + '<line x1="0" y1="12" x2="120" y2="12"></line>'
+                    + '<line x1="0" y1="25" x2="120" y2="25"></line>'
+                    + '<line x1="0" y1="38" x2="120" y2="38"></line>'
+                    + '<line x1="0" y1="51" x2="120" y2="51"></line>'
+                    + '</g>'
+                    + '<line x1="118" y1="5" x2="118" y2="56" stroke="#A97B45" stroke-width=".7" stroke-dasharray="2 3" opacity=".42"></line>'
+                    + '<path d="M2 42 C 12 39 17 43 26 36 C 35 29 43 33 52 28 C 61 23 69 26 77 20 C 85 14 94 18 102 12 C 109 8 114 10 118 5 L118 56 L2 56Z" fill="url(#' + trendId + ')"></path>'
+                    + '<path d="M2 42 C 12 39 17 43 26 36 C 35 29 43 33 52 28 C 61 23 69 26 77 20 C 85 14 94 18 102 12 C 109 8 114 10 118 5" fill="none" stroke="#A97B45" stroke-width="1.7" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>'
+                    + '<circle cx="2" cy="42" r="1.25" fill="#C4A064"></circle>'
+                    + '<circle cx="118" cy="5" r="2" fill="#742034"></circle>'
+                    + '<circle cx="118" cy="5" r="4.4" fill="none" stroke="#742034" stroke-width=".7" opacity=".30"></circle>'
+                    + '</svg>';
+                const richEl = document.createElement('div');
+                richEl.className = 'cb-page-rich';
+                richEl.innerHTML = '<div class="cb-page-meta"><span class="cb-page-code"></span><span class="cb-page-status"></span></div>'
+                    + '<div class="cb-page-chart"><div class="cb-page-chart-head"><span class="cb-page-chart-title">COLLECTION TREND</span><span class="cb-page-chart-note">↗ 示意</span></div>' + trendSvg + '</div>'
+                    + '<div class="cb-page-stats"><span class="cb-page-stat"><b class="cb-stat-shares"></b><i>持股</i></span><span class="cb-page-stat"><b class="cb-stat-date"></b><i>入藏</i></span></div>';
+                const codeNode = richEl.querySelector('.cb-page-code');
+                const statusNode = richEl.querySelector('.cb-page-status');
+                const sharesNode = richEl.querySelector('.cb-stat-shares');
+                const dateNode = richEl.querySelector('.cb-stat-date');
+                if(codeNode) codeNode.textContent = codeText;
+                if(statusNode) statusNode.textContent = statusText;
+                if(sharesNode) sharesNode.textContent = sharesText;
+                if(dateNode) dateNode.textContent = dateText;
+                pageEl.appendChild(richEl);
+            }
             const clone = card.cloneNode(true);
             clone.removeAttribute('onclick');
             clone.classList.remove('is-book-lifted');
@@ -42345,14 +42555,40 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             clone.style.pointerEvents = 'none';
             clone.style.backfaceVisibility = 'hidden';
             front.appendChild(clone);
+            const mask = document.createElement('div');
+            mask.className = 'collection-book-focus-mask';
+            host.appendChild(mask);
             host.appendChild(stage);
             card.classList.add('is-book-lifted');
+            const page = document.querySelector('#pageCollection');
+            if(page) page.classList.add('is-book-focusing');
+            const vw = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 390);
+            const vh = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 844);
+            const baseLeft = r.left - 3;
+            const baseTop = r.top - 2;
+            const stageW = r.width + 11;
+            const stageH = r.height + 10;
+            const scale = Math.min(1.08, Math.max(.9, (vw - 96) / stageW));
+            const focus = {
+                left: baseLeft,
+                top: baseTop,
+                width: stageW,
+                height: stageH,
+                scale: scale,
+                dx: vw / 2 - (baseLeft + stageW / 2),
+                dy: vh / 2 - (baseTop + stageH / 2),
+                x: vw / 2,
+                y: vh / 2,
+                transform: 'translate3d(' + (vw / 2 - (baseLeft + stageW / 2)).toFixed(2) + 'px,' + (vh / 2 - (baseTop + stageH / 2)).toFixed(2) + 'px,0) scale(' + scale.toFixed(4) + ')'
+            };
             return {
                 stage: stage,
                 card: card,
                 cover: stage.querySelector('.cb-cover'),
                 front: front,
                 shade: stage.querySelector('.cb-shade'),
+                mask: mask,
+                focus: focus,
                 anims: [],
                 timers: [],
                 phase: phase
@@ -42373,70 +42609,176 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             state.cover.style.transform = 'rotateY(0deg)';
             state.shade.style.opacity = '0';
             state.stage.style.opacity = '1';
-            requestAnimationFrame(function(){
-                if(collectionBookState !== state) return;
+            state.stage.style.visibility = 'visible';
+            state.stage.style.transform = 'translate3d(0,0,0) scale(1)';
+            state.mask.style.opacity = '0';
+            try{
+                const maskIn = state.mask.animate([
+                    { opacity: 0 },
+                    { opacity: 1 }
+                ], { duration: 280, easing: 'cubic-bezier(.22,.7,.2,1)', fill: 'both' });
+                state.anims.push(maskIn);
+                maskIn.onfinish = function(){ state.mask.style.opacity = '1'; };
+            }catch(e){ state.mask.style.opacity = '1'; }
+            const startFlip = function(){
+                if(collectionBookState !== state || state.phase !== 'opening') return;
+                let opened = false;
+                const afterOpen = function(){
+                    if(opened) return;
+                    opened = true;
+                    if(collectionBookState !== state || state.phase !== 'opening') return;
+                    state.timers.push(setTimeout(function(){
+                        if(collectionBookState !== state || state.phase !== 'opening') return;
+                        const handoff = function(){
+                            if(collectionBookState !== state || state.phase !== 'opening') return;
+                            // 书本留在屏幕中央作为“详情页的来源”，不再淡出。
+                            // 详情页 z60 盖在书本 z59 之上，视觉上就是从书页里浮出来。
+                            state.phase = 'detail';
+                            try{
+                                state.stage.classList.add('is-under');
+                                state.stage.style.visibility = 'visible';
+                                state.stage.style.opacity = '1';
+                                state.stage.style.transform = state.focus.transform;
+                            }catch(e){}
+                            // 遮罩退出，但元素保留给关闭时的反向下滑使用
+                            if(state.mask){
+                                try{
+                                    const maskOut = state.mask.animate([
+                                        { opacity: 1 },
+                                        { opacity: 0 }
+                                    ], { duration: 240, easing: 'ease-in', fill: 'both' });
+                                    state.anims.push(maskOut);
+                                    maskOut.onfinish = function(){ state.mask.style.opacity = '0'; };
+                                }catch(e){ state.mask.style.opacity = '0'; }
+                            }
+                            // 详情从书本浮起后的屏幕中心生长，和居中后的书本位置对齐
+                            openHoldCardDetail(Number(id), null, false, state.card, { x: state.focus.x, y: state.focus.y });
+                            // 若详情没有成功铺开（数据异常等），不要留下悬空的书本
+                            const detailEl = document.querySelector('#pageHoldCardDetail');
+                            if(detailEl && detailEl.classList.contains('hidden')) collectionBookDispose(state);
+                        };
+                        handoff();
+                    }, 160));
+                };
                 try{
                     const openAnim = state.cover.animate([
                         { transform: 'rotateY(0deg)' },
                         { transform: 'rotateY(-112deg)' }
-                    ], { duration: 380, easing: 'cubic-bezier(.20,.74,.18,1)', fill: 'both' });
+                    ], { duration: 360, easing: 'cubic-bezier(.20,.74,.18,1)', fill: 'both' });
                     state.anims.push(openAnim);
-                    openAnim.onfinish = function(){ state.cover.style.transform = 'rotateY(-112deg)'; };
-                }catch(e){ state.cover.style.transform = 'rotateY(-112deg)'; }
+                    openAnim.onfinish = function(){
+                        state.cover.style.transform = 'rotateY(-112deg)';
+                        afterOpen();
+                    };
+                }catch(e){
+                    state.cover.style.transform = 'rotateY(-112deg)';
+                    afterOpen();
+                }
                 try{
                     const shadeAnim = state.shade.animate([
                         { opacity: 0 },
                         { opacity: .56 }
-                    ], { duration: 380, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'both' });
+                    ], { duration: 360, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'both' });
                     state.anims.push(shadeAnim);
                     shadeAnim.onfinish = function(){ state.shade.style.opacity = '.56'; };
                 }catch(e){ state.shade.style.opacity = '.56'; }
-                state.timers.push(setTimeout(function(){
-                    if(collectionBookState !== state || state.phase !== 'opening') return;
-                    state.stage.classList.add('is-under');
-                    openHoldCardDetail(Number(id), null, false, state.card, null);
-                }, 270));
-                state.timers.push(setTimeout(function(){
-                    if(collectionBookState !== state || state.phase !== 'opening') return;
-                    try{
-                        const fade = state.stage.animate([
-                            { opacity: 1 },
-                            { opacity: 0 }
-                        ], { duration: 150, easing: 'ease-out', fill: 'both' });
-                        state.anims.push(fade);
-                        fade.onfinish = function(){ collectionBookDispose(state); };
-                    }catch(e){ collectionBookDispose(state); }
-                }, 590));
+            };
+            requestAnimationFrame(function(){
+                if(collectionBookState !== state || state.phase !== 'opening') return;
+                // 先把整本书从原卡位置平滑托到屏幕中央，再开始翻封面
+                try{
+                    const lift = state.stage.animate([
+                        { transform: 'translate3d(0,0,0) scale(1)' },
+                        { transform: state.focus.transform }
+                    ], { duration: 380, easing: 'cubic-bezier(.22,.82,.24,1)', fill: 'both' });
+                    state.anims.push(lift);
+                    lift.onfinish = function(){
+                        state.stage.style.transform = state.focus.transform;
+                        startFlip();
+                    };
+                }catch(e){
+                    state.stage.style.transform = state.focus.transform;
+                    startFlip();
+                }
             });
         }
         function collectionBookBeginClose(card){
             if(!collectionBookMotionOK() || !card) return null;
-            collectionBookCancel();
-            const state = collectionBookCreateStage(card, 'closing');
-            if(!state) return null;
-            collectionBookState = state;
+            let state = collectionBookState;
+            if(state && state.phase === 'closing') return state;
+            const reuse = !!(state && state.phase === 'detail' && state.card === card);
+            if(!reuse){
+                collectionBookCancel();
+                state = collectionBookCreateStage(card, 'closing');
+                if(!state) return null;
+                collectionBookState = state;
+            }
+            state.phase = 'closing';
+            try{
+                state.stage.classList.add('is-closing');
+                const page = document.querySelector('#pageCollection');
+                if(page) page.classList.add('is-book-focusing');
+            }catch(e){}
             state.cover.style.transform = 'rotateY(-112deg)';
             state.shade.style.opacity = '.56';
+            state.stage.style.opacity = '1';
+            state.stage.style.visibility = 'visible';
+            state.stage.style.transform = state.focus.transform;
+            state.mask.style.opacity = '0';
+            requestAnimationFrame(function(){
+                if(collectionBookState !== state || state.phase !== 'closing') return;
+                try{
+                    const maskIn = state.mask.animate([
+                        { opacity: 0 },
+                        { opacity: 1 }
+                    ], { duration: 220, easing: 'ease-out', fill: 'both' });
+                    state.anims.push(maskIn);
+                    maskIn.onfinish = function(){ state.mask.style.opacity = '1'; };
+                }catch(e){ state.mask.style.opacity = '1'; }
+            });
             return state;
         }
         function collectionBookFinishClose(state){
             if(!state) return;
+            let closed = false;
+            const descend = function(){
+                if(closed) return;
+                closed = true;
+                if(collectionBookState !== state) return;
+                if(state.mask){
+                    try{
+                        const maskOut = state.mask.animate([
+                            { opacity: 1 },
+                            { opacity: 0 }
+                        ], { duration: 320, easing: 'ease-in', fill: 'both' });
+                        state.anims.push(maskOut);
+                    }catch(e){}
+                }
+                try{
+                    const down = state.stage.animate([
+                        { transform: state.focus.transform },
+                        { transform: 'translate3d(0,0,0) scale(1)' }
+                    ], { duration: 400, easing: 'cubic-bezier(.24,.8,.22,1)', fill: 'both' });
+                    state.anims.push(down);
+                    down.onfinish = function(){ collectionBookDispose(state); };
+                }catch(e){ collectionBookDispose(state); }
+            };
             try{
                 const closeAnim = state.cover.animate([
                     { transform: 'rotateY(-112deg)' },
                     { transform: 'rotateY(0deg)' }
-                ], { duration: 285, easing: 'cubic-bezier(.38,0,.18,1)', fill: 'both' });
+                ], { duration: 300, easing: 'cubic-bezier(.38,0,.18,1)', fill: 'both' });
                 state.anims.push(closeAnim);
                 const shadeAnim = state.shade.animate([
                     { opacity: .56 },
                     { opacity: 0 }
-                ], { duration: 260, easing: 'ease-in', fill: 'both' });
+                ], { duration: 280, easing: 'ease-in', fill: 'both' });
                 state.anims.push(shadeAnim);
                 closeAnim.onfinish = function(){
                     state.cover.style.transform = 'rotateY(0deg)';
-                    collectionBookDispose(state);
+                    descend();
                 };
-            }catch(e){ collectionBookDispose(state); }
+            }catch(e){ descend(); }
         }
         function openCollectionCard(id, ev){
             try{ if(ev && ev.stopPropagation) ev.stopPropagation(); }catch(e){}
@@ -67916,10 +68258,20 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 if(navH > 0) document.documentElement.style.setProperty('--app-bottom-nav-h', navH + 'px');
             }
             const actionEl = document.querySelector('#holdCardDetailActions');
+            const deferActionBar = holdCardDetailParent === 'collection' && !skipAnim && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             if(actionEl){
                 actionEl.innerHTML = renderHoldCardActions(item);
                 actionEl.classList.remove('hidden');
+                actionEl.style.transition = deferActionBar ? 'none' : '';
+                actionEl.style.opacity = deferActionBar ? '0' : '';
+                actionEl.style.pointerEvents = deferActionBar ? 'none' : '';
             }
+            const revealActionBar = function(){
+                if(!actionEl || !deferActionBar) return;
+                actionEl.style.transition = 'opacity .18s ease-out';
+                actionEl.style.opacity = '1';
+                actionEl.style.pointerEvents = '';
+            };
             const fabEl = document.querySelector('#openModalBtn');
             if(fabEl) fabEl.classList.add('hold-fab-hidden');
             pageEl.classList.remove('hidden');
@@ -67930,6 +68282,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 backdropEl.style.opacity = '0';
             }
             const card = originEl || (ev && ev.currentTarget ? ev.currentTarget.closest('.hold-card-v2') : document.querySelector('#holdList .hold-card-v2[data-hold-code="' + holdCardDetailKey + '"]'));
+            const fromCollectionBook = !!(card && card.classList && card.classList.contains('collection-card'));
             holdCardDetailOriginEl = card || null;
             const overrideAnchor = (anchorOverride && isFinite(anchorOverride.x) && isFinite(anchorOverride.y))
                 ? { x: Number(anchorOverride.x), y: Number(anchorOverride.y) }
@@ -67947,17 +68300,19 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 pageEl.style.opacity = '1';
                 pageEl.style.transformOrigin = '';
                 if(backdropEl) backdropEl.style.opacity = '1';
+                revealActionBar();
                 return;
             }
             if(!anchorPoint){
                 pageEl.style.transform = '';
                 pageEl.style.opacity = '1';
                 if(backdropEl) backdropEl.style.opacity = '1';
+                revealActionBar();
                 return;
             }
             const pr = pageEl.getBoundingClientRect();
             pageEl.style.transformOrigin = (anchorPoint.x - pr.left).toFixed(1) + 'px ' + (anchorPoint.y - pr.top).toFixed(1) + 'px';
-            pageEl.style.opacity = '0';
+            pageEl.style.opacity = fromCollectionBook ? '1' : '0';
             pageEl.style.transform = 'scale(.14)';
             pageEl.style.transition = 'none';
             requestAnimationFrame(function(){
@@ -67969,7 +68324,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     bAnim.onfinish = function(){ backdropEl.style.opacity = '1'; };
                 }
                 const anim = pageEl.animate([
-                    { opacity: 0, transform: 'scale(.14)' },
+                    { opacity: fromCollectionBook ? 1 : 0, transform: 'scale(.14)' },
                     { opacity: 1, transform: 'scale(1)' }
                 ], { duration: 360, easing: 'cubic-bezier(.22,.8,.2,1)', fill: 'both' });
                 anim.onfinish = function(){
@@ -67977,6 +68332,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     pageEl.style.opacity = '1';
                     pageEl.style.transition = '';
                     try{ anim.cancel(); }catch(e){}
+                    revealActionBar();
                 };
             });
         }
@@ -68018,6 +68374,15 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 : (holdCardDetailKey ? document.querySelector('#holdList .hold-card-v2[data-hold-code="' + holdCardDetailKey + '"]') : null);
             const collectionCard = (holdCardDetailParent === 'collection' && card && card.classList.contains('collection-card')) ? card : null;
             if(collectionCard) bookCloseState = collectionBookBeginClose(collectionCard);
+            if(collectionCard){
+                // 藏品馆关闭时，操作栏在详情缩回的同时淡出，避免按钮浮在合书动画上
+                const actionEl = document.querySelector('#holdCardDetailActions');
+                if(actionEl){
+                    actionEl.style.transition = 'opacity .16s ease-out';
+                    actionEl.style.opacity = '0';
+                    actionEl.style.pointerEvents = 'none';
+                }
+            }
             const pr = pageEl.getBoundingClientRect();
             if(holdCardDetailAnchor){
                 pageEl.style.transformOrigin = (holdCardDetailAnchor.x - pr.left).toFixed(1) + 'px ' + (holdCardDetailAnchor.y - pr.top).toFixed(1) + 'px';

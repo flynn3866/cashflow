@@ -693,12 +693,20 @@
                 transform-origin:0 0!important;
                 will-change:transform,clip-path,opacity;
             }
+            /* 列表卡/目标卡整页缩放期间只跑合成层的 transform；不再带恒定的 opacity 关键帧 */
+            #pageHoldCardDetail.is-card-morph{
+                will-change:transform;
+                backface-visibility:hidden;
+                -webkit-backface-visibility:hidden;
+            }
             #pageHoldCardDetail .hcd-topbar{
                 border-radius:18px 18px 0 0;
             }
-            /* 翻书/合书期间停用详情顶栏的实时模糊：大面积 backdrop-filter 在 3D 合成层上容易掉帧 */
+            /* 翻书/合书/卡片形变期间停用详情顶栏的实时模糊：大面积 backdrop-filter 叠在缩放层上会持续掉帧 */
             #pageHoldCardDetail.is-book-handoff .hcd-topbar,
-            #pageHoldCardDetail.is-book-close .hcd-topbar{
+            #pageHoldCardDetail.is-book-close .hcd-topbar,
+            #pageHoldCardDetail.is-page-morph .hcd-topbar,
+            #pageHoldCardDetail.is-card-morph .hcd-topbar{
                 -webkit-backdrop-filter:none!important;
                 backdrop-filter:none!important;
                 background:rgba(245,239,227,.98)!important;
@@ -12775,64 +12783,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             background:radial-gradient(ellipse at 50% 50%,rgba(255,246,216,.38) 0%,rgba(255,216,148,.18) 42%,rgba(255,210,130,0) 72%);
             mix-blend-mode:screen;
         }
-        /* 封面打开后才从书页深处溢出的爆闪 + 锥形光芒 + 横向镜头光：压在封面之下，封面未让开时看不到中心强光 */
-        .collection-book-anim-stage .cb-burst{
-            position:absolute;
-            z-index:1;
-            left:50%;
-            top:50%;
-            width:calc(var(--cb-w) * 2.42);
-            height:calc(var(--cb-h) * 2.22);
-            transform:translate(-50%,-50%) scale(.52);
-            pointer-events:none;
-            opacity:0;
-            border-radius:50%;
-            background:
-                radial-gradient(circle at 50% 50%,rgba(255,255,255,1) 0%,rgba(255,250,232,.98) 4%,rgba(255,235,187,.94) 10%,rgba(255,213,139,.68) 20%,rgba(235,161,82,.34) 34%,rgba(146,50,55,.10) 52%,rgba(10,4,6,0) 70%);
-            mix-blend-mode:screen;
-            will-change:transform,opacity;
-        }
-        .collection-book-anim-stage .cb-burst::before{
-            content:"";
-            position:absolute;
-            inset:-8%;
-            border-radius:50%;
-            background:repeating-conic-gradient(from -10deg at 50% 50%,rgba(255,231,178,0) 0deg 8.6deg,rgba(255,231,174,.31) 9deg 9.6deg,rgba(255,231,178,0) 10deg 18deg);
-            -webkit-mask-image:radial-gradient(ellipse at 50% 50%,transparent 0 10%,#000 26%,rgba(0,0,0,.66) 40%,transparent 61%);
-            mask-image:radial-gradient(ellipse at 50% 50%,transparent 0 10%,#000 26%,rgba(0,0,0,.66) 40%,transparent 61%);
-            mix-blend-mode:screen;
-        }
-        .collection-book-anim-stage .cb-burst::after{
-            content:"";
-            position:absolute;
-            left:-8%;
-            right:-8%;
-            top:47%;
-            height:6%;
-            border-radius:50%;
-            background:linear-gradient(90deg,transparent 0%,rgba(255,234,188,.14) 17%,rgba(255,242,216,.68) 44%,rgba(255,255,252,.96) 50%,rgba(255,242,216,.62) 56%,rgba(255,234,188,.14) 83%,transparent 100%);
-            mix-blend-mode:screen;
-        }
-        .collection-book-anim-stage .cb-burst-ring{
-            position:absolute;
-            z-index:1;
-            left:50%;
-            top:50%;
-            width:calc(var(--cb-w) * 1.46);
-            height:calc(var(--cb-h) * 1.46);
-            transform:translate(-50%,-50%) scale(.55);
-            border-radius:50%;
-            pointer-events:none;
-            opacity:0;
-            border:1.5px solid rgba(255,231,174,.62);
-            box-shadow:
-                0 0 22px rgba(255,207,122,.46),
-                inset 0 0 18px rgba(255,218,148,.26);
-            mix-blend-mode:screen;
-            will-change:transform,opacity;
-        }
+        /* 封面打开后，光只从书页内部持续溢出，不再做向外扩张的爆闪或圆环 */
         .collection-book-anim-stage .cb-spark{
             position:absolute;
+            z-index:1;
             left:50%;
             top:50%;
             width:4px;
@@ -12850,11 +12804,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         @media (max-width:480px){
             .collection-book-anim-stage .cb-aura,
             .collection-book-anim-stage .cb-treasure,
-            .collection-book-anim-stage .cb-treasure::after,
-            .collection-book-anim-stage .cb-burst,
-            .collection-book-anim-stage .cb-burst::before,
-            .collection-book-anim-stage .cb-burst::after,
-            .collection-book-anim-stage .cb-burst-ring{
+            .collection-book-anim-stage .cb-treasure::after{
                 mix-blend-mode:normal!important;
             }
         }
@@ -12964,18 +12914,15 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         .collection-book-focus-mask{
             position:fixed;
             inset:0;
+            width:100%;
+            height:100%;
             z-index:58;
-            /* 不透底：渐变只负责氛围，背后卡片不会再从半透明区域透出来 */
-            background-color:#050203;
-            background-image:
-                radial-gradient(120% 82% at 50% 46%,rgba(30,15,19,.88) 0%,rgba(11,5,7,.97) 55%,rgba(3,1,2,1) 100%);
+            /* 纯色不透明层，不在手机 WebKit 上叠加多层局部栅格：不再使用径向渐变/内阴影，
+               避免个别 iOS 版本对 fixed + 渐变 + contain:paint 的局部层裁剪异常 */
+            background:#050203;
             opacity:0;
             pointer-events:auto;
             touch-action:none;
-            isolation:isolate;
-            transform:translateZ(0);
-            backface-visibility:hidden;
-            contain:paint;
             will-change:opacity;
         }
         #pageCollection.is-book-focusing .collection-topbar{
@@ -42792,9 +42739,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 + '<div class="cb-page"><span class="cb-page-gutter"></span></div>'
                 + '<div class="cb-shade"></div>'
                 + '<div class="cb-treasure"></div>'
-                + '<div class="cb-cover"><div class="cb-cover-front"></div><div class="cb-cover-inner"></div></div>'
-                + '<div class="cb-burst"></div><div class="cb-burst-ring"></div>';
-            const burstEl = stage.querySelector('.cb-burst');
+                + '<div class="cb-cover"><div class="cb-cover-front"></div><div class="cb-cover-inner"></div></div>';
             const treasureEl = stage.querySelector('.cb-treasure');
             const gleams = [];
             if(treasureEl){
@@ -42811,14 +42756,12 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 });
             }
             const sparks = [];
-            if(burstEl){
-                const sparkCount = (window.innerWidth || 390) <= 480 ? 8 : 12;
-                for(let i = 0; i < sparkCount; i++){
-                    const spark = document.createElement('span');
-                    spark.className = 'cb-spark';
-                    burstEl.appendChild(spark);
-                    sparks.push(spark);
-                }
+            const sparkCount = (window.innerWidth || 390) <= 480 ? 8 : 12;
+            for(let i = 0; i < sparkCount; i++){
+                const spark = document.createElement('span');
+                spark.className = 'cb-spark';
+                stage.appendChild(spark);
+                sparks.push(spark);
             }
             const front = stage.querySelector('.cb-cover-front');
             const pageEl = stage.querySelector('.cb-page');
@@ -42911,7 +42854,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             front.appendChild(clone);
             const mask = document.createElement('div');
             mask.className = 'collection-book-focus-mask';
-            host.appendChild(mask);
+            // 全屏遮罩挂到 body，避开藏品页内任何局部层叠/裁剪上下文；书本 stage 仍留在页面内。
+            document.body.appendChild(mask);
             host.appendChild(stage);
             card.classList.add('is-book-lifted');
             const page = document.querySelector('#pageCollection');
@@ -42944,8 +42888,6 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 aura: stage.querySelector('.cb-aura'),
                 treasure: treasureEl,
                 gleams: gleams,
-                burst: burstEl,
-                burstRing: stage.querySelector('.cb-burst-ring'),
                 sparks: sparks,
                 mask: mask,
                 focus: focus,
@@ -42959,33 +42901,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         function collectionBookLightBurst(state){
             if(!state) return;
-            const burst = state.burst;
-            const ring = state.burstRing;
             const sparks = state.sparks || [];
             const span = Math.max(1, state.focus.width || 180);
-            if(burst){
-                try{
-                    const anim = burst.animate([
-                        { opacity: 0, transform: 'translate(-50%,-50%) scale(.52)' },
-                        { opacity: .97, transform: 'translate(-50%,-50%) scale(1.02)', offset: .26 },
-                        { opacity: .80, transform: 'translate(-50%,-50%) scale(1.18)', offset: .52 },
-                        { opacity: 0, transform: 'translate(-50%,-50%) scale(1.44)' }
-                    ], { duration: 560, easing: 'cubic-bezier(.17,.72,.18,1)', fill: 'both' });
-                    state.anims.push(anim);
-                    anim.onfinish = function(){ burst.style.opacity = '0'; };
-                }catch(e){ burst.style.opacity = '0'; }
-            }
-            if(ring){
-                try{
-                    const ringAnim = ring.animate([
-                        { opacity: 0, transform: 'translate(-50%,-50%) scale(.55)' },
-                        { opacity: .88, transform: 'translate(-50%,-50%) scale(1.02)', offset: .24 },
-                        { opacity: 0, transform: 'translate(-50%,-50%) scale(1.58)' }
-                    ], { duration: 620, easing: 'cubic-bezier(.18,.74,.2,1)', fill: 'both' });
-                    state.anims.push(ringAnim);
-                    ringAnim.onfinish = function(){ ring.style.opacity = '0'; };
-                }catch(e){ ring.style.opacity = '0'; }
-            }
             if(state.aura){
                 try{
                     const halo = state.aura.animate([
@@ -43024,18 +42941,33 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 }catch(e){ spark.style.opacity = '0'; }
             });
         }
-        function collectionBookFadeCoverForDetail(state){
-            if(!state || state.phase !== 'detail' || state.coverFading) return;
+        function collectionBookFadeCoverForDetail(state, duration, easing){
+            if(!state || state.phase !== 'detail' || state.coverFading) return null;
             state.coverFading = true;
+            const dur = Math.max(120, Number(duration) || 260);
             try{
-                state.cover.style.transition = 'opacity .14s ease-out';
-                state.cover.style.opacity = '0';
-                state.timers.push(setTimeout(function(){
+                const fade = state.cover.animate([
+                    { opacity: 1, offset: 0 },
+                    { opacity: 1, offset: .2 },
+                    { opacity: 0, offset: .9 },
+                    { opacity: 0, offset: 1 }
+                ], {
+                    duration: dur,
+                    easing: easing || 'cubic-bezier(.24,.74,.20,1)',
+                    fill: 'both'
+                });
+                fade.id = 'cb-cover-handoff';
+                state.coverFadeAnim = fade;
+                state.anims.push(fade);
+                state.cover.style.willChange = 'transform,opacity';
+                fade.onfinish = function(){
                     if(collectionBookState !== state || state.phase !== 'detail') return;
                     try{ state.cover.style.visibility = 'hidden'; }catch(e){}
-                }, 150));
+                };
+                return fade;
             }catch(e){
                 try{ state.cover.style.visibility = 'hidden'; }catch(e2){}
+                return null;
             }
         }
         function collectionBookOccludeStage(state, opts){
@@ -43091,7 +43023,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const startFlip = function(){
                 if(collectionBookState !== state || state.phase !== 'opening') return;
                 // 封面先起遮挡作用：翻页开始时只让暖光慢慢透出，
-                // 等封面让开、书页内部露出来之后，再触发中心爆闪与锥形光芒。
+                // 等封面让开、书页内部露出来之后，再触发持续宝光与锥形光芒，不向外扩张。
                 if(state.aura){
                     try{
                         const auraIn = state.aura.animate([
@@ -43203,10 +43135,12 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 if(page) page.classList.add('is-book-focusing');
             }catch(e){}
             state.cover.style.transform = 'rotateY(-112deg)';
+            if(state.coverFadeAnim){ try{ state.coverFadeAnim.cancel(); }catch(e){} state.coverFadeAnim = null; }
             state.coverFading = false;
             state.cover.style.transition = 'none';
             state.cover.style.visibility = 'visible';
             state.cover.style.opacity = '1';
+            state.cover.style.willChange = 'transform,opacity';
             state.shade.style.opacity = '.56';
             state.stage.style.opacity = '1';
             state.stage.style.visibility = 'visible';
@@ -69203,7 +69137,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 pageEl.style.opacity = '1';
                 pageEl.style.visibility = '';
                 pageEl.style.transformOrigin = '';
-                pageEl.classList.remove('is-book-handoff','is-container-morphing','is-container-revealing','is-page-morph');
+                pageEl.classList.remove('is-book-handoff','is-container-morphing','is-container-revealing','is-page-morph','is-card-morph');
                 holdDetailClearClip(pageEl);
                 if(backdropEl) backdropEl.style.opacity = '1';
                 revealActionBar();
@@ -69214,7 +69148,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 pageEl.style.transform = '';
                 pageEl.style.opacity = '1';
                 pageEl.style.visibility = '';
-                pageEl.classList.remove('is-book-handoff','is-container-morphing','is-container-revealing','is-page-morph');
+                pageEl.classList.remove('is-book-handoff','is-container-morphing','is-container-revealing','is-page-morph','is-card-morph');
                 holdDetailClearClip(pageEl);
                 if(backdropEl) backdropEl.style.opacity = '1';
                 revealActionBar();
@@ -69232,13 +69166,15 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 pageEl.style.visibility = 'visible';
                 pageEl.style.clipPath = '';
                 pageEl.style.webkitClipPath = '';
-                pageEl.classList.remove('is-book-handoff','is-container-morphing','is-container-revealing','is-page-morph');
+                pageEl.classList.remove('is-book-handoff','is-container-morphing','is-container-revealing','is-page-morph','is-card-morph');
+                pageEl.classList.add('is-card-morph');
                 const pr = pageEl.getBoundingClientRect();
                 pageEl.style.transformOrigin = (anchorPoint.x - pr.left).toFixed(1) + 'px ' + (anchorPoint.y - pr.top).toFixed(1) + 'px';
                 pageEl.style.opacity = '1';
-                pageEl.style.transform = 'scale(.14)';
+                pageEl.style.transform = 'translate3d(0,0,0) scale(.14)';
+                pageEl.style.backfaceVisibility = 'hidden';
                 pageEl.style.transition = 'none';
-                pageEl.style.willChange = 'transform, opacity';
+                pageEl.style.willChange = 'transform';
                 requestAnimationFrame(function(){
                     if(backdropEl){
                         const bAnim = backdropEl.animate([
@@ -69248,16 +69184,17 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                         bAnim.onfinish = function(){ backdropEl.style.opacity = '1'; };
                     }
                     const anim = pageEl.animate([
-                        { opacity: 1, transform: 'scale(.14)' },
-                        { opacity: 1, transform: 'scale(1)' }
-                    ], { duration: 400, easing: 'cubic-bezier(.30,.02,.16,1)', fill: 'both' });
+                        { transform: 'translate3d(0,0,0) scale(.14)' },
+                        { transform: 'translate3d(0,0,0) scale(1)' }
+                    ], { duration: 400, easing: 'cubic-bezier(.30,.38,.18,1)', fill: 'both' });
                     anim.onfinish = function(){
                         pageEl.style.transform = '';
                         pageEl.style.opacity = '1';
                         pageEl.style.transformOrigin = '';
                         pageEl.style.transition = '';
                         pageEl.style.willChange = '';
-                        pageEl.classList.remove('is-book-handoff','is-container-morphing','is-container-revealing','is-page-morph');
+                        pageEl.style.backfaceVisibility = '';
+                        pageEl.classList.remove('is-book-handoff','is-container-morphing','is-container-revealing','is-page-morph','is-card-morph');
                         try{ anim.cancel(); }catch(e){}
                         revealActionBar();
                         if(navEl) navEl.classList.add('is-hold-detail-nav-live');
@@ -69270,7 +69207,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 pageEl.style.transform = '';
                 pageEl.style.opacity = '1';
                 pageEl.style.visibility = '';
-                pageEl.classList.remove('is-book-handoff','is-container-morphing','is-container-revealing','is-page-morph');
+                pageEl.classList.remove('is-book-handoff','is-container-morphing','is-container-revealing','is-page-morph','is-card-morph');
                 holdDetailClearClip(pageEl);
                 if(backdropEl) backdropEl.style.opacity = '1';
                 revealActionBar();
@@ -69297,14 +69234,14 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 pageEl.style.transform = '';
                 pageEl.style.transformOrigin = '';
                 pageEl.style.visibility = '';
-                pageEl.classList.remove('is-book-handoff','is-container-morphing','is-container-revealing','is-page-morph');
+                pageEl.classList.remove('is-book-handoff','is-container-morphing','is-container-revealing','is-page-morph','is-card-morph');
                 holdDetailClearClip(pageEl);
                 if(backdropEl) backdropEl.style.opacity = '1';
                 revealActionBar();
                 return;
             }
-            // 页面整体是不透明的：起点已完整覆盖右页/卡片，下面的列表或封面不会透出来。
-            // 左封面始终留在详情左边界之外，随着整页放大被自然盖住，而不是单独淡出。
+            // 页面整体是不透明的：起点已完整覆盖右页/卡片，下面的列表不会透出来。
+            // 左封面不再硬撑到整页铺满才消失，而是在详情实际扩到 20% 后沿同一条缓动曲线渐隐。
             pageEl.style.opacity = '1';
             pageEl.style.clipPath = startMorph.clip;
             pageEl.style.webkitClipPath = startMorph.clip;
@@ -69326,7 +69263,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 // 整页缩放时内容始终完整可见，不再做分层裁片式入场；
                 // 视觉连续性来自“同一张详情页从书页长到全屏”，而不是文字逐块浮现。
                 const openDur = bookState ? 500 : 460;
-                const openEase = bookState ? 'cubic-bezier(.30,.02,.16,1)' : 'cubic-bezier(.28,.02,.18,1)';
+                const openEase = bookState ? 'cubic-bezier(.30,.36,.18,1)' : 'cubic-bezier(.30,.38,.18,1)';
                 const pageAnim = pageEl.animate([
                     { transform: startMorph.transform, clipPath: startMorph.clip },
                     { transform: 'translate3d(0,0,0) scale(1)', clipPath: fullClip }
@@ -69334,6 +69271,12 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 holdDetailPageMorphAnim = pageAnim;
                 // 跳过 clip-path 在 currentTime=0 的首帧合成空档，避免 428 上闪一帧未裁剪整页。
                 try{ pageAnim.currentTime = 16; }catch(e){}
+                // 封面渐隐和整页放大共用同一条 duration/easing：关键帧 offset=.2 即详情实际扩到 20% 的时刻，
+                // 不会再出现“详情已经铺满、封面还从页面里穿出来”的晚退场。
+                if(bookState){
+                    const coverHandoff = collectionBookFadeCoverForDetail(bookState, openDur, openEase);
+                    if(coverHandoff){ try{ coverHandoff.currentTime = 16; }catch(e){} }
+                }
                 pageAnim.onfinish = function(){
                     pageEl.style.transform = '';
                     pageEl.style.transformOrigin = '';
@@ -69378,7 +69321,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 pageEl.style.visibility = '';
                 pageEl.style.transformOrigin = '';
                 pageEl.style.transition = '';
-                pageEl.classList.remove('is-book-handoff','is-book-close','is-container-morphing','is-container-revealing','is-page-morph');
+                pageEl.style.willChange = '';
+                pageEl.style.backfaceVisibility = '';
+                pageEl.classList.remove('is-book-handoff','is-book-close','is-container-morphing','is-container-revealing','is-page-morph','is-card-morph');
                 if(holdDetailPageMorphAnim){ try{ holdDetailPageMorphAnim.cancel(); }catch(e){} holdDetailPageMorphAnim = null; }
                 holdDetailPageBaseRect = null;
                 holdDetailClearClip(pageEl);
@@ -69433,6 +69378,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 pageEl.style.clipPath = '';
                 pageEl.style.webkitClipPath = '';
                 pageEl.classList.remove('is-page-morph','is-book-handoff','is-container-morphing','is-container-revealing');
+                pageEl.classList.add('is-card-morph');
                 const anchor = holdCardDetailAnchor || (function(){
                     if(!card) return null;
                     const r = card.getBoundingClientRect();
@@ -69447,7 +69393,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 pageEl.style.transform = startTransform;
                 pageEl.style.opacity = '1';
                 pageEl.style.transition = 'none';
-                pageEl.style.willChange = 'transform, opacity';
+                pageEl.style.willChange = 'transform';
+                pageEl.style.backfaceVisibility = 'hidden';
                 const backdropEl = document.querySelector('#holdCardDetailBackdrop');
                 let backdropCloseAnim = null;
                 if(backdropEl){
@@ -69457,10 +69404,11 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     ], { duration: 280, easing: 'ease-in', fill: 'both' });
                 }
                 const pageCloseAnim = pageEl.animate([
-                    { opacity: 1, transform: startTransform },
-                    { opacity: 1, transform: 'scale(.14)' }
-                ], { duration: 320, easing: 'cubic-bezier(.32,0,.18,1)', fill: 'both' });
+                    { transform: startTransform },
+                    { transform: 'translate3d(0,0,0) scale(.14)' }
+                ], { duration: 320, easing: 'cubic-bezier(.30,.40,.18,1)', fill: 'both' });
                 pageCloseAnim.onfinish = function(){
+                    pageEl.style.backfaceVisibility = '';
                     finish();
                     try{ pageCloseAnim.cancel(); }catch(e){}
                     if(backdropCloseAnim){ try{ backdropCloseAnim.cancel(); }catch(e){} }
@@ -69512,7 +69460,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const pageCloseAnim = pageEl.animate([
                 { transform: currentTransform, clipPath: currentClip },
                 { transform: closeTransform, clipPath: closeClip }
-            ], { duration: closeDur, easing: 'cubic-bezier(.34,.02,.16,1)', fill: 'both' });
+            ], { duration: closeDur, easing: 'cubic-bezier(.30,.40,.18,1)', fill: 'both' });
             pageCloseAnim.onfinish = function(){
                 const finishBody = document.querySelector('#holdCardDetailBody');
                 if(finishBody){ finishBody.style.transform = ''; finishBody.style.willChange = ''; }

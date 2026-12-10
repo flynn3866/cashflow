@@ -668,11 +668,13 @@
             }
 
             /* ===== 卡片点击后的全屏持仓详情（Peek/Pop） ===== */
-            /* 深色背景压在翻书 stage（z61）之上，详情再压背景；仍低于交易洞察 z64 与操作栏 z70 */
+            /* 书本 stage 压在深色背景之上，详情再压书本；三层顺序：
+               背景 z61 → 书本 z62 → 详情 z63。这样详情收起时书本会从四周露出来，
+               而不是先缩成小块、背景一黑、书本再突然出现。 */
             #holdCardDetailBackdrop{
-                z-index:62!important;
+                z-index:61!important;
             }
-            /* 详情必须始终高于翻书 stage（z61），包括开合过程中的竞态；同时低于交易洞察 z64 与操作栏 z70 */
+            /* 详情必须始终高于翻书 stage（z62），同时低于交易洞察 z64 与操作栏 z70 */
             #pageHoldCardDetail{
                 z-index:63!important;
                 top:16px;
@@ -686,14 +688,49 @@
                 transform-origin:center center;
                 will-change:transform,opacity;
             }
+            /* v690：整页缩放的容器变形以左上角为原点，保证详情页顶栏始终贴住书页/卡片顶边 */
+            #pageHoldCardDetail.is-page-morph{
+                transform-origin:0 0!important;
+                will-change:transform,clip-path,opacity;
+            }
             #pageHoldCardDetail .hcd-topbar{
                 border-radius:18px 18px 0 0;
             }
             /* 翻书/合书期间停用详情顶栏的实时模糊：大面积 backdrop-filter 在 3D 合成层上容易掉帧 */
-            #pageHoldCardDetail.is-book-handoff .hcd-topbar{
+            #pageHoldCardDetail.is-book-handoff .hcd-topbar,
+            #pageHoldCardDetail.is-book-close .hcd-topbar{
                 -webkit-backdrop-filter:none!important;
                 backdrop-filter:none!important;
                 background:rgba(245,239,227,.98)!important;
+            }
+            /* 容器变形落位后，详情内容分层入场：一个容器连续长开，内容再依次浮现 */
+            @keyframes hcdContainerContentIn{
+                from{opacity:.84;transform:translate3d(0,6px,0);}
+                to{opacity:1;transform:translate3d(0,0,0);}
+            }
+            #pageHoldCardDetail.is-container-revealing .hcd-topbar{
+                animation:hcdContainerContentIn .30s cubic-bezier(.22,.8,.2,1) both;
+                animation-delay:0ms;
+            }
+            #pageHoldCardDetail.is-container-revealing .hcd-hero{
+                animation:hcdContainerContentIn .40s cubic-bezier(.2,.8,.2,1) both;
+                animation-delay:25ms;
+            }
+            #pageHoldCardDetail.is-container-revealing .hcd-ledger{
+                animation:hcdContainerContentIn .40s cubic-bezier(.2,.8,.2,1) both;
+                animation-delay:75ms;
+            }
+            #pageHoldCardDetail.is-container-revealing .hcd-cards{
+                animation:hcdContainerContentIn .40s cubic-bezier(.2,.8,.2,1) both;
+                animation-delay:120ms;
+            }
+            #pageHoldCardDetail.is-container-revealing .hcd-plan-sim{
+                animation:hcdContainerContentIn .38s cubic-bezier(.2,.8,.2,1) both;
+                animation-delay:160ms;
+            }
+            #pageHoldCardDetail.is-container-revealing .hcd-footnote{
+                animation:hcdContainerContentIn .34s cubic-bezier(.2,.8,.2,1) both;
+                animation-delay:200ms;
             }
             .hcd-topbar{
                 position:sticky;
@@ -2134,6 +2171,10 @@
             -webkit-backdrop-filter:none!important;
             backdrop-filter:none!important;
             box-shadow:0 -8px 24px rgba(74,54,34,.06);
+        }
+        /* 详情铺满后才把导航提到遮罩之上；开/合书过程中导航仍随遮罩一起隐藏 */
+        #bottomNav.is-hold-detail-open.is-hold-detail-nav-live{
+            z-index:64!important;
         }
 
         /* 自选页列表：横向平移由 JS touch 驱动（见横向平移 IIFE），列表本身不是滚动容器（overflow visible），
@@ -12691,7 +12732,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         .collection-book-anim-stage{
             position:fixed;
-            z-index:61;
+            z-index:62;
             overflow:visible;
             pointer-events:none;
             transform-style:preserve-3d;
@@ -12702,8 +12743,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             will-change:transform,opacity;
             transform-origin:50% 50%;
         }
-        .collection-book-anim-stage.is-closing{z-index:59;}
-        .collection-book-anim-stage.is-under{z-index:59;}
+        .collection-book-anim-stage.is-closing{z-index:62;}
+        .collection-book-anim-stage.is-under{z-index:62;}
         /* 书本背后的暖金光晕：独立层，只动 opacity，避免阴影逐帧重绘 */
         .collection-book-anim-stage .cb-aura{
             position:absolute;
@@ -12734,10 +12775,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             background:radial-gradient(ellipse at 50% 50%,rgba(255,246,216,.38) 0%,rgba(255,216,148,.18) 42%,rgba(255,210,130,0) 72%);
             mix-blend-mode:screen;
         }
-        /* 翻封面瞬间：中心爆闪 + 锥形光芒 + 横向镜头光 + 粒子 */
+        /* 封面打开后才从书页深处溢出的爆闪 + 锥形光芒 + 横向镜头光：压在封面之下，封面未让开时看不到中心强光 */
         .collection-book-anim-stage .cb-burst{
             position:absolute;
-            z-index:6;
+            z-index:1;
             left:50%;
             top:50%;
             width:calc(var(--cb-w) * 2.42);
@@ -12774,7 +12815,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         .collection-book-anim-stage .cb-burst-ring{
             position:absolute;
-            z-index:7;
+            z-index:1;
             left:50%;
             top:50%;
             width:calc(var(--cb-w) * 1.46);
@@ -12803,6 +12844,19 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             background:radial-gradient(circle,#fff 0 20%,#ffd99c 42%,rgba(255,173,74,0) 74%);
             box-shadow:0 0 6px rgba(255,218,154,.92),0 0 13px rgba(255,186,88,.48);
             will-change:transform,opacity;
+        }
+        /* 手机端把大面积光效从 screen 混合改为普通叠加：遮罩底接近纯黑，观感几乎一致，
+           但能避免 3D 封面旋转时每一帧都做整屏混合。 */
+        @media (max-width:480px){
+            .collection-book-anim-stage .cb-aura,
+            .collection-book-anim-stage .cb-treasure,
+            .collection-book-anim-stage .cb-treasure::after,
+            .collection-book-anim-stage .cb-burst,
+            .collection-book-anim-stage .cb-burst::before,
+            .collection-book-anim-stage .cb-burst::after,
+            .collection-book-anim-stage .cb-burst-ring{
+                mix-blend-mode:normal!important;
+            }
         }
         /* 书内宝藏：封面打开后持续从书页深处溢出的光芒，压封面下、书页文字之下 */
         .collection-book-anim-stage .cb-treasure{
@@ -12866,6 +12920,14 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         .collection-book-anim-stage .cb-gleam.is-hero{
             filter:drop-shadow(0 0 6px rgba(255,236,188,.72));
         }
+        /* 翻封面/合封面期间：隐藏 6 层流光、冻结宝光双动画，只保留静态光晕，避免 3D 旋转时反复合成 */
+        .collection-book-anim-stage.is-flipping .cb-gleam{
+            display:none!important;
+        }
+        .collection-book-anim-stage.is-flipping .cb-treasure::before,
+        .collection-book-anim-stage.is-flipping .cb-treasure::after{
+            animation-play-state:paused!important;
+        }
         @keyframes cbTreasureBreathe{
             0%,100%{opacity:.68;transform:translate(-50%,-50%) scale(.97);}
             50%{opacity:.98;transform:translate(-50%,-50%) scale(1.045);}
@@ -12918,6 +12980,11 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         #pageCollection.is-book-focusing .collection-topbar{
             opacity:.24;
+        }
+        /* 翻书阶段导航被遮罩盖住，停掉其毛玻璃，减少一整层全宽实时模糊 */
+        #pageCollection.is-book-focusing #bottomNav{
+            -webkit-backdrop-filter:none!important;
+            backdrop-filter:none!important;
         }
         .collection-book-anim-stage .cb-page{
             position:absolute;
@@ -13199,6 +13266,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             position:absolute;
             inset:0;
             transform:translateZ(.1px);
+            -webkit-transform:translateZ(.1px);
+            contain:paint;
+            will-change:transform;
             -webkit-backface-visibility:hidden;
             backface-visibility:hidden;
         }
@@ -13207,11 +13277,17 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             height:100%!important;
             min-height:0!important;
             margin:0!important;
-            transform:none!important;
+            transform:translateZ(0)!important;
             transition:none!important;
+            will-change:transform;
             -webkit-backface-visibility:hidden;
             backface-visibility:hidden;
             pointer-events:none!important;
+        }
+        /* 封面是静态雕版：旋转期间冻结克隆卡内的流光/脉冲，避免 3D 每帧重复栅格化 */
+        .collection-book-anim-stage .cb-cover-front .collection-card,
+        .collection-book-anim-stage .cb-cover-front .collection-card *{
+            animation:none!important;
         }
         .collection-book-anim-stage .cb-cover-inner{
             position:absolute;
@@ -27772,6 +27848,12 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         // 页面未打开时（盘中收盘记录）落盘待播标志，下次打开页面立即补播一次；播放中再次新高则重播。
         var highFxTimer = null, highFxRaf = null;
         var HIGH_FX_PENDING = 'highFxPending';
+        function stopHighFx(){
+            if(highFxTimer){ clearTimeout(highFxTimer); highFxTimer = null; }
+            if(highFxRaf){ cancelAnimationFrame(highFxRaf); highFxRaf = null; }
+            var fx = document.getElementById('highFx');
+            if(fx && fx.parentNode) fx.parentNode.removeChild(fx);
+        }
         function triggerHighFx(){
             try{ lsSet(HIGH_FX_PENDING, String(Date.now())); }catch(e){}
             playHighFx();
@@ -36055,6 +36137,26 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             // 导航切换时先彻底收起资产分类详情：仅 hidden 页面不够，蒙层仍在会盖住底部导航
             try{ forceCloseAssetCategoryForTab(); }catch(e){}
             try{ forceCloseAssetAnnualForTab(); }catch(e){}
+            // 财富地图的行业明细也是行内抽屉：离开时清掉展开态，回来重新从收起开始，
+            // 避免 FAB 恢复后又被一个停留在展开态的明细挡住。
+            try{
+                if(typeof wmSelectedIndustry !== 'undefined' && wmSelectedIndustry){
+                    wmSelectedIndustry = '';
+                    const wmPage = document.querySelector('#pageWealthMap');
+                    if(wmPage && !wmPage.classList.contains('hidden')) renderWealthMapPage();
+                }
+            }catch(e){}
+            // 资产分析的行内明细不是浮层，但会隐藏 FAB；离开统计页时一并收起，避免回来后 FAB 仍然缺席
+            try{
+                document.querySelectorAll('#statsIndustryListNew .stats-industry-row.is-open').forEach(function(r){
+                    r.classList.remove('is-open');
+                    r.setAttribute('aria-expanded', 'false');
+                    const s = r.querySelector('.stats-ind-detail-slot');
+                    if(s) s.innerHTML = '';
+                });
+                const fabEl = document.querySelector('#openModalBtn');
+                if(fabEl) fabEl.classList.remove('hold-fab-hidden');
+            }catch(e){}
             // 切换底部导航时同时收起所有二级页面（设置/交易明细/新增编辑/交易/资产新高/年度报告/消息中心/股票详情），等效于点击左上角返回
             document.querySelector('#pageStockDetail').classList.add('hidden');
             document.querySelector('#pageStockDetail').classList.remove('sd-stage-bg');
@@ -40056,6 +40158,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 pageEl.classList.add('hidden');
                 pageEl.style.transform = '';
                 pageEl.style.opacity = '';
+                pageEl.style.visibility = '';
                 pageEl.style.transformOrigin = '';
                 pageEl.style.transition = '';
                 document.body.classList.remove('asset-detail-open');
@@ -40105,6 +40208,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 pageEl.classList.add('hidden');
                 pageEl.style.transform = '';
                 pageEl.style.opacity = '';
+                pageEl.style.visibility = '';
                 pageEl.style.transformOrigin = '';
                 pageEl.style.transition = '';
                 pageEl.scrollTop = 0;
@@ -42677,7 +42781,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const r = card.getBoundingClientRect();
             if(!(r.width > 0) || !(r.height > 0)) return null;
             const stage = document.createElement('div');
-            stage.className = 'collection-book-anim-stage' + (phase === 'closing' ? ' is-closing' : '');
+            stage.className = 'collection-book-anim-stage is-flipping' + (phase === 'closing' ? ' is-closing' : '');
             stage.style.setProperty('--cb-w', r.width.toFixed(2) + 'px');
             stage.style.setProperty('--cb-h', r.height.toFixed(2) + 'px');
             stage.style.left = (r.left - 3).toFixed(2) + 'px';
@@ -42708,7 +42812,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             }
             const sparks = [];
             if(burstEl){
-                for(let i = 0; i < 12; i++){
+                const sparkCount = (window.innerWidth || 390) <= 480 ? 8 : 12;
+                for(let i = 0; i < sparkCount; i++){
                     const spark = document.createElement('span');
                     spark.className = 'cb-spark';
                     burstEl.appendChild(spark);
@@ -42884,9 +42989,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             if(state.aura){
                 try{
                     const halo = state.aura.animate([
-                        { opacity: .90 },
+                        { opacity: .92 },
                         { opacity: 1, offset: .28 },
-                        { opacity: .82 }
+                        { opacity: .86 }
                     ], { duration: 780, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'both' });
                     state.anims.push(halo);
                     halo.onfinish = function(){ state.aura.style.opacity = '.86'; };
@@ -42933,14 +43038,16 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 try{ state.cover.style.visibility = 'hidden'; }catch(e2){}
             }
         }
-        function collectionBookOccludeStage(state){
+        function collectionBookOccludeStage(state, opts){
             if(!state || state.phase !== 'detail' || state.stageFading) return;
             state.stageFading = true;
+            const delay = Math.max(0, Number(opts && opts.delay) || 0);
+            const duration = Math.max(80, Number(opts && opts.duration) || 220);
             try{
                 if(state.stageHideTimer){ clearTimeout(state.stageHideTimer); state.stageHideTimer = null; }
-                // 详情页仍在不透明铺开，但边缘已基本盖住书页；此时让整本书快速退场，
-                // 不再等详情 100% 展开后才隐藏，从而避免红色封面先从详情页边缘穿出来。
-                state.stage.style.transition = 'opacity .16s ease-out';
+                // 不再单独“淡出封面”。详情容器从整本书的展开边界长开，封面始终被容器盖住；
+                // 整本书再与详情做同步交叉淡出，封面不会从详情边缘穿出，也不会在某一帧突然消失。
+                state.stage.style.transition = 'opacity ' + duration + 'ms cubic-bezier(.22,.7,.2,1) ' + delay + 'ms';
                 state.stage.style.opacity = '0';
                 state.stageHideTimer = setTimeout(function(){
                     if(collectionBookState !== state || state.phase !== 'detail') return;
@@ -42949,12 +43056,13 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                         state.stage.style.opacity = '0';
                         state.stage.style.transition = 'none';
                     }catch(e){}
-                }, 180);
+                }, delay + duration + 24);
             }catch(e){
                 try{ state.stage.style.visibility = 'hidden'; }catch(e2){}
             }
         }
         function collectionBookOpen(card, id){
+            try{ stopHighFx(); }catch(e){}
             if(!collectionBookMotionOK()){
                 openHoldCardDetail(Number(id), null, false, card, null);
                 return;
@@ -42982,45 +43090,52 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             }catch(e){ state.mask.style.opacity = '1'; }
             const startFlip = function(){
                 if(collectionBookState !== state || state.phase !== 'opening') return;
-                collectionBookLightBurst(state);
+                // 封面先起遮挡作用：翻页开始时只让暖光慢慢透出，
+                // 等封面让开、书页内部露出来之后，再触发中心爆闪与锥形光芒。
+                if(state.aura){
+                    try{
+                        const auraIn = state.aura.animate([
+                            { opacity: 0 },
+                            { opacity: .92 }
+                        ], { duration: 190, delay: 70, easing: 'cubic-bezier(.22,.72,.2,1)', fill: 'both' });
+                        state.anims.push(auraIn);
+                        auraIn.onfinish = function(){ state.aura.style.opacity = '.92'; };
+                    }catch(e){ state.aura.style.opacity = '.92'; }
+                }
+                state.timers.push(setTimeout(function(){
+                    if(collectionBookState !== state || state.phase !== 'opening') return;
+                    collectionBookLightBurst(state);
+                }, 280));
                 let opened = false;
                 const afterOpen = function(){
                     if(opened) return;
                     opened = true;
                     if(collectionBookState !== state || state.phase !== 'opening') return;
-                    state.timers.push(setTimeout(function(){
+                    // 封面完全打开后立刻把“书”交给详情，不再保留 160ms 空拍。
+                    // 单段动画可以慢，但段与段之间的衔接必须是连续的。
+                    const handoff = function(){
                         if(collectionBookState !== state || state.phase !== 'opening') return;
-                        const handoff = function(){
-                            if(collectionBookState !== state || state.phase !== 'opening') return;
-                            // 书本留在屏幕中央作为“详情页的来源”，不再淡出。
-                            // 详情页 z63 始终盖在书本 z59/z61 之上，视觉上就是从书页里浮出来。
-                            state.phase = 'detail';
-                            state.stageFading = false;
-                            state.coverFading = false;
-                            try{
-                                state.stage.classList.add('is-under');
-                                state.stage.style.visibility = 'visible';
-                                state.stage.style.opacity = '1';
-                                state.stage.style.transition = 'none';
-                                state.stage.style.transform = state.focus.transform;
-                            }catch(e){}
-                            // 遮罩保持全黑，等详情真正铺满后再退出；
-                            // 提前淡出会让背后藏书卡从详情边缘透出来，形成闪烁感。
-                            if(state.mask) state.mask.style.opacity = '1';
-                            // 详情从书本浮起后的屏幕中心生长，和居中后的书本位置对齐
-                            openHoldCardDetail(Number(id), null, false, state.card, { x: state.focus.x, y: state.focus.y });
-                            // 详情动画进行到约 53% 时把书整体淡出；关闭详情时再恢复。
-                            if(state.stageHideTimer) clearTimeout(state.stageHideTimer);
-                            state.stageHideTimer = setTimeout(function(){
-                                if(collectionBookState !== state || state.phase !== 'detail') return;
-                                collectionBookOccludeStage(state);
-                            }, 500);
-                            // 若详情没有成功铺开（数据异常等），不要留下悬空的书本
-                            const detailEl = document.querySelector('#pageHoldCardDetail');
-                            if(detailEl && detailEl.classList.contains('hidden')) collectionBookDispose(state);
-                        };
-                        handoff();
-                    }, 160));
+                        // 书本留在屏幕中央作为“详情页的来源”，详情容器从整本书的展开边界长开。
+                        state.phase = 'detail';
+                        state.stageFading = false;
+                        state.coverFading = false;
+                        try{
+                            state.stage.classList.add('is-under');
+                            state.stage.style.visibility = 'visible';
+                            state.stage.style.opacity = '1';
+                            state.stage.style.transition = 'none';
+                            state.stage.style.transform = state.focus.transform;
+                        }catch(e){}
+                        // 遮罩保持全黑，等详情真正铺满后再退出；
+                        // 提前淡出会让背后藏书卡从详情边缘透出来，形成闪烁感。
+                        if(state.mask) state.mask.style.opacity = '1';
+                        // 详情不再从屏幕中心的 scale(.14) 长出来，而是用整本书的展开边界作为
+                        // 容器起点；后续由 openHoldCardDetail 接管 clip-path。
+                        openHoldCardDetail(Number(id), null, false, state.card, { x: state.focus.x, y: state.focus.y });
+                        const detailEl = document.querySelector('#pageHoldCardDetail');
+                        if(detailEl && detailEl.classList.contains('hidden')) collectionBookDispose(state);
+                    };
+                    handoff();
                 };
                 try{
                     const openAnim = state.cover.animate([
@@ -43047,17 +43162,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             };
             requestAnimationFrame(function(){
                 if(collectionBookState !== state || state.phase !== 'opening') return;
-                // 先把整本书从原卡位置平滑托到屏幕中央，再开始翻封面
-                if(state.aura){
-                    try{
-                        const auraIn = state.aura.animate([
-                            { opacity: 0 },
-                            { opacity: .92 }
-                        ], { duration: 440, easing: 'cubic-bezier(.22,.72,.2,1)', fill: 'both' });
-                        state.anims.push(auraIn);
-                        auraIn.onfinish = function(){ state.aura.style.opacity = '.92'; };
-                    }catch(e){ state.aura.style.opacity = '.92'; }
-                }
+                // 先把整本书从原卡位置平滑托到屏幕中央，再开始翻封面；
+                // 托举阶段不发光，避免封面还合着时就提前亮起来。
                 try{
                     const lift = state.stage.animate([
                         { transform: 'translate3d(0,0,0) scale(1)' },
@@ -56206,6 +56312,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         function openStatsSection(key){
             rememberScroll();
             hideAllChartTips();
+            const fabEl = document.querySelector('#openModalBtn');
+            if(fabEl) fabEl.classList.remove('hold-fab-hidden');
             const pg = document.querySelector('#' + (STATS_SECTION_PAGES[key] || ''));
             if(!pg) return;
             document.querySelector('#pageStats').classList.add('hidden');
@@ -57958,6 +58066,132 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     + ':' + (hkFxRate || 1).toFixed(4);
             }).join('|') + '#m' + manualDiv;
         }
+        function statsIndustryDetailHtml(name){
+            const wm = statsShowcaseTreeGroups();
+            const group = (wm.groups || []).find(function(g){ return g.name === name; });
+            const holdings = group ? group.holdings : [];
+            const total = group ? group.mv : 0;
+            const top = holdings[0] || null;
+            const conc = (top && total > 0) ? (top.mv / total * 100) : 0;
+            const rows = holdings.map(function(h, i){
+                const pct = total > 0 ? (h.mv / total * 100) : 0;
+                return '<div class="stats-ind-row">'
+                    + '<span class="stats-ind-rank">' + String(i + 1).padStart(2, '0') + '</span>'
+                    + '<div class="stats-ind-main"><b>' + statsShowcaseEsc(h.name) + '<em>' + statsShowcaseEsc(h.code || '--') + '</em></b>'
+                    + '<span class="stats-ind-track"><i style="width:' + Math.max(2, Math.min(100, pct)).toFixed(1) + '%"></i></span></div>'
+                    + '<div class="stats-ind-num"><b>' + fmtMoney(h.mv) + '</b><span>占行业 ' + pct.toFixed(1) + '%</span></div>'
+                    + '</div>';
+            }).join('');
+            return '<div class="stats-ind-detail" onclick="event.stopPropagation()">'
+                + '<div class="stats-ind-head"><div><span class="stats-ind-kicker">SECTOR DETAIL</span><b>' + statsShowcaseEsc(name) + '</b></div>'
+                + '<div class="stats-ind-mv"><b>' + (total > 0 ? fmtMoney(total) : '0') + '</b><span>' + holdings.length + ' 只 · 集中度 ' + conc.toFixed(1) + '%</span></div></div>'
+                + '<div class="stats-ind-list-head"><span>持仓明细</span><span>按市值 · 占行业</span></div>'
+                + (rows || '<div class="stats-ind-empty">该年度暂无可拆解的持仓明细</div>')
+                + '</div>';
+        }
+        function statsIndustryDrawerOpen(detail, autoScroll){
+            if(!detail || detail.dataset.drawerAnim === '1') return;
+            if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            detail.dataset.drawerAnim = '1';
+            const h = Math.max(1, detail.getBoundingClientRect().height);
+            const rect = detail.getBoundingClientRect();
+            // 行内抽屉和财富地图同一套行为：展开高度的同时把明细平滑让进视口，
+            // 而不是等高度跑完再硬滚一屏。
+            if(autoScroll){
+                detail.dataset.baseScroll = String(window.scrollY || 0);
+                const desiredTop = window.innerHeight - 92 - Math.min(h, 390);
+                const delta = rect.top - desiredTop;
+                if(delta > 2) window.scrollBy({ top:delta, behavior:'smooth' });
+            }
+            detail.style.height = '0px';
+            detail.style.opacity = '0';
+            detail.style.paddingTop = '0px';
+            detail.style.paddingBottom = '0px';
+            detail.style.clipPath = 'inset(0 0 100% 0 round 0 0 12px 12px)';
+            detail.style.webkitClipPath = detail.style.clipPath;
+            const anim = detail.animate([
+                { height:'0px', paddingTop:'0px', paddingBottom:'0px', opacity:0, clipPath:'inset(0 0 100% 0 round 0 0 12px 12px)' },
+                { height:h + 'px', paddingTop:'10px', paddingBottom:'12px', opacity:1, clipPath:'inset(0 0 0 0 round 0 0 12px 12px)' }
+            ], { duration:340, easing:'cubic-bezier(.28,.02,.18,1)', fill:'both' });
+            anim.onfinish = function(){
+                detail.style.height = 'auto';
+                detail.style.opacity = '1';
+                detail.style.paddingTop = '';
+                detail.style.paddingBottom = '';
+                detail.style.clipPath = '';
+                detail.style.webkitClipPath = '';
+                detail.dataset.drawerAnim = '';
+                try{ anim.cancel(); }catch(e){}
+            };
+        }
+        function statsIndustryDrawerClose(detail, done){
+            if(!detail) return;
+            if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+                if(done) done();
+                return;
+            }
+            const h = Math.max(0, detail.getBoundingClientRect().height);
+            detail.style.height = h + 'px';
+            detail.style.paddingTop = '10px';
+            detail.style.paddingBottom = '12px';
+            detail.style.clipPath = 'none';
+            detail.style.webkitClipPath = 'none';
+            const anim = detail.animate([
+                { height:h + 'px', paddingTop:'10px', paddingBottom:'12px', opacity:1, clipPath:'inset(0 0 0 0 round 0 0 12px 12px)' },
+                { height:'0px', paddingTop:'0px', paddingBottom:'0px', opacity:0, clipPath:'inset(0 0 100% 0 round 0 0 12px 12px)' }
+            ], { duration:260, easing:'cubic-bezier(.34,.02,.16,1)', fill:'both' });
+            anim.onfinish = function(){
+                try{ anim.cancel(); }catch(e){}
+                if(done) done();
+            };
+        }
+        function statsIndustryRowToggle(el){
+            if(!el) return;
+            const slot = el.querySelector('.stats-ind-detail-slot');
+            if(!slot) return;
+            const existing = slot.firstElementChild;
+            if(existing){
+                const baseScroll = Number(existing.dataset.baseScroll || window.scrollY || 0);
+                const drift = window.scrollY - baseScroll;
+                // 抽屉收起会让页面高度变短，浏览器可能把滚动位置往上钳；
+                // 在收起同一段时长里平滑滑回展开前的位置，避免最后一帧跳。
+                if(Math.abs(drift) > 2 && Math.abs(drift) < 260){
+                    window.scrollBy({ top:-drift, behavior:'smooth' });
+                }
+                el.classList.remove('is-open');
+                el.setAttribute('aria-expanded', 'false');
+                statsIndustryDrawerClose(existing, function(){
+                    slot.innerHTML = '';
+                    const fabEl = document.querySelector('#openModalBtn');
+                    if(fabEl) fabEl.classList.remove('hold-fab-hidden');
+                    if(Math.abs(window.scrollY - baseScroll) > 2){
+                        window.scrollTo({ top:baseScroll, behavior:'smooth' });
+                    }
+                });
+                return;
+            }
+            // 一次只展开一行，避免表格里同时出现多个抽屉；切换时旧行也走同一段收起动画，
+            // 不直接清空 innerHTML，否则页面高度会瞬间掉一截。
+            document.querySelectorAll('#statsIndustryListNew .stats-industry-row.is-open').forEach(function(r){
+                r.classList.remove('is-open');
+                r.setAttribute('aria-expanded', 'false');
+                const s = r.querySelector('.stats-ind-detail-slot');
+                const d = s && s.firstElementChild;
+                if(d && d.dataset.drawerAnim !== '1'){
+                    statsIndustryDrawerClose(d, function(){ if(s) s.innerHTML = ''; });
+                }else if(s){
+                    s.innerHTML = '';
+                }
+            });
+            slot.innerHTML = statsIndustryDetailHtml(el.dataset.ind || '');
+            const detail = slot.firstElementChild;
+            el.classList.add('is-open');
+            el.setAttribute('aria-expanded', 'true');
+            const fabEl = document.querySelector('#openModalBtn');
+            if(fabEl) fabEl.classList.add('hold-fab-hidden');
+            statsIndustryDrawerOpen(detail, true);
+        }
+
         function renderIndustryMulti(){
             // 年份下拉（保留当前选择）
             const selEl = document.querySelector('#industryYearSelect');
@@ -58020,12 +58254,12 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     data.rows.forEach(function(x, i){
                         const warnYellow = x.mktPct >= 50;
                         const warnRed = x.divPct > 40;
-                        const rowCls = 'px-3 py-2.5';
+                        const rowCls = 'px-3 py-2.5 stats-industry-row';
                         const d1w = x.d1 > 0.05 ? '浮盈' : (x.d1 < -0.05 ? '浮亏' : '持平');
                         const d2w = x.d2 > 0.05 ? '效率高' : (x.d2 < -0.05 ? '效率低' : '持平');
                         const d3w = x.d3 > 0.05 ? '回报强' : (x.d3 < -0.05 ? '回报弱' : '持平');
                         function dclr(v){ return v > 0.05 ? '#e03131' : (v < -0.05 ? '#00b57a' : '#9ca3af'); }
-                        html += '<div class="' + rowCls + '">'
+                        html += '<div class="' + rowCls + '" data-ind="' + statsShowcaseEsc(x.name) + '" role="button" tabindex="0" aria-expanded="false" onclick="statsIndustryRowToggle(this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();statsIndustryRowToggle(this);}">'
                             // 单行主数据：序号 / 行业 / 成本 / 市值 / 预估分红 / 较去年
                             + '<div class="grid grid-cols-[28px_minmax(0,1fr)_44px_44px_50px_44px] gap-1 items-center text-center">'
                             + '<div class="w-6 h-6 rounded-lg bg-gradient-to-br from-accent to-orange-700 flex items-center justify-center text-[11px] font-bold text-white shadow-sm mx-auto tabular-nums">' + (i + 1) + '</div>'
@@ -58033,6 +58267,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                             + '<div class="text-[12.5px] font-semibold text-gray-800 truncate">' + x.name
                             + (warnRed ? ' <span class="text-[7.5px] font-bold text-[#e03131] bg-[#fff1f0] border border-[#ffd6d2] rounded px-1 py-0.5 align-middle">分红依赖</span>' : '')
                             + (warnYellow && !warnRed ? ' <span class="text-[7.5px] font-bold text-[#d4a017] bg-[#fffbe6] border border-[#ffe58f] rounded px-1 py-0.5 align-middle">资产集中</span>' : '')
+                            + '<span class="stats-ind-cue">›</span>'
                             + '</div>'
                             + '<div class="text-[9px] text-gray-400 mt-0.5 truncate">' + x.stocks + ' 只 · ' + (x.divLabel === '预估分红' ? '预估 ' : '已收 ') + fmtMoney(x.divAmt) + '</div>'
                             + (industryMapShowRaw() && x.raws && x.raws.length ? '<div class="text-[8px] text-gray-300 mt-0.5 truncate">原始：' + x.raws.join('、') + '</div>' : '')
@@ -58050,6 +58285,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                             + ' · ②' + d2w + ' <b style="color:' + dclr(x.d2) + '">' + (x.d2 >= 0 ? '+' : '') + x.d2.toFixed(1) + '%</b>'
                             + ' · ③' + d3w + ' <b style="color:' + dclr(x.d3) + '">' + (x.d3 >= 0 ? '+' : '') + x.d3.toFixed(1) + '%</b>'
                             + '</div>'
+                            + '<div class="stats-ind-detail-slot"></div>'
                             + '</div>';
                     });
                     listEl.innerHTML = html;
@@ -61120,11 +61356,95 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 + '</div>'
                 + '<div class="wm-sector-ledger">' + items + '</div>';
         }
+        function wmEnsureSectorDetailVisible(detail){
+            if(!detail) return;
+            const rect = detail.getBoundingClientRect();
+            const desiredTop = window.innerHeight - 84 - Math.min(rect.height, 320);
+            if(rect.top > desiredTop + 2){
+                const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+                const canScroll = Math.min(rect.top - desiredTop, Math.max(0, maxScroll - window.scrollY));
+                if(canScroll > 1) window.scrollBy(0, canScroll);
+            }
+        }
+        function wmSectorDrawerOpen(detail, autoScroll){
+            if(!detail) return;
+            const fabEl = document.querySelector('#openModalBtn');
+            if(fabEl) fabEl.classList.add('hold-fab-hidden');
+            if(detail.dataset.drawerAnim === '1') return;
+            if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            detail.dataset.drawerAnim = '1';
+            const h = Math.max(1, detail.getBoundingClientRect().height);
+            // 抽屉高度和页面滚动同时进行：明细在下方展开时，列表同步把它让进视口，
+            // 而不是展开完成后再突然滚动 100 多像素。
+            if(autoScroll){
+                detail.dataset.baseScroll = String(window.scrollY || 0);
+                const rect = detail.getBoundingClientRect();
+                const desiredTop = window.innerHeight - 84 - Math.min(h, 320);
+                const delta = rect.top - desiredTop;
+                if(delta > 2) window.scrollBy({ top:delta, behavior:'smooth' });
+            }
+            detail.style.height = '0px';
+            detail.style.opacity = '0';
+            detail.style.overflow = 'hidden';
+            detail.style.paddingTop = '0px';
+            detail.style.paddingBottom = '0px';
+            detail.style.clipPath = 'inset(0 0 100% 0 round 0 0 12px 12px)';
+            detail.style.webkitClipPath = detail.style.clipPath;
+            const anim = detail.animate([
+                { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0, clipPath: 'inset(0 0 100% 0 round 0 0 12px 12px)' },
+                { height: h + 'px', paddingTop: '11px', paddingBottom: '12px', opacity: 1, clipPath: 'inset(0 0 0 0 round 0 0 12px 0)' }
+            ], { duration: 340, easing: 'cubic-bezier(.28,.02,.18,1)', fill: 'both' });
+            anim.onfinish = function(){
+                detail.style.height = 'auto';
+                detail.style.opacity = '1';
+                detail.style.overflow = '';
+                detail.style.paddingTop = '';
+                detail.style.paddingBottom = '';
+                detail.style.clipPath = '';
+                detail.style.webkitClipPath = '';
+                detail.dataset.drawerAnim = '';
+                try{ anim.cancel(); }catch(e){}
+            };
+        }
+        function wmSectorDrawerClose(detail, done){
+            if(!detail){
+                if(done) done();
+                return;
+            }
+            if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+                const fabEl = document.querySelector('#openModalBtn');
+                if(fabEl) fabEl.classList.remove('hold-fab-hidden');
+                if(done) done();
+                return;
+            }
+            const item = detail.closest('.wm-sector-ledger-item');
+            if(item) item.classList.add('is-closing');
+            const h = Math.max(1, detail.getBoundingClientRect().height);
+            detail.style.height = h + 'px';
+            detail.style.overflow = 'hidden';
+            detail.style.opacity = '1';
+            const anim = detail.animate([
+                { height: h + 'px', paddingTop: '11px', paddingBottom: '12px', opacity: 1, clipPath: 'inset(0 0 0 0 round 0 0 12px 0)' },
+                { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0, clipPath: 'inset(0 0 100% 0 round 0 0 12px 12px)' }
+            ], { duration: 260, easing: 'cubic-bezier(.4,0,.72,.18)', fill: 'both' });
+            anim.onfinish = function(){
+                const fabEl = document.querySelector('#openModalBtn');
+                if(fabEl) fabEl.classList.remove('hold-fab-hidden');
+                try{ anim.cancel(); }catch(e){}
+                if(done) done();
+            };
+        }
         function wmSelectIndustry(name, jump){
             name = String(name || '');
             if(!name) return;
             wmSelectedIndustry = name;
             renderWealthMapPage();
+            // 从资产树点行业卡进入时，行业明细同样从该行向下展开，而不是瞬间出现。
+            const openedDetail = document.querySelector('#wmPageGroups .wm-sector-detail');
+            if(openedDetail){
+                openedDetail.dataset.baseScroll = String(window.scrollY || 0);
+                wmSectorDrawerOpen(openedDetail, false);
+            }
             if(jump){
                 setTimeout(function(){
                     const card = document.getElementById('wmGroupsCard');
@@ -61143,14 +61463,39 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const isClosing = name === wmSelectedIndustry;
             const rows = document.querySelectorAll('#wmPageGroups .wm-sector-ledger-row');
             let anchorTop = null;
+            let openRow = null;
             for(let i = 0; i < rows.length; i++){
                 if(rows[i].dataset.wmInd === name){
                     anchorTop = rows[i].getBoundingClientRect().top;
+                    openRow = rows[i];
                     break;
                 }
             }
-            wmSelectedIndustry = isClosing ? '' : name;
+            if(isClosing){
+                const detail = openRow && openRow.parentElement ? openRow.parentElement.querySelector('.wm-sector-detail') : null;
+                if(detail){
+                    // 抽屉收起会让页面高度变短，浏览器可能把滚动位置硬拽回顶部；
+                    // 用同一段时长滑回展开前的位置，行不会被最后一帧跳一下。
+                    const baseScroll = Number(detail.dataset.baseScroll || window.scrollY || 0);
+                    const drift = window.scrollY - baseScroll;
+                    if(Math.abs(drift) > 2 && Math.abs(drift) < 260){
+                        window.scrollBy({ top:-drift, behavior:'smooth' });
+                    }
+                    wmSectorDrawerClose(detail, function(){
+                        wmSelectedIndustry = '';
+                        renderWealthMapPage();
+                    });
+                    return;
+                }
+                wmSelectedIndustry = '';
+                renderWealthMapPage();
+                return;
+            }
+            wmSelectedIndustry = name;
             renderWealthMapPage();
+            const detail = document.querySelector('#wmPageGroups .wm-sector-detail');
+            // 先在同一帧把展开高度压到 0，避免整页重渲染后明细先闪一下再收起。
+            if(detail) wmSectorDrawerOpen(detail, true);
             requestAnimationFrame(function(){
                 const nextRows = document.querySelectorAll('#wmPageGroups .wm-sector-ledger-row');
                 let nextRow = null;
@@ -61163,17 +61508,6 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 if(anchorTop != null && nextRow){
                     const delta = nextRow.getBoundingClientRect().top - anchorTop;
                     if(Math.abs(delta) > 1) window.scrollBy(0, delta);
-                }
-                if(isClosing) return;
-                const detail = nextRow && nextRow.parentElement ? nextRow.parentElement.querySelector('.wm-sector-detail') : null;
-                if(detail){
-                    const rect = detail.getBoundingClientRect();
-                    const desiredTop = window.innerHeight - 84 - Math.min(rect.height, 320);
-                    if(rect.top > desiredTop + 2){
-                        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-                        const canScroll = Math.min(rect.top - desiredTop, Math.max(0, maxScroll - window.scrollY));
-                        if(canScroll > 1) window.scrollBy(0, canScroll);
-                    }
                 }
             });
         }
@@ -68652,6 +68986,126 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             holdCardDetailScrollLock = null;
             appScrollUnlock('holdDetail');
         }
+        let holdDetailRevealTimer = null;
+        let holdCardDetailBodyAnim = null;
+        let holdDetailPageBaseRect = null;
+        let holdDetailPageMorphAnim = null;
+        // 打开瞬间冻结来源卡的视口矩形：横向目标卡会周期重绘，原 DOM 可能在关闭前已断开。
+        let holdCardDetailOriginRect = null;
+        // 本版按来源分三条路径：
+        // book  = 藏品书右页整页缩放（v690 结构，起点略收小）
+        // card  = 持仓列表卡片（v688 居中 scale(.14) 生长）
+        // page  = 首页目标横向卡等，保持 v690 整页缩放
+        let holdCardDetailMorphMode = null;
+        const HOLD_BOOK_SEED_SCALE = .26;
+        function holdDetailFullClip(){
+            return 'inset(0px 0px 0px 0px round 18px 18px 0px 0px)';
+        }
+        // v690：整页缩放的容器变形。起点不是详情页中间的一块窗口，
+        // 而是把整张详情页按来源宽度等比缩小，顶部与来源左上角对齐，
+        // 只裁掉下方超出书页/卡片的部分；因此横向不会切断文字与数字。
+        function holdDetailPageMorph(pageEl, rect, radius){
+            if(!pageEl || !rect) return null;
+            const base = holdDetailPageBaseRect || (function(){
+                const r = pageEl.getBoundingClientRect();
+                return { left:r.left, top:r.top, width:r.width, height:r.height };
+            })();
+            if(!base || !base.width || !base.height) return null;
+            const rectW = Number(rect.width) || Math.max(0, Number(rect.right) - Number(rect.left));
+            const rectH = Number(rect.height) || Math.max(0, Number(rect.bottom) - Number(rect.top));
+            if(!rectW || !rectH) return null;
+            const scale = Math.max(.08, Math.min(1, rectW / base.width));
+            const dx = rect.left - base.left;
+            const dy = rect.top - base.top;
+            const visibleHeight = Math.min(base.height * scale, Math.max(1, rectH));
+            const bottom = Math.max(0, Math.min(base.height, base.height - visibleHeight / scale));
+            const localRadius = Math.max(0, Number(radius) || 18) / scale;
+            return {
+                scale: scale,
+                dx: dx,
+                dy: dy,
+                visibleHeight: visibleHeight,
+                transform: 'translate3d(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px,0) scale(' + scale.toFixed(4) + ')',
+                clip: 'inset(0px 0px ' + bottom.toFixed(2) + 'px 0px round ' + localRadius.toFixed(2) + 'px)'
+            };
+        }
+        function holdDetailClipForRect(pageEl, rect, radius){
+            if(!pageEl || !rect) return holdDetailFullClip();
+            const pr = pageEl.getBoundingClientRect();
+            if(!pr.width || !pr.height) return holdDetailFullClip();
+            const left = Math.max(0, Math.min(pr.width, rect.left - pr.left));
+            const right = Math.max(0, Math.min(pr.width, pr.right - rect.right));
+            const top = Math.max(0, Math.min(pr.height, rect.top - pr.top));
+            const bottom = Math.max(0, Math.min(pr.height, pr.bottom - rect.bottom));
+            const r = Math.max(0, Number(radius) || 8);
+            return 'inset(' + top.toFixed(2) + 'px ' + right.toFixed(2) + 'px ' + bottom.toFixed(2) + 'px ' + left.toFixed(2) + 'px round ' + r.toFixed(2) + 'px)';
+        }
+        function holdDetailBookSpread(state){
+            if(!state || !state.stage) return null;
+            const stageR = state.stage.getBoundingClientRect();
+            const coverR = state.cover ? state.cover.getBoundingClientRect() : null;
+            if(!stageR || !stageR.width || !stageR.height) return null;
+            const left = coverR ? Math.min(stageR.left, coverR.left) : stageR.left;
+            const top = coverR ? Math.min(stageR.top, coverR.top) : stageR.top;
+            const right = coverR ? Math.max(stageR.right, coverR.right) : stageR.right;
+            const bottom = coverR ? Math.max(stageR.bottom, coverR.bottom) : stageR.bottom;
+            return { left:left - 2, top:top - 2, right:right + 2, bottom:bottom + 2 };
+        }
+        function holdDetailBookWindow(state){
+            if(!state || !state.stage) return null;
+            const stageR = state.stage.getBoundingClientRect();
+            if(!stageR || !stageR.width || !stageR.height) return null;
+            // 只取书页本体，不把已经翻开的左封面并进详情窗口：
+            // 详情从右页生长，左封面留在窗口外，随后被展开的详情自然覆盖。
+            return { left:stageR.left - 1, top:stageR.top - 1, right:stageR.right + 1, bottom:stageR.bottom + 1 };
+        }
+        // 起点比右页再收小一档：宽度约占右页一半、高度约八成，
+        // 居中落在右页上，像一页小档案，再长成整页。这样“从小变大”的势能来自
+        // 详情页本身，而不是靠提高起点把它伪装成书页大小。
+        function holdDetailBookSeedWindow(state, targetScale){
+            const stageR = state && state.stage ? state.stage.getBoundingClientRect() : null;
+            const base = holdDetailPageBaseRect;
+            if(!stageR || !stageR.width || !base || !base.width) return holdDetailBookWindow(state);
+            const scale = Math.max(.18, Math.min(.7, Number(targetScale) || HOLD_BOOK_SEED_SCALE));
+            const seedW = base.width * scale;
+            const seedH = base.height * scale;
+            const left = stageR.left + (stageR.width - seedW) / 2;
+            // 起点落在右页中心，而不是贴住页顶；上下留白相等，像一页小档案真正放在书页中央。
+            // 若起点高度超过书页，仍以页顶为上限，避免内容溢出书页下缘。
+            const top = stageR.top + Math.max(0, (stageR.height - seedH) / 2);
+            return { left:left, top:top, right:left + seedW, bottom:top + seedH };
+        }
+        function holdDetailOriginRect(card, fallbackAnchor){
+            if(card && card.getBoundingClientRect){
+                const r = card.getBoundingClientRect();
+                if(r.width > 1 && r.height > 1) return { left:r.left, top:r.top, right:r.right, bottom:r.bottom };
+            }
+            if(fallbackAnchor && isFinite(fallbackAnchor.x) && isFinite(fallbackAnchor.y)){
+                return { left:fallbackAnchor.x - 22, top:fallbackAnchor.y - 22, right:fallbackAnchor.x + 22, bottom:fallbackAnchor.y + 22 };
+            }
+            return null;
+        }
+        function holdDetailClearClip(pageEl){
+            if(!pageEl) return;
+            try{ pageEl.style.clipPath = ''; }catch(e){}
+            try{ pageEl.style.webkitClipPath = ''; }catch(e){}
+        }
+        function holdDetailRevealContent(pageEl, delay){
+            if(!pageEl) return;
+            if(holdDetailRevealTimer){ clearTimeout(holdDetailRevealTimer); holdDetailRevealTimer = null; }
+            pageEl.classList.remove('is-container-revealing');
+            // 强制提交一次样式，确保重复打开同一详情时分层动画会重新播放。
+            void pageEl.offsetWidth;
+            holdDetailRevealTimer = setTimeout(function(){
+                holdDetailRevealTimer = null;
+                const current = document.querySelector('#pageHoldCardDetail');
+                if(!current || current.classList.contains('hidden')) return;
+                current.classList.add('is-container-revealing');
+                setTimeout(function(){
+                    if(current === document.querySelector('#pageHoldCardDetail')) current.classList.remove('is-container-revealing');
+                }, 720);
+            }, Math.max(0, Number(delay) || 0));
+        }
         function openHoldCardDetail(id, ev, skipAnim, originEl, anchorOverride){
             const item = holdDataList.find(function(it){ return String(it.id) === String(id); });
             if(!item) return;
@@ -68686,7 +69140,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 });
             }
             const actionEl = document.querySelector('#holdCardDetailActions');
-            const deferActionBar = holdCardDetailParent === 'collection' && !skipAnim && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const deferActionBar = !skipAnim && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             if(actionEl){
                 actionEl.innerHTML = renderHoldCardActions(item);
                 actionEl.classList.remove('hidden');
@@ -68695,6 +69149,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 actionEl.style.pointerEvents = deferActionBar ? 'none' : '';
             }
             const revealActionBar = function(){
+                // 导航先于按钮栏进入“live”层：两者同一时刻出现，避免按钮栏已经亮起、
+                // 导航还压在详情遮罩下面，看起来晚半拍。
+                if(navEl) navEl.classList.add('is-hold-detail-nav-live');
                 if(!actionEl || !deferActionBar) return;
                 actionEl.style.transition = 'opacity .18s ease-out';
                 actionEl.style.opacity = '1';
@@ -68702,6 +69159,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             };
             const fabEl = document.querySelector('#openModalBtn');
             if(fabEl) fabEl.classList.add('hold-fab-hidden');
+            pageEl.style.visibility = 'hidden';
             pageEl.classList.remove('hidden');
             pageEl.scrollTop = 0;
             const backdropEl = document.querySelector('#holdCardDetailBackdrop');
@@ -68710,7 +69168,19 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 backdropEl.style.opacity = '0';
             }
             const card = originEl || (ev && ev.currentTarget ? ev.currentTarget.closest('.hold-card-v2') : document.querySelector('#holdList .hold-card-v2[data-hold-code="' + holdCardDetailKey + '"]'));
+            if(card && card.getBoundingClientRect){
+                const cr = card.getBoundingClientRect();
+                holdCardDetailOriginRect = (cr.width > 1 && cr.height > 1)
+                    ? { left:cr.left, top:cr.top, right:cr.right, bottom:cr.bottom, width:cr.width, height:cr.height }
+                    : null;
+            }else{
+                holdCardDetailOriginRect = null;
+            }
             const fromCollectionBook = !!(card && card.classList && card.classList.contains('collection-card'));
+            // 首页目标横向卡（.tring-card）不在这条列表卡路径里，继续走 v690 的整页缩放，
+            // 保持第二张卡从屏幕正中长开的现有手感。
+            const holdListCardMode = !!(card && card.classList && card.classList.contains('hold-card-v2') && !fromCollectionBook);
+            holdCardDetailMorphMode = fromCollectionBook ? 'book' : (holdListCardMode ? 'card' : 'page');
             // 若上一本书还没收尾（快速返回、切页或异常中断），不能让遗留 stage 跨场景压在新详情上。
             // 同一本藏品书由 collectionBookOpen 负责保留；其余详情一律清掉旧书。
             if(collectionBookState && (!fromCollectionBook || collectionBookState.card !== card || collectionBookState.phase !== 'detail')){
@@ -68731,68 +69201,160 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             if(skipAnim || !card || window.matchMedia('(prefers-reduced-motion: reduce)').matches){
                 pageEl.style.transform = '';
                 pageEl.style.opacity = '1';
+                pageEl.style.visibility = '';
                 pageEl.style.transformOrigin = '';
+                pageEl.classList.remove('is-book-handoff','is-container-morphing','is-container-revealing','is-page-morph');
+                holdDetailClearClip(pageEl);
                 if(backdropEl) backdropEl.style.opacity = '1';
                 revealActionBar();
+                if(navEl) navEl.classList.add('is-hold-detail-nav-live');
                 return;
             }
             if(!anchorPoint){
                 pageEl.style.transform = '';
                 pageEl.style.opacity = '1';
+                pageEl.style.visibility = '';
+                pageEl.classList.remove('is-book-handoff','is-container-morphing','is-container-revealing','is-page-morph');
+                holdDetailClearClip(pageEl);
+                if(backdropEl) backdropEl.style.opacity = '1';
+                revealActionBar();
+                if(navEl) navEl.classList.add('is-hold-detail-nav-live');
+                return;
+            }
+            const bookState = fromCollectionBook ? collectionBookState : null;
+            // 持仓列表卡片：回到 v688 的“从卡片中心小尺寸放大”。
+            // 起点 scale(.14) 锚在卡片中心，整页同心膨胀；卡片自身宽度接近全屏，
+            // 用整页裁切只会变成“向下拉开一条缝”，所以这里必须走尺度生长。
+            if(holdListCardMode){
+                if(holdDetailPageMorphAnim){ try{ holdDetailPageMorphAnim.cancel(); }catch(e){} holdDetailPageMorphAnim = null; }
+                try{ pageEl.getAnimations().forEach(function(a){ try{ a.cancel(); }catch(e){} }); }catch(e){}
+                holdDetailPageBaseRect = null;
+                pageEl.style.visibility = 'visible';
+                pageEl.style.clipPath = '';
+                pageEl.style.webkitClipPath = '';
+                pageEl.classList.remove('is-book-handoff','is-container-morphing','is-container-revealing','is-page-morph');
+                const pr = pageEl.getBoundingClientRect();
+                pageEl.style.transformOrigin = (anchorPoint.x - pr.left).toFixed(1) + 'px ' + (anchorPoint.y - pr.top).toFixed(1) + 'px';
+                pageEl.style.opacity = '1';
+                pageEl.style.transform = 'scale(.14)';
+                pageEl.style.transition = 'none';
+                pageEl.style.willChange = 'transform, opacity';
+                requestAnimationFrame(function(){
+                    if(backdropEl){
+                        const bAnim = backdropEl.animate([
+                            { opacity: 0 },
+                            { opacity: 1 }
+                        ], { duration: 280, easing: 'ease-out', fill: 'both' });
+                        bAnim.onfinish = function(){ backdropEl.style.opacity = '1'; };
+                    }
+                    const anim = pageEl.animate([
+                        { opacity: 1, transform: 'scale(.14)' },
+                        { opacity: 1, transform: 'scale(1)' }
+                    ], { duration: 400, easing: 'cubic-bezier(.30,.02,.16,1)', fill: 'both' });
+                    anim.onfinish = function(){
+                        pageEl.style.transform = '';
+                        pageEl.style.opacity = '1';
+                        pageEl.style.transformOrigin = '';
+                        pageEl.style.transition = '';
+                        pageEl.style.willChange = '';
+                        pageEl.classList.remove('is-book-handoff','is-container-morphing','is-container-revealing','is-page-morph');
+                        try{ anim.cancel(); }catch(e){}
+                        revealActionBar();
+                        if(navEl) navEl.classList.add('is-hold-detail-nav-live');
+                    };
+                });
+                return;
+            }
+            let originRect = bookState ? holdDetailBookWindow(bookState) : holdDetailOriginRect(card, anchorPoint);
+            if(!originRect){
+                pageEl.style.transform = '';
+                pageEl.style.opacity = '1';
+                pageEl.style.visibility = '';
+                pageEl.classList.remove('is-book-handoff','is-container-morphing','is-container-revealing','is-page-morph');
+                holdDetailClearClip(pageEl);
+                if(backdropEl) backdropEl.style.opacity = '1';
+                revealActionBar();
+                if(navEl) navEl.classList.add('is-hold-detail-nav-live');
+                return;
+            }
+            const fullClip = holdDetailFullClip();
+            // v690：整页缩放的混合版。先把详情页放回未变换的真实尺寸量一次，
+            // 之后用 transform + 纵向裁剪把整页等比缩到书页/卡片宽度。
+            if(holdDetailPageMorphAnim){ try{ holdDetailPageMorphAnim.cancel(); }catch(e){} holdDetailPageMorphAnim = null; }
+            if(holdCardDetailBodyAnim){ try{ holdCardDetailBodyAnim.cancel(); }catch(e){} holdCardDetailBodyAnim = null; }
+            bodyEl.style.transform = '';
+            bodyEl.style.willChange = '';
+            pageEl.style.transition = 'none';
+            pageEl.style.transform = 'none';
+            pageEl.style.transformOrigin = '0 0';
+            const pageRect = pageEl.getBoundingClientRect();
+            holdDetailPageBaseRect = { left:pageRect.left, top:pageRect.top, width:pageRect.width, height:pageRect.height };
+            if(bookState){
+                originRect = holdDetailBookSeedWindow(bookState, HOLD_BOOK_SEED_SCALE) || originRect;
+            }
+            const startMorph = holdDetailPageMorph(pageEl, originRect, bookState ? 8 : 14);
+            if(!startMorph){
+                pageEl.style.transform = '';
+                pageEl.style.transformOrigin = '';
+                pageEl.style.visibility = '';
+                pageEl.classList.remove('is-book-handoff','is-container-morphing','is-container-revealing','is-page-morph');
+                holdDetailClearClip(pageEl);
                 if(backdropEl) backdropEl.style.opacity = '1';
                 revealActionBar();
                 return;
             }
-            const pr = pageEl.getBoundingClientRect();
-            pageEl.style.transformOrigin = (anchorPoint.x - pr.left).toFixed(1) + 'px ' + (anchorPoint.y - pr.top).toFixed(1) + 'px';
-            pageEl.style.opacity = fromCollectionBook ? '1' : '0';
-            pageEl.style.transform = 'scale(.14)';
-            pageEl.style.transition = 'none';
-            if(fromCollectionBook) pageEl.classList.add('is-book-handoff');
+            // 页面整体是不透明的：起点已完整覆盖右页/卡片，下面的列表或封面不会透出来。
+            // 左封面始终留在详情左边界之外，随着整页放大被自然盖住，而不是单独淡出。
+            pageEl.style.opacity = '1';
+            pageEl.style.clipPath = startMorph.clip;
+            pageEl.style.webkitClipPath = startMorph.clip;
+            pageEl.style.transform = startMorph.transform;
+            pageEl.classList.add('is-book-handoff','is-container-morphing','is-page-morph');
+            pageEl.classList.remove('is-container-revealing');
             requestAnimationFrame(function(){
+                // 起始帧先在不可见状态完成布局与 clip 提交，再显示并启动动画；
+                // 这样 428 等宽度下不会先闪一帧未裁剪的整页。
+                pageEl.style.visibility = 'visible';
+                void pageEl.offsetHeight;
                 if(backdropEl){
                     const bAnim = backdropEl.animate([
                         { opacity: 0 },
                         { opacity: 1 }
-                    ], { duration: 280, easing: 'ease-out', fill: 'both' });
+                    ], { duration: 260, easing: 'ease-out', fill: 'both' });
                     bAnim.onfinish = function(){ backdropEl.style.opacity = '1'; };
                 }
-                const anim = pageEl.animate([
-                    { opacity: fromCollectionBook ? 1 : 0, transform: 'scale(.14)' },
-                    { opacity: 1, transform: 'scale(1)' }
-                ], { duration: 360, easing: 'cubic-bezier(.22,.8,.2,1)', fill: 'both' });
-                if(fromCollectionBook){
-                    const bookState = collectionBookState;
-                    const watchStage = function(){
-                        if(!bookState || collectionBookState !== bookState || bookState.phase !== 'detail') return;
-                        let scaleNow = 1;
-                        try{
-                            const tf = getComputedStyle(pageEl).transform || '';
-                            if(tf && tf !== 'none') scaleNow = Math.abs(new DOMMatrixReadOnly(tf).a) || 1;
-                        }catch(e){
-                            try{ scaleNow = Math.abs(Number((getComputedStyle(pageEl).transform.match(/matrix(?:3d)?\(([^,]+)/) || [])[1])) || 1; }catch(e2){}
-                        }
-                        // 详情页不透明面积已经盖住整本书页时，先把红色封面淡出；
-                        // 书页与宝藏光继续留在详情下面，不会出现“封面从详情边缘穿出来”。
-                        if(scaleNow >= .62){ collectionBookFadeCoverForDetail(bookState); return; }
-                        requestAnimationFrame(watchStage);
-                    };
-                    requestAnimationFrame(watchStage);
-                }
-                anim.onfinish = function(){
+                // 整页缩放时内容始终完整可见，不再做分层裁片式入场；
+                // 视觉连续性来自“同一张详情页从书页长到全屏”，而不是文字逐块浮现。
+                const openDur = bookState ? 500 : 460;
+                const openEase = bookState ? 'cubic-bezier(.30,.02,.16,1)' : 'cubic-bezier(.28,.02,.18,1)';
+                const pageAnim = pageEl.animate([
+                    { transform: startMorph.transform, clipPath: startMorph.clip },
+                    { transform: 'translate3d(0,0,0) scale(1)', clipPath: fullClip }
+                ], { duration: openDur, easing: openEase, fill: 'both' });
+                holdDetailPageMorphAnim = pageAnim;
+                // 跳过 clip-path 在 currentTime=0 的首帧合成空档，避免 428 上闪一帧未裁剪整页。
+                try{ pageAnim.currentTime = 16; }catch(e){}
+                pageAnim.onfinish = function(){
                     pageEl.style.transform = '';
+                    pageEl.style.transformOrigin = '';
+                    pageEl.style.clipPath = '';
+                    pageEl.style.webkitClipPath = '';
                     pageEl.style.opacity = '1';
                     pageEl.style.transition = '';
-                    try{ anim.cancel(); }catch(e){}
-                    // 详情真正铺满的这一刻再把书本视觉隐藏，不能只依赖固定计时器；
-                    // 低帧率/首轮加载时 360ms 动画可能被拉长，提前隐藏或延后隐藏都会露出封面。
+                    pageEl.style.visibility = '';
+                    pageEl.classList.remove('is-book-handoff','is-container-morphing','is-page-morph');
+                    if(holdDetailPageMorphAnim === pageAnim) holdDetailPageMorphAnim = null;
+                    holdDetailPageBaseRect = null;
+                    try{ pageAnim.cancel(); }catch(e){}
+                    // 详情真正铺满的这一刻再把书本视觉隐藏；低帧率下也不会提前露封面。
                     try{
-                        if(fromCollectionBook && collectionBookState && collectionBookState.phase === 'detail'){
-                            if(collectionBookState.stageHideTimer){ clearTimeout(collectionBookState.stageHideTimer); collectionBookState.stageHideTimer = null; }
-                            collectionBookState.stage.style.visibility = 'hidden';
+                        if(bookState && collectionBookState === bookState && bookState.phase === 'detail'){
+                            if(bookState.stageHideTimer){ clearTimeout(bookState.stageHideTimer); bookState.stageHideTimer = null; }
+                            bookState.stage.style.visibility = 'hidden';
                         }
                     }catch(e){}
                     revealActionBar();
+                    if(navEl) navEl.classList.add('is-hold-detail-nav-live');
                 };
             });
         }
@@ -68801,19 +69363,26 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const pageEl = document.querySelector('#pageHoldCardDetail');
             if(!pageEl || pageEl.classList.contains('hidden')){
                 const navEl = document.querySelector('#bottomNav');
-                if(navEl) navEl.classList.remove('is-hold-detail-open');
+                if(navEl) navEl.classList.remove('is-hold-detail-open','is-hold-detail-nav-live');
                 collectionBookCancel();
                 unlockHoldCardDetailScroll();
                 return;
             }
+            const navCloseEl = document.querySelector('#bottomNav');
+            if(navCloseEl) navCloseEl.classList.remove('is-hold-detail-nav-live');
             let bookCloseState = null;
             const finish = function(){
                 pageEl.classList.add('hidden');
                 pageEl.style.transform = '';
                 pageEl.style.opacity = '';
+                pageEl.style.visibility = '';
                 pageEl.style.transformOrigin = '';
                 pageEl.style.transition = '';
-                pageEl.classList.remove('is-book-handoff');
+                pageEl.classList.remove('is-book-handoff','is-book-close','is-container-morphing','is-container-revealing','is-page-morph');
+                if(holdDetailPageMorphAnim){ try{ holdDetailPageMorphAnim.cancel(); }catch(e){} holdDetailPageMorphAnim = null; }
+                holdDetailPageBaseRect = null;
+                holdDetailClearClip(pageEl);
+                if(holdDetailRevealTimer){ clearTimeout(holdDetailRevealTimer); holdDetailRevealTimer = null; }
                 const bodyEl = document.querySelector('#holdCardDetailBody');
                 if(bodyEl) bodyEl.innerHTML = '';
                 const actionEl = document.querySelector('#holdCardDetailActions');
@@ -68823,10 +69392,12 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 const fabEl = document.querySelector('#openModalBtn');
                 if(fabEl) fabEl.classList.remove('hold-fab-hidden');
                 const navEl = document.querySelector('#bottomNav');
-                if(navEl) navEl.classList.remove('is-hold-detail-open');
+                if(navEl) navEl.classList.remove('is-hold-detail-open','is-hold-detail-nav-live');
                 holdCardDetailKey = null;
                 holdCardDetailOriginEl = null;
                 holdCardDetailAnchor = null;
+                holdCardDetailOriginRect = null;
+                holdCardDetailMorphMode = null;
                 unlockHoldCardDetailScroll();
             };
             if(immediate || window.matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -68839,25 +69410,95 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 : (holdCardDetailKey ? document.querySelector('#holdList .hold-card-v2[data-hold-code="' + holdCardDetailKey + '"]') : null);
             const collectionCard = (holdCardDetailParent === 'collection' && card && card.classList.contains('collection-card')) ? card : null;
             if(collectionCard) bookCloseState = collectionBookBeginClose(collectionCard);
-            if(collectionCard){
-                // 藏品馆关闭时，操作栏在详情缩回的同时淡出，避免按钮浮在合书动画上
-                const actionEl = document.querySelector('#holdCardDetailActions');
-                if(actionEl){
-                    actionEl.style.transition = 'opacity .20s ease-out';
-                    actionEl.style.opacity = '0';
-                    actionEl.style.pointerEvents = 'none';
+            // 不论来自藏品书还是列表卡片，操作栏都在详情收回时同步淡出，
+            // 避免卡片已经缩回去、买入/卖出按钮还浮在页面上，最后再突然消失。
+            const actionEl = document.querySelector('#holdCardDetailActions');
+            if(actionEl){
+                actionEl.style.transition = 'opacity .18s ease-out';
+                actionEl.style.opacity = '0';
+                actionEl.style.pointerEvents = 'none';
+            }
+            // 持仓列表卡片：反向回到 v688 的中心缩小，落点就是来源卡片中心。
+            // 页面全程不透明，避免缩小途中把列表文字透到详情上。
+            // 只看打开时冻结的模式：关闭途中横向目标卡重绘后，不能再按 DOM 类名误判成列表卡。
+            const cardMode = holdCardDetailMorphMode === 'card';
+            if(cardMode){
+                let startTransform = 'scale(1)';
+                try{
+                    const tf = getComputedStyle(pageEl).transform || '';
+                    if(tf && tf !== 'none') startTransform = tf;
+                }catch(e){}
+                try{ pageEl.getAnimations().forEach(function(a){ try{ a.cancel(); }catch(e){} }); }catch(e){}
+                holdDetailPageBaseRect = null;
+                pageEl.style.clipPath = '';
+                pageEl.style.webkitClipPath = '';
+                pageEl.classList.remove('is-page-morph','is-book-handoff','is-container-morphing','is-container-revealing');
+                const anchor = holdCardDetailAnchor || (function(){
+                    if(!card) return null;
+                    const r = card.getBoundingClientRect();
+                    return { x:r.left + r.width / 2, y:r.top + r.height / 2 };
+                })();
+                if(anchor){
+                    const pr = pageEl.getBoundingClientRect();
+                    pageEl.style.transformOrigin = (Number(anchor.x) - pr.left).toFixed(1) + 'px ' + (Number(anchor.y) - pr.top).toFixed(1) + 'px';
+                }else{
+                    pageEl.style.transformOrigin = '50% 50%';
                 }
+                pageEl.style.transform = startTransform;
+                pageEl.style.opacity = '1';
+                pageEl.style.transition = 'none';
+                pageEl.style.willChange = 'transform, opacity';
+                const backdropEl = document.querySelector('#holdCardDetailBackdrop');
+                let backdropCloseAnim = null;
+                if(backdropEl){
+                    backdropCloseAnim = backdropEl.animate([
+                        { opacity: 1 },
+                        { opacity: 0 }
+                    ], { duration: 280, easing: 'ease-in', fill: 'both' });
+                }
+                const pageCloseAnim = pageEl.animate([
+                    { opacity: 1, transform: startTransform },
+                    { opacity: 1, transform: 'scale(.14)' }
+                ], { duration: 320, easing: 'cubic-bezier(.32,0,.18,1)', fill: 'both' });
+                pageCloseAnim.onfinish = function(){
+                    finish();
+                    try{ pageCloseAnim.cancel(); }catch(e){}
+                    if(backdropCloseAnim){ try{ backdropCloseAnim.cancel(); }catch(e){} }
+                };
+                return;
             }
-            // 关闭可能发生在入场动画尚未结束时：先取消旧的入场动画，
-            // 否则旧动画的 onfinish 会在关闭途中把页面重置回 opacity 1 / scale 1，造成闪帧。
+
+            const fullClip = holdDetailFullClip();
+            let currentClip = fullClip;
+            let currentTransform = 'translate3d(0,0,0) scale(1)';
+            try{
+                const computedClip = getComputedStyle(pageEl).clipPath || '';
+                if(computedClip && computedClip !== 'none') currentClip = computedClip;
+            }catch(e){}
+            try{
+                const computedTransform = getComputedStyle(pageEl).transform || '';
+                if(computedTransform && computedTransform !== 'none') currentTransform = computedTransform;
+            }catch(e){}
             try{ pageEl.getAnimations().forEach(function(a){ try{ a.cancel(); }catch(e){} }); }catch(e){}
-            const pr = pageEl.getBoundingClientRect();
-            if(holdCardDetailAnchor){
-                pageEl.style.transformOrigin = (holdCardDetailAnchor.x - pr.left).toFixed(1) + 'px ' + (holdCardDetailAnchor.y - pr.top).toFixed(1) + 'px';
-            } else if(card){
-                const r = card.getBoundingClientRect();
-                pageEl.style.transformOrigin = ((r.left + r.width / 2) - pr.left).toFixed(1) + 'px ' + ((r.top + r.height / 2) - pr.top).toFixed(1) + 'px';
-            }
+            if(holdDetailPageMorphAnim){ try{ holdDetailPageMorphAnim.cancel(); }catch(e){} holdDetailPageMorphAnim = null; }
+            pageEl.classList.remove('is-container-revealing');
+            if(holdDetailRevealTimer){ clearTimeout(holdDetailRevealTimer); holdDetailRevealTimer = null; }
+            pageEl.style.transformOrigin = '0 0';
+            pageEl.style.transform = currentTransform;
+            pageEl.style.clipPath = currentClip;
+            pageEl.style.webkitClipPath = currentClip;
+            pageEl.style.opacity = '1';
+            pageEl.style.transition = 'none';
+            pageEl.classList.add('is-page-morph');
+            if(bookCloseState) pageEl.classList.add('is-book-close');
+            const closeRect = bookCloseState ? holdDetailBookWindow(bookCloseState) : ((holdCardDetailMorphMode === 'page' && holdCardDetailOriginRect) ? holdCardDetailOriginRect : holdDetailOriginRect(card, holdCardDetailAnchor));
+            const closeMorph = closeRect ? holdDetailPageMorph(pageEl, closeRect, bookCloseState ? 8 : 14) : null;
+            const closeTransform = closeMorph ? closeMorph.transform : currentTransform;
+            const closeClip = closeMorph ? closeMorph.clip : fullClip;
+            const closeDur = bookCloseState ? 390 : 340;
+            const bodyEl = document.querySelector('#holdCardDetailBody');
+            if(bodyEl){ bodyEl.style.transform = ''; bodyEl.style.willChange = ''; }
+            if(holdCardDetailBodyAnim){ try{ holdCardDetailBodyAnim.cancel(); }catch(e){} holdCardDetailBodyAnim = null; }
             const backdropEl = document.querySelector('#holdCardDetailBackdrop');
             let backdropCloseAnim = null;
             if(backdropEl){
@@ -68866,11 +69507,16 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     { opacity: 0 }
                 ], { duration: 280, easing: 'ease-in', fill: 'both' });
             }
+            // 关闭反向走同一条整页缩放路径：页面全程不透明，等比缩回卡片/书页宽度并贴住来源顶边；
+            // 缩到与来源同尺寸的那一帧直接交还，避免半透明详情叠在卡片或书页上。
             const pageCloseAnim = pageEl.animate([
-                { opacity: 1, transform: 'scale(1)' },
-                { opacity: 0, transform: 'scale(.14)' }
-            ], { duration: 320, easing: 'cubic-bezier(.32,0,.18,1)', fill: 'both' });
+                { transform: currentTransform, clipPath: currentClip },
+                { transform: closeTransform, clipPath: closeClip }
+            ], { duration: closeDur, easing: 'cubic-bezier(.34,.02,.16,1)', fill: 'both' });
             pageCloseAnim.onfinish = function(){
+                const finishBody = document.querySelector('#holdCardDetailBody');
+                if(finishBody){ finishBody.style.transform = ''; finishBody.style.willChange = ''; }
+                if(holdCardDetailBodyAnim){ try{ holdCardDetailBodyAnim.cancel(); }catch(e){} holdCardDetailBodyAnim = null; }
                 finish();
                 try{ pageCloseAnim.cancel(); }catch(e){}
                 if(backdropCloseAnim){ try{ backdropCloseAnim.cancel(); }catch(e){} }
@@ -74567,8 +75213,13 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             display:block;height:100%;border-radius:999px;
             background:linear-gradient(90deg,rgba(122,35,52,.72),rgba(183,138,75,.72));
         }
+        #pageWealthMap .wm-sector-ledger-item.is-closing .wm-sector-detail{
+            pointer-events:none;
+        }
         #pageWealthMap .wm-sector-detail{
-            position:relative;padding:11px 10px 12px 12px;animation:wmSectorDetailIn .18s ease both;
+            position:relative;padding:11px 10px 12px 12px;
+            transform-origin:top center;
+            will-change:height,opacity,clip-path;
         }
         #pageWealthMap .wm-sector-detail-sub{
             margin-top:5px;font-size:8px;line-height:1.25;letter-spacing:.02em;color:#9c856f;
@@ -74586,7 +75237,53 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             from{opacity:0;transform:translateY(-3px)}
             to{opacity:1;transform:none}
         }
+        /* 资产分析 · 行业行容器变换：行内抽屉，和财富地图共用同一套“行变成明细”的语言 */
+        .stats-industry-row{
+            position:relative;cursor:pointer;border-radius:13px;
+            transition:background .2s ease,box-shadow .2s ease;
+        }
+        .stats-industry-row:hover{background:rgba(196,154,96,.055);}
+        .stats-industry-row.is-open{
+            background:linear-gradient(90deg,rgba(196,154,96,.14) 0%,rgba(196,154,96,.055) 58%,rgba(196,154,96,.012) 100%);
+            box-shadow:inset 3px 0 0 rgba(154,98,45,.52);
+        }
+        .stats-ind-cue{
+            display:inline-block;margin-left:3px;font-size:9px;color:#c5b09b;
+            transition:transform .2s ease,color .2s ease;
+        }
+        .stats-industry-row.is-open .stats-ind-cue{transform:rotate(90deg);color:#9a6230;}
+        .stats-ind-detail{
+            position:relative;margin:6px 1px 3px 4px;padding:10px 11px 12px;
+            border:1px solid rgba(176,134,82,.22);border-radius:12px;
+            background:linear-gradient(145deg,rgba(255,252,246,.96),rgba(249,242,232,.92));
+            box-shadow:0 8px 20px -18px rgba(96,58,28,.5),inset 0 1px 0 rgba(255,255,255,.6);
+            transform-origin:top center;overflow:hidden;will-change:height,opacity,clip-path;
+        }
+        .stats-ind-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+        .stats-ind-kicker{display:block;font-family:"Space Grotesk",Bahnschrift,system-ui,sans-serif;
+            font-size:7px;line-height:1;font-weight:650;letter-spacing:.14em;color:#ad9273;margin-bottom:4px;}
+        .stats-ind-head b{font-size:17px;line-height:1.1;color:#392a2a;letter-spacing:.01em;}
+        .stats-ind-mv{text-align:right;flex:0 0 auto;}
+        .stats-ind-mv b{display:block;font-family:"Space Grotesk",Bahnschrift,system-ui,sans-serif;
+            font-size:16px;line-height:1;font-weight:700;color:#9a6230;font-variant-numeric:tabular-nums;}
+        .stats-ind-mv span{display:block;margin-top:4px;font-size:8px;line-height:1;color:#a48970;white-space:nowrap;}
+        .stats-ind-list-head{display:flex;justify-content:space-between;margin-top:10px;padding-top:8px;
+            border-top:1px solid rgba(154,98,45,.12);font-size:8px;letter-spacing:.1em;color:#a68c72;}
+        .stats-ind-row{display:grid;grid-template-columns:19px minmax(0,1fr) auto;column-gap:7px;align-items:center;
+            padding:7px 0;border-bottom:1px solid rgba(154,98,45,.08);}
+        .stats-ind-row:last-child{border-bottom:0;padding-bottom:0;}
+        .stats-ind-rank{font-family:"Space Grotesk",Bahnschrift,system-ui,sans-serif;font-size:8px;color:#b09a83;font-variant-numeric:tabular-nums;}
+        .stats-ind-main{min-width:0;}
+        .stats-ind-main b{display:block;font-size:11.5px;line-height:1.15;color:#3b2d2d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .stats-ind-main em{font-style:normal;margin-left:4px;font-size:8px;color:#ae9881;font-variant-numeric:tabular-nums;}
+        .stats-ind-track{display:block;height:2px;margin-top:4px;border-radius:999px;background:rgba(154,98,45,.10);overflow:hidden;}
+        .stats-ind-track i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,rgba(154,98,45,.66),rgba(200,160,102,.56));}
+        .stats-ind-num{text-align:right;}
+        .stats-ind-num b{display:block;font-family:"Space Grotesk",Bahnschrift,system-ui,sans-serif;font-size:11px;line-height:1;color:#4a3830;font-variant-numeric:tabular-nums;}
+        .stats-ind-num span{display:block;margin-top:3px;font-size:8px;line-height:1;color:#a68c72;white-space:nowrap;}
+        .stats-ind-empty{padding:9px 2px 2px;font-size:9px;color:#a68c72;}
         @media (max-width:399px){
+
             #pageWealthMap .wm-sector-ledger-row{
                 min-height:46px;grid-template-columns:18px minmax(0,1fr) auto 12px;column-gap:6px;
                 padding:8px 4px;

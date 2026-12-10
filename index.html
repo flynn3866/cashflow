@@ -21,7 +21,7 @@
     <meta name="theme-color" content="#FFFFFF">
     <title>细水长流 - 股息持仓记录</title>
     <!-- 版本号：每次更新文件时修改此版本号，手机端会自动检测并刷新 -->
-    <script>window.APP_VERSION = '20261210.683';</script>
+    <script>window.APP_VERSION = '20261210.684';</script>
 
     <script>
         // ===== 图标体系：统一线性 SVG（stroke 1.8 圆角端点，currentColor 继承颜色，em 继承字号） =====
@@ -12797,6 +12797,96 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             background:radial-gradient(circle,#fff 0 20%,#ffd99c 42%,rgba(255,173,74,0) 74%);
             box-shadow:0 0 6px rgba(255,218,154,.92),0 0 13px rgba(255,186,88,.48);
             will-change:transform,opacity;
+        }
+        /* 书内宝藏：封面打开后持续从书页深处溢出的光芒，压封面下、书页文字之下 */
+        .collection-book-anim-stage .cb-treasure{
+            position:absolute;
+            z-index:2;
+            left:50%;
+            top:50%;
+            width:calc(var(--cb-w) * 2.14);
+            height:calc(var(--cb-h) * 1.94);
+            transform:translate(-50%,-50%);
+            border-radius:50%;
+            pointer-events:none;
+            opacity:0;
+            background:
+                radial-gradient(ellipse at 52% 50%,rgba(255,255,255,.30) 0%,rgba(255,246,218,.34) 7%,rgba(255,224,158,.26) 18%,rgba(255,198,112,.14) 34%,rgba(255,168,72,.05) 52%,rgba(255,150,50,0) 72%),
+                radial-gradient(ellipse at 15% 50%,rgba(255,236,190,.22) 0%,rgba(255,204,120,.10) 26%,rgba(255,180,80,0) 52%);
+            mix-blend-mode:screen;
+            will-change:opacity;
+        }
+        .collection-book-anim-stage .cb-treasure::before{
+            content:"";
+            position:absolute;
+            inset:-9%;
+            border-radius:50%;
+            background:repeating-conic-gradient(from -8deg at 50% 50%,rgba(255,231,178,0) 0deg 9deg,rgba(255,231,174,.26) 9.4deg 10deg,rgba(255,231,178,0) 10.4deg 18deg);
+            -webkit-mask-image:radial-gradient(ellipse at 50% 50%,transparent 0 11%,#000 27%,rgba(0,0,0,.62) 43%,transparent 59%);
+            mask-image:radial-gradient(ellipse at 50% 50%,transparent 0 11%,#000 27%,rgba(0,0,0,.62) 43%,transparent 59%);
+            opacity:.42;
+            animation:cbTreasureRays 7.2s ease-in-out infinite;
+        }
+        .collection-book-anim-stage .cb-treasure::after{
+            content:"";
+            position:absolute;
+            left:52%;
+            top:50%;
+            width:64%;
+            height:62%;
+            transform:translate(-50%,-50%) scale(.96);
+            border-radius:50%;
+            background:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.34) 0%,rgba(255,244,208,.26) 20%,rgba(255,214,136,.14) 45%,rgba(255,190,92,0) 70%);
+            mix-blend-mode:screen;
+            opacity:.60;
+            animation:cbTreasureBreathe 4.8s ease-in-out infinite;
+        }
+        .collection-book-anim-stage .cb-gleam{
+            position:absolute;
+            width:10px;
+            height:10px;
+            pointer-events:none;
+            opacity:0;
+            background:
+                linear-gradient(90deg,transparent 43%,rgba(255,246,214,.92) 49%,#fff 50%,rgba(255,246,214,.92) 51%,transparent 57%),
+                linear-gradient(0deg,transparent 43%,rgba(255,238,188,.86) 49%,#fff 50%,rgba(255,238,188,.86) 51%,transparent 57%),
+                radial-gradient(circle,rgba(255,252,236,.86) 0 16%,rgba(255,216,140,.42) 34%,rgba(255,180,80,0) 60%);
+            mix-blend-mode:screen;
+            will-change:transform,opacity;
+            animation:cbTreasureGleam 3.8s ease-in-out infinite;
+        }
+        @keyframes cbTreasureBreathe{
+            0%,100%{opacity:.48;transform:translate(-50%,-50%) scale(.96);}
+            50%{opacity:.78;transform:translate(-50%,-50%) scale(1.035);}
+        }
+        @keyframes cbTreasureRays{
+            0%,100%{opacity:.36;transform:scale(.985);}
+            50%{opacity:.58;transform:scale(1.025);}
+        }
+        @keyframes cbTreasureGleam{
+            0%,64%,100%{opacity:0;transform:translate(-50%,-50%) scale(.35);}
+            74%{opacity:.92;transform:translate(-50%,-50%) scale(1);}
+            82%{opacity:.24;transform:translate(-50%,-50%) scale(.68);}
+        }
+        @keyframes cbTreasureCoverOut{
+            0%{opacity:1;}
+            10%{opacity:.94;}
+            28%{opacity:.55;}
+            44%{opacity:.18;}
+            58%,100%{opacity:0;}
+        }
+        @keyframes cbAuraCoverOut{
+            0%{opacity:.74;}
+            10%{opacity:.70;}
+            28%{opacity:.42;}
+            44%{opacity:.12;}
+            58%,100%{opacity:0;}
+        }
+        .collection-book-anim-stage .cb-treasure.is-cover-fading{
+            animation:cbTreasureCoverOut 360ms cubic-bezier(.34,.61,.25,1) forwards;
+        }
+        .collection-book-anim-stage .cb-aura.is-cover-fading{
+            animation:cbAuraCoverOut 360ms cubic-bezier(.34,.61,.25,1) forwards;
         }
         .collection-book-focus-mask{
             position:fixed;
@@ -42580,9 +42670,24 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             stage.innerHTML = '<div class="cb-aura"></div>'
                 + '<div class="cb-page"><span class="cb-page-gutter"></span></div>'
                 + '<div class="cb-shade"></div>'
+                + '<div class="cb-treasure"></div>'
                 + '<div class="cb-cover"><div class="cb-cover-front"></div><div class="cb-cover-inner"></div></div>'
                 + '<div class="cb-burst"></div><div class="cb-burst-ring"></div>';
             const burstEl = stage.querySelector('.cb-burst');
+            const treasureEl = stage.querySelector('.cb-treasure');
+            const gleams = [];
+            if(treasureEl){
+                const gleamSpots = [[28,35],[63,29],[72,66],[39,73]];
+                gleamSpots.forEach(function(pos, i){
+                    const gleam = document.createElement('span');
+                    gleam.className = 'cb-gleam';
+                    gleam.style.left = pos[0] + '%';
+                    gleam.style.top = pos[1] + '%';
+                    gleam.style.animationDelay = (-i * .72).toFixed(2) + 's';
+                    treasureEl.appendChild(gleam);
+                    gleams.push(gleam);
+                });
+            }
             const sparks = [];
             if(burstEl){
                 for(let i = 0; i < 12; i++){
@@ -42714,6 +42819,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 front: front,
                 shade: stage.querySelector('.cb-shade'),
                 aura: stage.querySelector('.cb-aura'),
+                treasure: treasureEl,
+                gleams: gleams,
                 burst: burstEl,
                 burstRing: stage.querySelector('.cb-burst-ring'),
                 sparks: sparks,
@@ -42764,6 +42871,17 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     state.anims.push(halo);
                     halo.onfinish = function(){ state.aura.style.opacity = '.78'; };
                 }catch(e){ state.aura.style.opacity = '.78'; }
+            }
+            if(state.treasure){
+                try{
+                    const glowIn = state.treasure.animate([
+                        { opacity: 0 },
+                        { opacity: .92, offset: .68 },
+                        { opacity: 1 }
+                    ], { duration: 600, delay: 30, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'both' });
+                    state.anims.push(glowIn);
+                    glowIn.onfinish = function(){ state.treasure.style.opacity = '1'; };
+                }catch(e){ state.treasure.style.opacity = '1'; }
             }
             sparks.forEach(function(spark, i){
                 const angle = (-158 + i * 30 + (i % 2 ? 7 : -3)) * Math.PI / 180;
@@ -42933,7 +43051,18 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             state.stage.style.visibility = 'visible';
             state.stage.style.transform = state.focus.transform;
             state.mask.style.opacity = '0';
+            // 清掉开书阶段留在 aura / 宝藏层上的 fill 动画，避免它们和合书淡出互相抢 opacity
+            [state.aura, state.treasure].forEach(function(el){
+                if(!el) return;
+                try{ el.classList.remove('is-cover-fading'); }catch(e){}
+                try{
+                    el.getAnimations().forEach(function(a){
+                        if(!a.effect || a.effect.target === el){ try{ a.cancel(); }catch(e){} }
+                    });
+                }catch(e){}
+            });
             if(state.aura) state.aura.style.opacity = '.74';
+            if(state.treasure) state.treasure.style.opacity = '1';
             requestAnimationFrame(function(){
                 if(collectionBookState !== state || state.phase !== 'closing') return;
                 try{
@@ -42950,10 +43079,22 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         function collectionBookFinishClose(state){
             if(!state) return;
             let closed = false;
+            const fadeOpenLight = function(){
+                try{ if(state.aura) state.aura.classList.add('is-cover-fading'); }catch(e){}
+                try{ if(state.treasure) state.treasure.classList.add('is-cover-fading'); }catch(e){}
+            };
             const descend = function(){
                 if(closed) return;
                 closed = true;
                 if(collectionBookState !== state) return;
+                if(state.treasure){
+                    state.treasure.classList.remove('is-cover-fading');
+                    state.treasure.style.opacity = '0';
+                }
+                if(state.aura){
+                    state.aura.classList.remove('is-cover-fading');
+                    state.aura.style.opacity = '0';
+                }
                 if(state.mask){
                     try{
                         const maskOut = state.mask.animate([
@@ -42962,16 +43103,6 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                         ], { duration: 320, easing: 'ease-in', fill: 'both' });
                         state.anims.push(maskOut);
                     }catch(e){}
-                }
-                if(state.aura){
-                    try{
-                        const auraOut = state.aura.animate([
-                            { opacity: .74 },
-                            { opacity: 0 }
-                        ], { duration: 420, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'both' });
-                        state.anims.push(auraOut);
-                        auraOut.onfinish = function(){ state.aura.style.opacity = '0'; };
-                    }catch(e){ state.aura.style.opacity = '0'; }
                 }
                 try{
                     const down = state.stage.animate([
@@ -42982,6 +43113,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     down.onfinish = function(){ collectionBookDispose(state); };
                 }catch(e){ collectionBookDispose(state); }
             };
+            // 光芒随封面合拢被“盖住”，和合书同步收束，而不是等到整本书落回才消散。
+            fadeOpenLight();
             try{
                 const closeAnim = state.cover.animate([
                     { transform: 'rotateY(-112deg)' },
@@ -42995,6 +43128,17 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 state.anims.push(shadeAnim);
                 closeAnim.onfinish = function(){
                     state.cover.style.transform = 'rotateY(0deg)';
+                    // 封面完全合上的一帧强制熄光，避免混色层在个别浏览器里残留最后一帧光芒
+                    try{
+                        if(state.treasure){
+                            state.treasure.classList.remove('is-cover-fading');
+                            state.treasure.style.opacity = '0';
+                        }
+                        if(state.aura){
+                            state.aura.classList.remove('is-cover-fading');
+                            state.aura.style.opacity = '0';
+                        }
+                    }catch(e){}
                     descend();
                 };
             }catch(e){ descend(); }

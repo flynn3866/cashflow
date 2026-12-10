@@ -21,7 +21,7 @@
     <meta name="theme-color" content="#FFFFFF">
     <title>细水长流 - 股息持仓记录</title>
     <!-- 版本号：每次更新文件时修改此版本号，手机端会自动检测并刷新 -->
-    <script>window.APP_VERSION = '20261210.682';</script>
+    <script>window.APP_VERSION = '20261210.683';</script>
 
     <script>
         // ===== 图标体系：统一线性 SVG（stroke 1.8 圆角端点，currentColor 继承颜色，em 继承字号） =====
@@ -12698,6 +12698,106 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         .collection-book-anim-stage.is-closing{z-index:59;}
         .collection-book-anim-stage.is-under{z-index:59;}
+        /* 书本背后的暖金光晕：独立层，只动 opacity，避免阴影逐帧重绘 */
+        .collection-book-anim-stage .cb-aura{
+            position:absolute;
+            z-index:0;
+            left:50%;
+            top:50%;
+            width:calc(var(--cb-w) * 2.55);
+            height:calc(var(--cb-h) * 2.18);
+            transform:translate(-50%,-50%);
+            border-radius:50%;
+            pointer-events:none;
+            opacity:0;
+            background:
+                radial-gradient(ellipse at 50% 50%,rgba(255,250,232,.40) 0%,rgba(255,231,180,.26) 18%,rgba(255,207,132,.15) 34%,rgba(138,49,58,.07) 56%,rgba(10,4,6,0) 76%),
+                radial-gradient(ellipse at 50% 50%,rgba(255,216,146,.20) 0%,rgba(255,188,98,.12) 38%,rgba(255,170,76,0) 64%);
+            mix-blend-mode:screen;
+            will-change:opacity;
+        }
+        .collection-book-anim-stage .cb-aura::after{
+            content:"";
+            position:absolute;
+            left:50%;
+            top:50%;
+            width:58%;
+            height:54%;
+            transform:translate(-50%,-50%);
+            border-radius:50%;
+            background:radial-gradient(ellipse at 50% 50%,rgba(255,246,216,.38) 0%,rgba(255,216,148,.18) 42%,rgba(255,210,130,0) 72%);
+            mix-blend-mode:screen;
+        }
+        /* 翻封面瞬间：中心爆闪 + 锥形光芒 + 横向镜头光 + 粒子 */
+        .collection-book-anim-stage .cb-burst{
+            position:absolute;
+            z-index:6;
+            left:50%;
+            top:50%;
+            width:calc(var(--cb-w) * 2.42);
+            height:calc(var(--cb-h) * 2.22);
+            transform:translate(-50%,-50%) scale(.52);
+            pointer-events:none;
+            opacity:0;
+            border-radius:50%;
+            background:
+                radial-gradient(circle at 50% 50%,rgba(255,255,255,1) 0%,rgba(255,250,232,.98) 4%,rgba(255,235,187,.94) 10%,rgba(255,213,139,.68) 20%,rgba(235,161,82,.34) 34%,rgba(146,50,55,.10) 52%,rgba(10,4,6,0) 70%);
+            mix-blend-mode:screen;
+            will-change:transform,opacity;
+        }
+        .collection-book-anim-stage .cb-burst::before{
+            content:"";
+            position:absolute;
+            inset:-8%;
+            border-radius:50%;
+            background:repeating-conic-gradient(from -10deg at 50% 50%,rgba(255,231,178,0) 0deg 8.6deg,rgba(255,231,174,.31) 9deg 9.6deg,rgba(255,231,178,0) 10deg 18deg);
+            -webkit-mask-image:radial-gradient(ellipse at 50% 50%,transparent 0 10%,#000 26%,rgba(0,0,0,.66) 40%,transparent 61%);
+            mask-image:radial-gradient(ellipse at 50% 50%,transparent 0 10%,#000 26%,rgba(0,0,0,.66) 40%,transparent 61%);
+            mix-blend-mode:screen;
+        }
+        .collection-book-anim-stage .cb-burst::after{
+            content:"";
+            position:absolute;
+            left:-8%;
+            right:-8%;
+            top:47%;
+            height:6%;
+            border-radius:50%;
+            background:linear-gradient(90deg,transparent 0%,rgba(255,234,188,.14) 17%,rgba(255,242,216,.68) 44%,rgba(255,255,252,.96) 50%,rgba(255,242,216,.62) 56%,rgba(255,234,188,.14) 83%,transparent 100%);
+            mix-blend-mode:screen;
+        }
+        .collection-book-anim-stage .cb-burst-ring{
+            position:absolute;
+            z-index:7;
+            left:50%;
+            top:50%;
+            width:calc(var(--cb-w) * 1.46);
+            height:calc(var(--cb-h) * 1.46);
+            transform:translate(-50%,-50%) scale(.55);
+            border-radius:50%;
+            pointer-events:none;
+            opacity:0;
+            border:1.5px solid rgba(255,231,174,.62);
+            box-shadow:
+                0 0 22px rgba(255,207,122,.46),
+                inset 0 0 18px rgba(255,218,148,.26);
+            mix-blend-mode:screen;
+            will-change:transform,opacity;
+        }
+        .collection-book-anim-stage .cb-spark{
+            position:absolute;
+            left:50%;
+            top:50%;
+            width:4px;
+            height:4px;
+            margin:0;
+            border-radius:50%;
+            pointer-events:none;
+            opacity:0;
+            background:radial-gradient(circle,#fff 0 20%,#ffd99c 42%,rgba(255,173,74,0) 74%);
+            box-shadow:0 0 6px rgba(255,218,154,.92),0 0 13px rgba(255,186,88,.48);
+            will-change:transform,opacity;
+        }
         .collection-book-focus-mask{
             position:fixed;
             inset:0;
@@ -42477,9 +42577,21 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             stage.style.top = (r.top - 2).toFixed(2) + 'px';
             stage.style.width = (r.width + 11).toFixed(2) + 'px';
             stage.style.height = (r.height + 10).toFixed(2) + 'px';
-            stage.innerHTML = '<div class="cb-page"><span class="cb-page-gutter"></span></div>'
+            stage.innerHTML = '<div class="cb-aura"></div>'
+                + '<div class="cb-page"><span class="cb-page-gutter"></span></div>'
                 + '<div class="cb-shade"></div>'
-                + '<div class="cb-cover"><div class="cb-cover-front"></div><div class="cb-cover-inner"></div></div>';
+                + '<div class="cb-cover"><div class="cb-cover-front"></div><div class="cb-cover-inner"></div></div>'
+                + '<div class="cb-burst"></div><div class="cb-burst-ring"></div>';
+            const burstEl = stage.querySelector('.cb-burst');
+            const sparks = [];
+            if(burstEl){
+                for(let i = 0; i < 12; i++){
+                    const spark = document.createElement('span');
+                    spark.className = 'cb-spark';
+                    burstEl.appendChild(spark);
+                    sparks.push(spark);
+                }
+            }
             const front = stage.querySelector('.cb-cover-front');
             const pageEl = stage.querySelector('.cb-page');
             const serialEl = card.querySelector('.collection-cert-no');
@@ -42582,7 +42694,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const baseTop = r.top - 2;
             const stageW = r.width + 11;
             const stageH = r.height + 10;
-            const scale = Math.min(1.08, Math.max(.9, (vw - 96) / stageW));
+            const scale = Math.min(1.16, Math.max(.92, (vw - 64) / stageW));
             const focus = {
                 left: baseLeft,
                 top: baseTop,
@@ -42601,6 +42713,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 cover: stage.querySelector('.cb-cover'),
                 front: front,
                 shade: stage.querySelector('.cb-shade'),
+                aura: stage.querySelector('.cb-aura'),
+                burst: burstEl,
+                burstRing: stage.querySelector('.cb-burst-ring'),
+                sparks: sparks,
                 mask: mask,
                 focus: focus,
                 anims: [],
@@ -42608,6 +42724,62 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 stageHideTimer: null,
                 phase: phase
             };
+        }
+        function collectionBookLightBurst(state){
+            if(!state) return;
+            const burst = state.burst;
+            const ring = state.burstRing;
+            const sparks = state.sparks || [];
+            const span = Math.max(1, state.focus.width || 180);
+            if(burst){
+                try{
+                    const anim = burst.animate([
+                        { opacity: 0, transform: 'translate(-50%,-50%) scale(.52)' },
+                        { opacity: .97, transform: 'translate(-50%,-50%) scale(1.02)', offset: .26 },
+                        { opacity: .80, transform: 'translate(-50%,-50%) scale(1.18)', offset: .52 },
+                        { opacity: 0, transform: 'translate(-50%,-50%) scale(1.44)' }
+                    ], { duration: 560, easing: 'cubic-bezier(.17,.72,.18,1)', fill: 'both' });
+                    state.anims.push(anim);
+                    anim.onfinish = function(){ burst.style.opacity = '0'; };
+                }catch(e){ burst.style.opacity = '0'; }
+            }
+            if(ring){
+                try{
+                    const ringAnim = ring.animate([
+                        { opacity: 0, transform: 'translate(-50%,-50%) scale(.55)' },
+                        { opacity: .88, transform: 'translate(-50%,-50%) scale(1.02)', offset: .24 },
+                        { opacity: 0, transform: 'translate(-50%,-50%) scale(1.58)' }
+                    ], { duration: 620, easing: 'cubic-bezier(.18,.74,.2,1)', fill: 'both' });
+                    state.anims.push(ringAnim);
+                    ringAnim.onfinish = function(){ ring.style.opacity = '0'; };
+                }catch(e){ ring.style.opacity = '0'; }
+            }
+            if(state.aura){
+                try{
+                    const halo = state.aura.animate([
+                        { opacity: .86 },
+                        { opacity: 1, offset: .28 },
+                        { opacity: .74 }
+                    ], { duration: 780, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'both' });
+                    state.anims.push(halo);
+                    halo.onfinish = function(){ state.aura.style.opacity = '.78'; };
+                }catch(e){ state.aura.style.opacity = '.78'; }
+            }
+            sparks.forEach(function(spark, i){
+                const angle = (-158 + i * 30 + (i % 2 ? 7 : -3)) * Math.PI / 180;
+                const dist = span * (.42 + (i % 4) * .075);
+                const dx = Math.cos(angle) * dist;
+                const dy = Math.sin(angle) * dist;
+                try{
+                    const anim = spark.animate([
+                        { opacity: 0, transform: 'translate(-50%,-50%) translate(0px,0px) scale(.35)' },
+                        { opacity: 1, transform: 'translate(-50%,-50%) translate(' + (dx * .52).toFixed(1) + 'px,' + (dy * .52).toFixed(1) + 'px) scale(1)', offset: .30 },
+                        { opacity: 0, transform: 'translate(-50%,-50%) translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(.24)' }
+                    ], { duration: 460 + (i % 4) * 34, delay: (i % 3) * 24, easing: 'cubic-bezier(.18,.74,.2,1)', fill: 'both' });
+                    state.anims.push(anim);
+                    anim.onfinish = function(){ spark.style.opacity = '0'; };
+                }catch(e){ spark.style.opacity = '0'; }
+            });
         }
         function collectionBookOpen(card, id){
             if(!collectionBookMotionOK()){
@@ -42637,6 +42809,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             }catch(e){ state.mask.style.opacity = '1'; }
             const startFlip = function(){
                 if(collectionBookState !== state || state.phase !== 'opening') return;
+                collectionBookLightBurst(state);
                 let opened = false;
                 const afterOpen = function(){
                     if(opened) return;
@@ -42708,11 +42881,21 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             requestAnimationFrame(function(){
                 if(collectionBookState !== state || state.phase !== 'opening') return;
                 // 先把整本书从原卡位置平滑托到屏幕中央，再开始翻封面
+                if(state.aura){
+                    try{
+                        const auraIn = state.aura.animate([
+                            { opacity: 0 },
+                            { opacity: .88 }
+                        ], { duration: 440, easing: 'cubic-bezier(.22,.72,.2,1)', fill: 'both' });
+                        state.anims.push(auraIn);
+                        auraIn.onfinish = function(){ state.aura.style.opacity = '.88'; };
+                    }catch(e){ state.aura.style.opacity = '.88'; }
+                }
                 try{
                     const lift = state.stage.animate([
                         { transform: 'translate3d(0,0,0) scale(1)' },
                         { transform: state.focus.transform }
-                    ], { duration: 380, easing: 'cubic-bezier(.22,.82,.24,1)', fill: 'both' });
+                    ], { duration: 440, easing: 'cubic-bezier(.20,.82,.24,1)', fill: 'both' });
                     state.anims.push(lift);
                     lift.onfinish = function(){
                         state.stage.style.transform = state.focus.transform;
@@ -42750,6 +42933,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             state.stage.style.visibility = 'visible';
             state.stage.style.transform = state.focus.transform;
             state.mask.style.opacity = '0';
+            if(state.aura) state.aura.style.opacity = '.74';
             requestAnimationFrame(function(){
                 if(collectionBookState !== state || state.phase !== 'closing') return;
                 try{
@@ -42778,6 +42962,16 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                         ], { duration: 320, easing: 'ease-in', fill: 'both' });
                         state.anims.push(maskOut);
                     }catch(e){}
+                }
+                if(state.aura){
+                    try{
+                        const auraOut = state.aura.animate([
+                            { opacity: .74 },
+                            { opacity: 0 }
+                        ], { duration: 420, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'both' });
+                        state.anims.push(auraOut);
+                        auraOut.onfinish = function(){ state.aura.style.opacity = '0'; };
+                    }catch(e){ state.aura.style.opacity = '0'; }
                 }
                 try{
                     const down = state.stage.animate([

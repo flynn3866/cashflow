@@ -21,7 +21,7 @@
     <meta name="theme-color" content="#FFFFFF">
     <title>细水长流 - 股息持仓记录</title>
     <!-- 版本号：每次更新文件时修改此版本号，手机端会自动检测并刷新 -->
-    <script>window.APP_VERSION = '20261210.706';</script>
+    <script>window.APP_VERSION = '20261210.745';</script>
 
     <script>
         // ===== 图标体系：统一线性 SVG（stroke 1.8 圆角端点，currentColor 继承颜色，em 继承字号） =====
@@ -11899,8 +11899,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             color:#A18A77;font-variant-numeric:tabular-nums;
         }
 
-        /* ---------- 首页持仓：累计盈利五档成就卡面 ---------- */
-        /* 依据 getPnl() 的累计盈利，10 / 30 / 50 / 100 / 200 万逐档换材质；同一档固定一种，不随机。 */
+        /* ---------- 首页持仓：市值边框五档卡面 ---------- */
+        /* 边框材质依据当前持仓市值，10 / 30 / 50 / 80 / 100 万逐档换材质；盈利印章独立跟随正向盈亏。 */
         #holdList .hold-card-v2.tier-10,
         #holdList .hold-card-v2.tier-30,
         #holdList .hold-card-v2.tier-50,
@@ -12024,7 +12024,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 inset 0 -1px 0 rgba(0,0,0,.62),
                 inset 0 -10px 18px rgba(0,0,0,.14)!important;
         }
-        /* 100 万：黑金拉丝次顶配，保留描金花，拉丝只在反光里出现。 */
+        /* 80 万市值：黑金拉丝次顶配，保留描金花，拉丝只在反光里出现。 */
         #holdList .hold-card-v2.tier-100::before{
             content:'';
             position:absolute;inset:0;z-index:0;pointer-events:none;
@@ -12051,7 +12051,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 inset 0 -12px 22px rgba(0,0,0,.18),
                 inset 0 0 26px rgba(255,231,174,.035)!important;
         }
-        /* 200 万：黑金拉丝金属，顶配不加花纹；只做轻浮雕，不做全卡 3D。 */
+        /* 100 万市值：顶配黑金金属，不加花纹；只做轻浮雕，不做全卡 3D。 */
         #holdList .hold-card-v2.tier-200::before{
             content:'';
             position:absolute;inset:0;z-index:0;pointer-events:none;
@@ -21795,47 +21795,129 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             }
             .page-asset .abk-shelf-book{
                 position:absolute;inset:0;display:block;padding:0;border:0;background:transparent;
-                transform:rotateY(-14deg) rotateX(4.2deg) rotateZ(-1deg);
+                transform:rotateX(3deg);
                 transform-style:preserve-3d;
                 transition:transform .42s cubic-bezier(.22,.68,.28,1),filter .42s ease;
                 -webkit-tap-highlight-color:transparent;cursor:pointer;
                 filter:drop-shadow(0 18px 18px rgba(52,25,12,.16));
             }
-            .page-asset .abk-shelf-book:active{transform:rotateY(-7deg) rotateX(1.8deg) rotateZ(-.3deg) scale(.988)}
+            .page-asset .abk-shelf-book:active{transform:rotateX(3deg) scale(.988)}
             .page-asset .abk-shelf-back{
-                position:absolute;left:10px;right:-54px;top:0;bottom:-3px;z-index:0;
-                border-radius:4px 14px 14px 4px;
-                background:linear-gradient(155deg,#4b2025 0%,#2c1013 62%,#1b090b 100%);
-                box-shadow:10px 18px 26px rgba(35,17,10,.26), inset 0 0 0 1px rgba(218,179,111,.18);
+                position:absolute;left:0;right:-48px;top:10.5px;bottom:-26px;z-index:0;
+                border-radius:4px 3px 3px 3px;
+                border-left:10px solid #341316;
+                border-right:3px solid #2b0f13;
+                border-bottom:3px solid #2b0f13;
+                padding-right:0;
+                background:linear-gradient(180deg,#341316 0%,#2a0f12 58%,#1d090c 100%);
+                background-clip:border-box;
+                box-shadow:
+                    10px 18px 26px rgba(35,17,10,.26),
+                    inset 0 0 0 1px rgba(218,179,111,.14);
                 transform:translateZ(-18px);
             }
+            .page-asset .abk-shelf-right{
+                position:absolute;right:-48px;top:10.5px;bottom:-10px;width:3px;z-index:0;
+                border-radius:3px 3px 0 0;
+                background:#260d10;
+                box-shadow:inset 1px 0 0 rgba(218,179,111,.10),0 1px 0 rgba(0,0,0,.16);
+                transform:translateZ(-18px);
+                pointer-events:none;
+            }
+            .page-asset .abk-shelf-corner{
+                position:absolute;right:-48px;top:100%;bottom:-23px;width:3px;z-index:0;
+                background:#2b0f13;border-radius:0;
+                box-shadow:inset 1px 0 0 rgba(218,179,111,.08);
+                transform:translateZ(-18px);
+                pointer-events:none;
+            }
+            .page-asset .abk-shelf-back::after{
+                content:"";position:absolute;left:0;right:0;bottom:0;height:1px;z-index:1;
+                pointer-events:none;
+                background:linear-gradient(90deg,rgba(224,186,122,.10),rgba(224,186,122,.32) 18%,rgba(224,186,122,.20) 78%,rgba(224,186,122,.06));
+                box-shadow:0 1px 0 rgba(0,0,0,.22);
+            }
             .page-asset .abk-shelf-pages{
-                position:absolute;left:0;right:-48px;top:7px;bottom:-12px;z-index:1;
-                border-radius:3px 12px 12px 0;
+                position:absolute;left:10px;right:-45px;top:12px;bottom:-23px;z-index:1;
+                border-radius:3px 12px 3px 0;
                 background:
-                    linear-gradient(180deg,rgba(58,36,18,.10) 0%,rgba(58,36,18,0) 18%,rgba(58,36,18,0) 80%,rgba(58,36,18,.13) 100%),
+                    linear-gradient(180deg,rgba(255,255,255,.19) 0%,rgba(255,255,255,.07) 10%,rgba(255,255,255,0) 26%,rgba(51,29,13,.055) 58%,rgba(40,21,9,.17) 82%,rgba(23,11,4,.34) 100%),
                     repeating-linear-gradient(to right,#fdfbf5 0 1px,#eee4d2 1px 2px),
-                    linear-gradient(90deg,#fbf8f2,#eee3d0);
-                box-shadow:8px 12px 26px rgba(35,17,10,.32), inset 0 0 0 1px rgba(255,255,255,.58);
+                    linear-gradient(90deg,#fdfbf5,#eadfca);
+                box-shadow:
+                    8px 12px 26px rgba(35,17,10,.34),
+                    inset 0 1px 0 rgba(255,255,255,.68),
+                    inset 0 -4px 8px rgba(34,17,7,.26),
+                    inset 0 0 0 1px rgba(255,255,255,.48);
                 transform:translateZ(-8px);
             }
             .page-asset .abk-shelf-pages::before{
-                content:"";position:absolute;left:0;right:0;bottom:0;height:12px;z-index:2;
-                border-radius:0 0 12px 0;
+                content:"";position:absolute;left:-10px;right:0;bottom:0;height:16px;z-index:2;
+                border-radius:0 0 3px 0;
                 background:
-                    repeating-linear-gradient(to bottom,#fdfbf5 0 1px,#eee4d2 1px 2px),
-                    linear-gradient(90deg,#fbf8f2,#eee3d0);
-                box-shadow:inset 0 3px 5px rgba(58,36,18,.18);
+                    linear-gradient(180deg,rgba(255,255,255,.05) 0%,rgba(83,51,27,.10) 24%,rgba(47,26,12,.24) 60%,rgba(22,10,3,.44) 100%),
+                    repeating-linear-gradient(to bottom,#fbf8f0 0 1px,#e9dfcc 1px 2px),
+                    linear-gradient(90deg,#f6f1e6,#e4d8c2);
+                box-shadow:
+                    inset 0 3px 7px rgba(39,21,9,.46),
+                    inset 0 -3px 0 #2b0f13,
+                    inset 10px 0 0 #341316,
+                    inset -3px 0 0 #260d10,
+                    0 4px 8px rgba(28,14,6,.18);
             }
             .page-asset .abk-shelf-pages::after{
-                content:"";position:absolute;right:0;top:0;bottom:0;width:10px;
-                border-radius:0 10px 10px 0;
-                background:linear-gradient(90deg,rgba(255,255,255,.22),rgba(92,56,34,.24));
+                content:"";position:absolute;right:0;top:0;bottom:0;width:11px;
+                border-radius:0 10px 3px 0;
+                background:
+                    linear-gradient(90deg,rgba(255,255,255,.28),rgba(255,255,255,.05) 28%,rgba(78,45,25,.16) 64%,rgba(41,20,8,.34));
+                box-shadow:inset 0 -3px 0 #260d10,inset -3px 0 0 #260d10;
             }
             .page-asset .abk-shelf-cover{
-                position:absolute;inset:0;z-index:2;border-radius:3px 8px 8px 3px;
-                box-shadow:0 22px 34px -14px rgba(35,17,10,.52), 0 3px 5px rgba(35,17,10,.20);
+                position:absolute;left:0;right:-37px;top:2px;bottom:-12px;z-index:2;width:auto;border-radius:3px;
+                box-shadow:
+                    0 22px 34px -14px rgba(35,17,10,.56),
+                    -7px 10px 18px -14px rgba(35,17,10,.42),
+                    0 3px 5px rgba(35,17,10,.22),
+                    inset 0 1px 0 rgba(255,238,205,.14),
+                    inset 0 -5px 9px rgba(0,0,0,.52),
+                    inset 0 -1px 0 rgba(228,191,128,.22),
+                    inset 4px 0 8px rgba(0,0,0,.34);
                 overflow:hidden;
+            }
+            .page-asset .abk-shelf-spine{
+                position:absolute;left:-3px;top:-1px;bottom:-26px;width:14px;z-index:4;
+                border-radius:6px 0 0 3px;pointer-events:none;
+                background:
+                    linear-gradient(90deg,rgba(0,0,0,.72) 0 2px,rgba(0,0,0,0) 2px),
+                    radial-gradient(70% 22% at 18% 10%,rgba(255,236,208,.14),transparent 62%),
+                    linear-gradient(90deg,#16070a 0%,#2c0f13 10%,#542126 30%,#76363a 45%,#5b252a 62%,#2b0e12 84%,#120405 100%);
+                box-shadow:
+                    inset 0 0 0 1px rgba(226,190,128,.14),
+                    inset -2px 0 0 rgba(0,0,0,.62),
+                    inset 3px 0 7px rgba(255,228,190,.08),
+                    7px 0 14px -7px rgba(0,0,0,.72),
+                    -4px 0 8px -6px rgba(0,0,0,.50);
+                transform:translateZ(9px);
+            }
+            .page-asset .abk-shelf-spine::before{
+                content:"";position:absolute;right:4px;top:9px;bottom:9px;width:1px;
+                background:linear-gradient(180deg,rgba(226,190,128,0),rgba(226,190,128,.30) 12%,rgba(226,190,128,.13) 82%,rgba(226,190,128,0));
+            }
+            .page-asset .abk-shelf-spine::after{
+                content:"";position:absolute;left:0;right:0;bottom:0;height:8px;z-index:3;pointer-events:none;
+                border-radius:0 0 3px 3px;
+                background:
+                    repeating-linear-gradient(90deg,rgba(255,238,212,.03) 0 1px,rgba(0,0,0,.03) 1px 3px),
+                    linear-gradient(180deg,#8a4549 0%,#5a252a 24%,#311115 64%,#170607 100%);
+                box-shadow:
+                    inset 0 1px 0 rgba(255,232,196,.35),
+                    inset 0 -1px 0 rgba(0,0,0,.46),
+                    inset -3px 0 4px rgba(0,0,0,.30);
+            }
+            .page-asset .abk-shelf-cover::after{
+                content:"";position:absolute;left:12.7%;top:0;bottom:0;width:5px;z-index:6;pointer-events:none;
+                background:linear-gradient(90deg,rgba(0,0,0,.08),rgba(0,0,0,.62) 48%,rgba(0,0,0,.24) 100%);
+                box-shadow:inset 1px 0 0 rgba(234,200,143,.13), 1px 0 0 rgba(0,0,0,.24);
             }
             .page-asset .abk-cover{
                 position:relative;isolation:isolate;display:block;width:100%;height:100%;
@@ -21847,10 +21929,16 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     linear-gradient(145deg,#391a20 0%,#4e2024 34%,#5b2728 58%,#3a1519 100%);
                 color:#e7c992;
             }
+            .page-asset .abk-shelf-cover.abk-cover{position:absolute;width:auto;height:auto}
             .page-asset .abk-cover::before{
-                content:"";position:absolute;left:0;top:0;bottom:0;width:11%;z-index:1;
-                background:linear-gradient(90deg,rgba(0,0,0,.44),rgba(255,255,255,.04) 38%,rgba(0,0,0,.38) 72%,rgba(255,255,255,.02));
-                box-shadow:inset -1px 0 0 rgba(220,184,118,.28), 1px 0 0 rgba(0,0,0,.36);
+                content:"";position:absolute;left:0;top:0;bottom:0;width:13%;z-index:1;
+                background:
+                    linear-gradient(90deg,rgba(8,3,4,.76) 0%,rgba(24,9,11,.48) 8%,rgba(255,221,177,.06) 18%,rgba(255,226,185,.10) 30%,rgba(88,37,40,.56) 44%,rgba(30,11,14,.88) 72%,rgba(12,4,6,.94) 100%);
+                box-shadow:
+                    inset -2px 0 0 rgba(226,190,128,.16),
+                    inset 3px 0 6px rgba(0,0,0,.46),
+                    8px 0 16px -8px rgba(0,0,0,.78);
+                border-radius:3px 0 0 3px;
             }
             .page-asset .abk-cover::after{
                 content:"";position:absolute;right:0;top:0;bottom:0;width:5%;z-index:1;
@@ -21943,7 +22031,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 color:rgba(240,212,161,.70)
             }
             .page-asset .abk-shelf-ledge{
-                position:relative;z-index:1;width:302px;height:18px;margin:-3px auto 0;
+                position:relative;z-index:1;width:302px;height:18px;margin:28px auto 0;
                 background:
                     radial-gradient(58% 55% at 50% 12%, rgba(132,91,51,.08), transparent 72%),
                     radial-gradient(64% 92% at 50% 48%, rgba(52,29,15,.18), transparent 73%);
@@ -22041,14 +22129,16 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 box-shadow:0 60px 116px -20px rgba(0,0,0,.80), 0 22px 44px rgba(0,0,0,.46), inset 2px 0 0 rgba(224,184,116,.10), inset 0 0 0 1px rgba(231,194,130,.18);
                 transform-style:preserve-3d;
                 perspective:2400px;
+                touch-action:pan-y;
+                -webkit-user-select:none;user-select:none;
             }
             #assetBookOverlay .abk-reader-book::before{
                 content:"";position:absolute;right:6px;top:6px;bottom:12px;width:32px;z-index:1;
                 border-radius:0 11px 11px 0;
                 background:
                     linear-gradient(180deg,rgba(58,36,18,.12) 0%,rgba(58,36,18,0) 16%,rgba(58,36,18,0) 84%,rgba(58,36,18,.12) 100%),
-                    repeating-linear-gradient(to right,#fdfbf6 0 1px,#eee4d3 1px 2.4px),
-                    linear-gradient(90deg,#fbf6ec,#e3d7c3);
+                    repeating-linear-gradient(to right,#ffffff 0 1px,#eee4dd 1px 2.4px),
+                    linear-gradient(90deg,#fffdfc,#f3ece5);
                 box-shadow:
                     inset 4px 0 9px rgba(70,45,24,.30),
                     inset -2px 0 0 rgba(255,255,255,.56),
@@ -22060,8 +22150,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 border-radius:0 0 12px 12px;
                 background:
                     linear-gradient(90deg,rgba(58,36,18,.12) 0%,rgba(58,36,18,0) 14%,rgba(58,36,18,0) 86%,rgba(58,36,18,.12) 100%),
-                    repeating-linear-gradient(to bottom,#fdfbf6 0 1px,#eee4d3 1px 2.4px),
-                    linear-gradient(180deg,#fbf6ec,#e3d7c3);
+                    repeating-linear-gradient(to bottom,#ffffff 0 1px,#eee4dd 1px 2.4px),
+                    linear-gradient(180deg,#fffdfc,#f3ece5);
                 box-shadow:
                     inset 0 4px 9px rgba(70,45,24,.26),
                     inset 0 -2px 0 rgba(255,255,255,.42),
@@ -22084,8 +22174,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 border:1px solid rgba(190,146,84,.46);
                 background:
                     radial-gradient(130% 40% at 10% 0%, rgba(255,255,255,.66), transparent 52%),
-                    repeating-linear-gradient(0deg, rgba(110,92,68,.018) 0 1px, transparent 1px 5px),
-                    linear-gradient(150deg,#fbf8f0 0%,#f6f0e3 56%,#eee6d6 100%);
+                    repeating-linear-gradient(0deg, rgba(118,34,47,.018) 0 1px, transparent 1px 5px),
+                    linear-gradient(150deg,#ffffff 0%,#faf7f4 56%,#f2ebe6 100%);
                 box-shadow:
                     inset 0 0 0 3px rgba(255,252,244,.32),
                     inset -8px 0 14px -13px rgba(80,45,20,.35),
@@ -22141,17 +22231,12 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;
                 border-radius:1px 8px 8px 1px;
                 background:
-                    radial-gradient(118% 90% at 16% 0%, rgba(255,255,255,.76) 0%, rgba(255,255,255,0) 47%),
-                    repeating-linear-gradient(0deg, rgba(110,92,68,.020) 0 1px, transparent 1px 26px),
-                    repeating-linear-gradient(0deg, rgba(110,92,68,.012) 0 1px, transparent 1px 5px),
-                    repeating-linear-gradient(112deg, rgba(255,255,255,.036) 0 1px, transparent 1px 6px),
-                    linear-gradient(90deg, transparent 0 14px, rgba(146,72,54,.060) 14px 15px, transparent 15px 100%),
-                    linear-gradient(90deg, rgba(101,66,35,.07) 0%, rgba(101,66,35,0) 6.5%),
-                    linear-gradient(145deg,#fdfcf9 0%,#f9f6ee 46%,#f2ecdf 100%);
+                    radial-gradient(118% 86% at 18% 0%, rgba(118,34,47,.045) 0%, rgba(255,255,255,0) 46%),
+                    linear-gradient(180deg,#ffffff 0%,#fffdfc 100%);
                 box-shadow:
-                    inset 10px 0 24px -17px rgba(74,44,20,.52),
-                    inset -2px 0 0 rgba(199,161,105,.20),
-                    inset 0 0 0 1px rgba(128,95,58,.10);
+                    inset 10px 0 24px -18px rgba(74,28,35,.34),
+                    inset -2px 0 0 rgba(168,122,69,.14),
+                    inset 0 0 0 1px rgba(118,34,47,.08);
                 transform-origin:left center;
                 backface-visibility:hidden;-webkit-backface-visibility:hidden;
                 will-change:transform;
@@ -22177,92 +22262,93 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 display:flex;align-items:center;justify-content:space-between;gap:10px;
             }
             #assetBookOverlay .abk-page-kicker{
-                font-size:7.5px;line-height:1.3;letter-spacing:.19em;color:#9a7a54;font-weight:700;
+                font-size:7.5px;line-height:1.3;letter-spacing:.19em;color:#8a3038;font-weight:700;
                 text-transform:uppercase;
             }
             #assetBookOverlay .abk-page-year{
-                font-size:9px;line-height:1;letter-spacing:.10em;color:#a58a68;font-variant-numeric:tabular-nums;
+                font-size:9px;line-height:1;letter-spacing:.10em;color:#a87a45;font-variant-numeric:tabular-nums;
             }
             #assetBookOverlay .abk-page-title{
                 margin:7px 0 0;font-family:"Songti SC","STSong","Noto Serif SC",serif;
-                font-size:24px;line-height:1.12;letter-spacing:.03em;color:#2e2118;font-weight:600;
+                font-size:24px;line-height:1.12;letter-spacing:.03em;color:#2b211d;font-weight:600;
             }
             #assetBookOverlay .abk-page-sub{
-                margin-top:5px;font-size:9px;line-height:1.55;letter-spacing:.04em;color:#8c7762;
+                margin-top:5px;font-size:9px;line-height:1.55;letter-spacing:.04em;color:#7d6658;
             }
             #assetBookOverlay .abk-page-foot{
                 flex:0 0 auto;height:30px;padding:0 17px 0 21px;
                 display:flex;align-items:center;justify-content:space-between;
-                border-top:1px solid rgba(126,93,58,.12);
-                color:#a38b73;font-size:7px;letter-spacing:.12em;
+                border-top:1px solid rgba(118,34,47,.10);
+                color:#9a8070;font-size:7px;letter-spacing:.12em;
             }
             #assetBookOverlay .abk-page-foot b{
-                color:#7f664e;font-size:8px;letter-spacing:.08em;font-weight:600;
+                color:#76222f;font-size:8px;letter-spacing:.08em;font-weight:600;
                 font-variant-numeric:tabular-nums;
             }
             #assetBookOverlay .abk-rule{
                 height:1px;margin:12px 0 13px;
-                background:linear-gradient(90deg,rgba(151,116,73,.32),rgba(151,116,73,.10) 58%,transparent);
+                background:linear-gradient(90deg,rgba(118,34,47,.34),rgba(168,122,69,.14) 58%,transparent);
             }
             #assetBookOverlay .abk-hero{
-                position:relative;padding:14px 15px 13px;border-radius:12px;overflow:hidden;
+                position:relative;padding:14px 15px 13px;border-radius:14px;overflow:hidden;
                 background:
-                    radial-gradient(100% 100% at 0% 0%, rgba(255,255,255,.26), transparent 48%),
-                    linear-gradient(145deg,#f4ead9 0%,#eee0cc 100%);
-                border:1px solid rgba(145,110,68,.16);
-                box-shadow:inset 0 1px 0 rgba(255,255,255,.60);
+                    radial-gradient(100% 100% at 0% 0%, rgba(118,34,47,.055), transparent 48%),
+                    #ffffff;
+                border:1px solid #ece2df;
+                box-shadow:0 10px 24px -16px rgba(74,28,35,.22), inset 0 1px 0 rgba(255,255,255,.8);
             }
             #assetBookOverlay .abk-hero-label{
                 display:flex;align-items:center;justify-content:space-between;gap:10px;
-                font-size:8px;letter-spacing:.10em;color:#94795d;font-weight:600;
+                font-size:8px;letter-spacing:.10em;color:#76222f;font-weight:600;
             }
-            #assetBookOverlay .abk-hero-label em{font-style:normal;font-size:7px;letter-spacing:.14em;color:#ad9478}
+            #assetBookOverlay .abk-hero-label em{font-style:normal;font-size:7px;letter-spacing:.14em;color:#a87a45}
             #assetBookOverlay .abk-moneyline{
                 display:flex;align-items:baseline;gap:4px;margin-top:8px;
-                color:#2f2218;font-variant-numeric:tabular-nums;
+                color:#2b211d;font-variant-numeric:tabular-nums;
             }
             #assetBookOverlay .abk-moneyline small{
-                font-family:"Songti SC","STSong",serif;font-size:14px;line-height:1;color:#8f6d43;
+                font-family:"Songti SC","STSong",serif;font-size:14px;line-height:1;color:#a87a45;
             }
             #assetBookOverlay .abk-moneyline b{
                 font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:31px;line-height:1;
                 letter-spacing:-.015em;font-weight:600;
             }
-            #assetBookOverlay .abk-moneyline.is-neg b{color:#a84338}
+            #assetBookOverlay .abk-moneyline.is-neg b{color:#2f7d5c}
             #assetBookOverlay .abk-hero-note{
-                margin-top:7px;font-size:8px;line-height:1.5;color:#9c8570;
+                margin-top:7px;font-size:8px;line-height:1.5;color:#7d6658;
             }
-            #assetBookOverlay .abk-hero-note b{color:#7d5b34;font-weight:650}
+            #assetBookOverlay .abk-hero-note b{color:#76222f;font-weight:650}
             #assetBookOverlay .abk-metric-grid{
                 display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px;
             }
             #assetBookOverlay .abk-metric{
-                min-width:0;padding:9px 9px 8px;border-radius:9px;
-                background:rgba(255,252,246,.58);border:1px solid rgba(141,107,67,.13);
+                min-width:0;padding:9px 9px 8px;border-radius:11px;
+                background:#ffffff;border:1px solid #ece2df;
+                box-shadow:0 8px 18px -15px rgba(74,28,35,.20);
             }
             #assetBookOverlay .abk-metric span{
-                display:block;font-size:7.5px;line-height:1.2;letter-spacing:.05em;color:#9b8470;white-space:nowrap;
+                display:block;font-size:7.5px;line-height:1.2;letter-spacing:.05em;color:#8a7466;white-space:nowrap;
                 overflow:hidden;text-overflow:ellipsis;
             }
             #assetBookOverlay .abk-metric b{
-                display:block;margin-top:5px;font-size:13px;line-height:1.15;color:#3a2a1e;
+                display:block;margin-top:5px;font-size:13px;line-height:1.15;color:#2b211d;
                 font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
                 font-weight:680;
             }
             #assetBookOverlay .abk-metric em{
-                display:block;margin-top:3px;font-style:normal;font-size:7px;line-height:1.2;color:#a38b74;
+                display:block;margin-top:3px;font-style:normal;font-size:7px;line-height:1.2;color:#9a8070;
                 white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
             }
-            #assetBookOverlay .abk-metric b.is-down{color:#ad4a3f}
-            #assetBookOverlay .abk-metric b.is-up{color:#2f7655}
+            #assetBookOverlay .abk-metric b.is-up{color:#a53b4f}
+            #assetBookOverlay .abk-metric b.is-down{color:#2f7d5c}
             #assetBookOverlay .abk-sec-head{
                 display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 8px;
             }
             #assetBookOverlay .abk-sec-title{
                 font-family:"Songti SC","STSong",serif;font-size:11px;line-height:1.2;letter-spacing:.05em;
-                color:#5a422d;font-weight:600;
+                color:#5a1d27;font-weight:600;
             }
-            #assetBookOverlay .abk-sec-note{font-size:7.5px;line-height:1.2;color:#a38b74;letter-spacing:.03em}
+            #assetBookOverlay .abk-sec-note{font-size:7.5px;line-height:1.2;color:#9a8070;letter-spacing:.03em}
             #assetBookOverlay .abk-comp-list{
                 display:flex;flex-direction:column;gap:7px;
             }
@@ -22270,300 +22356,272 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 display:grid;grid-template-columns:48px minmax(0,1fr) 62px;gap:8px;align-items:center;
             }
             #assetBookOverlay .abk-comp-name{
-                font-size:8.5px;line-height:1.2;color:#6f5842;letter-spacing:.02em;white-space:nowrap;
+                font-size:8.5px;line-height:1.2;color:#5a4236;letter-spacing:.02em;white-space:nowrap;
             }
             #assetBookOverlay .abk-comp-track{
-                height:5px;border-radius:99px;background:rgba(104,78,50,.09);overflow:hidden;
+                height:5px;border-radius:99px;background:rgba(118,34,47,.08);overflow:hidden;
             }
             #assetBookOverlay .abk-comp-track i{
                 display:block;height:100%;border-radius:99px;min-width:2px;
                 box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
             }
             #assetBookOverlay .abk-comp-value{
-                text-align:right;font-size:8.5px;line-height:1.2;color:#4f3926;font-variant-numeric:tabular-nums;
+                text-align:right;font-size:8.5px;line-height:1.2;color:#433025;font-variant-numeric:tabular-nums;
                 white-space:nowrap;
             }
             #assetBookOverlay .abk-comp-value em{
-                display:block;margin-top:2px;font-style:normal;font-size:7px;color:#9d8570;
+                display:block;margin-top:2px;font-style:normal;font-size:7px;color:#9a8070;
             }
             #assetBookOverlay .abk-report-strip{
                 margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;
             }
             #assetBookOverlay .abk-report-cell{
-                padding:9px 10px;border-radius:9px;border:1px solid rgba(148,112,70,.12);
-                background:rgba(248,240,227,.54);
+                padding:9px 10px;border-radius:11px;border:1px solid #ece2df;
+                background:#ffffff;
+                box-shadow:0 8px 18px -15px rgba(74,28,35,.18);
             }
             #assetBookOverlay .abk-report-cell span{
-                display:block;font-size:7.5px;color:#9c8570;letter-spacing:.04em;
+                display:block;font-size:7.5px;color:#8a7466;letter-spacing:.04em;
             }
             #assetBookOverlay .abk-report-cell b{
-                display:block;margin-top:5px;font-size:12px;line-height:1.15;color:#4a3421;
+                display:block;margin-top:5px;font-size:12px;line-height:1.15;color:#2b211d;
                 font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
             }
-            #assetBookOverlay .abk-report-cell b.is-up{color:#2f7655}
-            #assetBookOverlay .abk-report-cell b.is-down{color:#ac4b40}
+            #assetBookOverlay .abk-report-cell b.is-up{color:#a53b4f}
+            #assetBookOverlay .abk-report-cell b.is-down{color:#2f7d5c}
             #assetBookOverlay .abk-page-note{
-                margin-top:10px;padding-top:8px;border-top:1px dashed rgba(135,100,62,.18);
-                font-size:7.5px;line-height:1.55;color:#a18a75;
+                margin-top:10px;padding-top:8px;border-top:1px dashed rgba(118,34,47,.16);
+                font-size:7.5px;line-height:1.55;color:#8a7466;
             }
-            #assetBookOverlay .abk-page-note b{color:#7e6143;font-weight:600}
+            #assetBookOverlay .abk-page-note b{color:#76222f;font-weight:600}
 
             /* 分类页 */
             #assetBookOverlay .abk-group-hero{
-                display:flex;align-items:center;gap:10px;padding:12px 12px 11px;border-radius:11px;
-                background:rgba(255,252,246,.58);border:1px solid rgba(141,107,67,.14);
+                display:flex;align-items:center;gap:11px;padding:13px 13px;border-radius:14px;
+                background:#ffffff;border:1px solid #ece2df;
                 position:relative;overflow:hidden;
+                box-shadow:0 10px 22px -16px rgba(74,28,35,.22), inset 0 1px 0 rgba(255,255,255,.8);
             }
             #assetBookOverlay .abk-group-hero::before{
-                content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--abk-tone,#9b7a51);
+                content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--abk-tone,#76222f);
             }
             #assetBookOverlay .abk-group-icon{
-                width:30px;height:30px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
-                color:var(--abk-tone,#9b7a51);background:rgba(255,255,255,.48);
-                border:1px solid color-mix(in srgb, var(--abk-tone,#9b7a51) 20%, transparent);
+                width:32px;height:32px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+                color:var(--abk-tone,#76222f);background:rgba(118,34,47,.06);
+                border:1px solid color-mix(in srgb, var(--abk-tone,#76222f) 20%, transparent);
                 font-size:13px;
             }
             #assetBookOverlay .abk-group-id{min-width:0;flex:1}
             #assetBookOverlay .abk-group-id span{
-                display:block;font-size:7px;letter-spacing:.16em;color:#a18a75;font-weight:650;
+                display:block;font-size:7px;letter-spacing:.16em;color:#9a8070;font-weight:650;
             }
             #assetBookOverlay .abk-group-id b{
-                display:block;margin-top:4px;font-family:"Songti SC","STSong",serif;font-size:16px;line-height:1.1;
-                color:#3c2a1d;font-weight:600;letter-spacing:.05em;
+                display:block;margin-top:5px;font-family:"Songti SC","STSong",serif;font-size:22px;line-height:1;
+                color:#2b211d;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;
             }
+            #assetBookOverlay .abk-group-id b.is-liab{color:#a53b4f}
             #assetBookOverlay .abk-group-share{text-align:right;flex:0 0 auto}
             #assetBookOverlay .abk-group-share b{
-                display:block;font-size:13px;line-height:1.1;color:var(--abk-tone,#9b7a51);font-variant-numeric:tabular-nums;
+                display:block;font-size:13px;line-height:1.1;color:var(--abk-tone,#76222f);font-variant-numeric:tabular-nums;
             }
-            #assetBookOverlay .abk-group-share span{display:block;margin-top:3px;font-size:7px;color:#9f8872}
+            #assetBookOverlay .abk-group-share span{display:block;margin-top:3px;font-size:7px;color:#9a8070}
             #assetBookOverlay .abk-group-amount{
-                display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:9px;
+                display:flex;align-items:baseline;justify-content:flex-end;gap:10px;margin-top:9px;
             }
-            #assetBookOverlay .abk-group-amount b{
-                font-family:"Songti SC","STSong",serif;font-size:25px;line-height:1;color:#332317;
-                font-variant-numeric:tabular-nums;font-weight:600;
-            }
-            #assetBookOverlay .abk-group-amount b.is-liab{color:#a5453d}
-            #assetBookOverlay .abk-group-amount span{font-size:8px;color:#9d8570}
-            #assetBookOverlay .abk-record-list{margin-top:10px;border-top:1px solid rgba(131,96,59,.12)}
+            #assetBookOverlay .abk-group-amount span{font-size:8px;letter-spacing:.04em;color:#9a8070}
+            #assetBookOverlay .abk-record-list{display:grid;gap:7px;margin-top:12px;border-top:0}
             #assetBookOverlay .abk-record-row{
-                display:flex;align-items:center;gap:8px;padding:9px 1px;border-bottom:1px solid rgba(131,96,59,.10);
+                display:flex;align-items:center;gap:8px;padding:10px 11px;border-radius:12px;
+                background:#ffffff;border:1px solid #ece2df;
+                box-shadow:0 8px 18px -15px rgba(74,28,35,.18);
             }
             #assetBookOverlay .abk-record-dot{
-                width:5px;height:5px;border-radius:50%;flex:0 0 auto;background:var(--abk-tone,#9b7a51);
-                opacity:.55;
+                width:5px;height:5px;border-radius:50%;flex:0 0 auto;background:var(--abk-tone,#76222f);
+                opacity:.62;
             }
             #assetBookOverlay .abk-record-main{min-width:0;flex:1}
             #assetBookOverlay .abk-record-main b{
-                display:block;font-size:11px;line-height:1.25;color:#3f2d20;font-weight:600;
+                display:block;font-size:11px;line-height:1.25;color:#33261f;font-weight:600;
                 white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
             }
             #assetBookOverlay .abk-record-main em{
-                display:block;margin-top:3px;font-style:normal;font-size:7.5px;line-height:1.2;color:#a08a74;
+                display:block;margin-top:3px;font-style:normal;font-size:7.5px;line-height:1.2;color:#9a8070;
                 white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
             }
             #assetBookOverlay .abk-record-amt{text-align:right;flex:0 0 auto}
             #assetBookOverlay .abk-record-amt b{
-                display:block;font-size:11px;line-height:1.2;color:#4b3522;font-variant-numeric:tabular-nums;font-weight:650;
+                display:block;font-size:11px;line-height:1.2;color:#33261f;font-variant-numeric:tabular-nums;font-weight:650;
             }
-            #assetBookOverlay .abk-record-amt b.is-liab{color:#a5453d}
-            #assetBookOverlay .abk-record-amt em{display:block;margin-top:3px;font-style:normal;font-size:7px;color:#a18a75}
+            #assetBookOverlay .abk-record-amt b.is-liab{color:#a53b4f}
+            #assetBookOverlay .abk-record-amt em{display:block;margin-top:3px;font-style:normal;font-size:7px;color:#9a8070}
             #assetBookOverlay .abk-empty{
-                padding:24px 12px;text-align:center;color:#a28b75;font-size:9px;line-height:1.7;
+                padding:24px 12px;text-align:center;color:#9a8070;font-size:9px;line-height:1.7;
             }
             #assetBookOverlay .abk-empty b{
-                display:block;font-family:"Songti SC","STSong",serif;font-size:14px;color:#6f563e;margin-bottom:5px;font-weight:600;
+                display:block;font-family:"Songti SC","STSong",serif;font-size:14px;color:#76222f;margin-bottom:5px;font-weight:600;
             }
             #assetBookOverlay .abk-hold-strip{
-                margin-top:12px;padding:10px 11px;border-radius:10px;
-                background:linear-gradient(145deg,rgba(238,230,247,.64),rgba(246,240,250,.48));
-                border:1px solid rgba(92,86,196,.14);
+                margin-top:12px;padding:10px 11px;border-radius:12px;
+                background:linear-gradient(145deg,rgba(118,34,47,.055),rgba(168,122,69,.055));
+                border:1px solid rgba(118,34,47,.14);
             }
             #assetBookOverlay .abk-hold-strip-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-            #assetBookOverlay .abk-hold-strip-head span{font-size:7.5px;letter-spacing:.12em;color:#7e73a8;font-weight:650}
-            #assetBookOverlay .abk-hold-strip-head b{font-size:8px;color:#8572a0}
+            #assetBookOverlay .abk-hold-strip-head span{font-size:7.5px;letter-spacing:.12em;color:#76222f;font-weight:650}
+            #assetBookOverlay .abk-hold-strip-head b{font-size:8px;color:#a87a45}
             #assetBookOverlay .abk-hold-strip-main{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:7px}
             #assetBookOverlay .abk-hold-strip-main b{
-                font-family:"Songti SC","STSong",serif;font-size:19px;line-height:1;color:#4d4384;font-variant-numeric:tabular-nums;
+                font-family:"Songti SC","STSong",serif;font-size:19px;line-height:1;color:#4a151d;font-variant-numeric:tabular-nums;
             }
-            #assetBookOverlay .abk-hold-strip-main span{font-size:8px;color:#8e80a6}
+            #assetBookOverlay .abk-hold-strip-main span{font-size:8px;color:#7d6658}
             #assetBookOverlay .abk-hold-strip-foot{
-                margin-top:7px;font-size:7px;line-height:1.5;color:#9586a8;
+                margin-top:7px;font-size:7px;line-height:1.5;color:#7d6658;
             }
             #assetBookOverlay .abk-hold-index{
-                display:none;margin-top:13px;border-top:1px dashed rgba(132,95,56,.18);padding-top:9px;
+                display:none;margin-top:13px;border-top:1px dashed rgba(118,34,47,.16);padding-top:9px;
             }
             #assetBookOverlay .abk-hold-index-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}
-            #assetBookOverlay .abk-hold-index-head span{font-size:6.6px;letter-spacing:.15em;color:#9b8161;font-weight:650}
-            #assetBookOverlay .abk-hold-index-head b{font-size:7px;color:#a18a75;font-weight:500}
+            #assetBookOverlay .abk-hold-index-head span{font-size:6.6px;letter-spacing:.15em;color:#76222f;font-weight:650}
+            #assetBookOverlay .abk-hold-index-head b{font-size:7px;color:#9a8070;font-weight:500}
             #assetBookOverlay .abk-hold-index-row{
                 display:grid;grid-template-columns:22px minmax(0,1fr) auto 34px;align-items:center;gap:7px;
-                padding:5px 0;border-bottom:1px solid rgba(140,105,68,.08);
+                padding:5px 0;border-bottom:1px solid rgba(118,34,47,.07);
             }
-            #assetBookOverlay .abk-hold-index-row .no{font-size:7px;color:#ab9277;font-variant-numeric:tabular-nums}
-            #assetBookOverlay .abk-hold-index-row .nm{font-size:9.5px;color:#4b3826;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-            #assetBookOverlay .abk-hold-index-row .nm em{font-style:normal;font-size:6.8px;color:#a38c74;font-weight:400;margin-left:4px}
-            #assetBookOverlay .abk-hold-index-row b{font-size:8.5px;color:#5b4632;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
-            #assetBookOverlay .abk-hold-index-row i{font-style:normal;font-size:7.5px;color:#9a815f;text-align:right;font-variant-numeric:tabular-nums}
+            #assetBookOverlay .abk-hold-index-row .no{font-size:7px;color:#a87a45;font-variant-numeric:tabular-nums}
+            #assetBookOverlay .abk-hold-index-row .nm{font-size:9.5px;color:#33261f;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+            #assetBookOverlay .abk-hold-index-row .nm em{font-style:normal;font-size:6.8px;color:#9a8070;font-weight:400;margin-left:4px}
+            #assetBookOverlay .abk-hold-index-row b{font-size:8.5px;color:#433025;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+            #assetBookOverlay .abk-hold-index-row i{font-style:normal;font-size:7.5px;color:#76222f;text-align:right;font-variant-numeric:tabular-nums}
             @media (min-height:880px){
                 #assetBookOverlay .abk-hold-index{display:block}
             }
 
             /* 持仓页 */
-            #assetBookOverlay .abk-stock-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-            #assetBookOverlay .abk-stock-head span{font-size:7px;letter-spacing:.17em;color:#9e845f;font-weight:650}
-            #assetBookOverlay .abk-stock-head em{font-style:normal;font-size:7.5px;color:#a38c74}
-            #assetBookOverlay .abk-stock-id{display:flex;align-items:center;gap:10px;margin-top:10px}
-            #assetBookOverlay .abk-stock-mono{
-                width:39px;height:39px;border-radius:9px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
-                background:linear-gradient(145deg,#4a1d22,#2c1216);color:#eed3a2;
-                font-family:"Songti SC","STSong",serif;font-size:17px;
+            #assetBookOverlay .abk-page-title{display:flex;align-items:center;gap:9px;}
+            #assetBookOverlay .abk-page-avatar{
+                width:31px;height:31px;border-radius:9px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+                background:linear-gradient(145deg,#76222f,#4a151d);color:#eed3a2;
+                font-family:"Songti SC","STSong",serif;font-size:15px;line-height:1;
                 box-shadow:inset 0 0 0 1px rgba(223,188,126,.28),0 5px 10px -5px rgba(42,20,12,.45);
             }
-            #assetBookOverlay .abk-stock-idmain{min-width:0;flex:1}
-            #assetBookOverlay .abk-stock-name{
-                font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:20px;line-height:1.15;color:#2d1f15;
-                font-weight:600;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+            #assetBookOverlay .abk-stock-page{background:#fff;border-radius:12px;min-height:100%;}
+            #assetBookOverlay .abk-stock-hero{
+                display:flex;justify-content:space-between;align-items:flex-end;gap:12px;
+                padding:2px 0 13px;border-bottom:1px solid #ece2df;
             }
-            #assetBookOverlay .abk-stock-meta{margin-top:4px;font-size:8px;line-height:1.2;color:#a18a74;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-            #assetBookOverlay .abk-stock-tag{
-                flex:0 0 auto;padding:4px 7px;border-radius:99px;border:1px solid rgba(142,105,64,.18);
-                font-size:7px;color:#8f7352;letter-spacing:.12em;background:rgba(255,255,255,.40);
+            #assetBookOverlay .abk-hero-mv{min-width:0;flex:1;}
+            #assetBookOverlay .abk-hero-mv > span,
+            #assetBookOverlay .abk-hero-pnl > span{
+                display:block;font-size:7.5px;letter-spacing:.13em;color:#8a7466;font-weight:650;text-transform:uppercase;
             }
-            #assetBookOverlay .abk-stock-quote{
-                margin-top:10px;padding:10px 12px 9px;border-radius:11px;
-                background:
-                    radial-gradient(110% 120% at 100% 0%, rgba(255,255,255,.30), transparent 50%),
-                    linear-gradient(145deg,#f4ebe0 0%,#eee0d1 100%);
-                border:1px solid rgba(138,102,65,.15);
+            #assetBookOverlay .abk-hero-mv b{
+                display:block;margin-top:6px;font-family:"Songti SC","STSong","Noto Serif SC",serif;
+                font-size:25px;line-height:1;color:#2b211d;letter-spacing:-.01em;font-variant-numeric:tabular-nums;
             }
-            #assetBookOverlay .abk-quote-label{display:flex;align-items:center;justify-content:space-between;gap:8px}
-            #assetBookOverlay .abk-quote-label span{font-size:8px;letter-spacing:.10em;color:#9c8570}
-            #assetBookOverlay .abk-quote-label em{font-style:normal;font-size:7px;color:#a98a67}
-            #assetBookOverlay .abk-quote-price{display:flex;align-items:baseline;gap:3px;margin-top:5px}
-            #assetBookOverlay .abk-quote-price small{font-family:"Songti SC","STSong",serif;font-size:13px;color:#8c673e}
-            #assetBookOverlay .abk-quote-price b{
-                font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:30px;line-height:1;color:#2f2116;
-                font-variant-numeric:tabular-nums;letter-spacing:-.01em;
+            #assetBookOverlay .abk-hero-pnl{flex:0 0 auto;width:42%;text-align:right;padding-bottom:1px;}
+            #assetBookOverlay .abk-hero-pnl div{margin-top:5px;}
+            #assetBookOverlay .abk-hero-pnl b{display:block;font-size:13px;font-weight:650;color:#33261f;font-variant-numeric:tabular-nums;}
+            #assetBookOverlay .abk-hero-pnl em{font-style:normal;display:block;margin-top:2px;font-size:8px;color:#9a8070;}
+            #assetBookOverlay .abk-stock-compare{
+                display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:11px;
+                background:#ece2df;border:1px solid #ece2df;border-radius:13px;overflow:hidden;
             }
-            #assetBookOverlay .abk-quote-change{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:8px}
-            #assetBookOverlay .abk-quote-change b{font-weight:650;font-variant-numeric:tabular-nums}
-            #assetBookOverlay .abk-quote-change span{color:#a38c74}
-            #assetBookOverlay .abk-quote-change .is-up{color:#2f7655}
-            #assetBookOverlay .abk-quote-change .is-down{color:#ad4a3f}
-            #assetBookOverlay .abk-stock-grid{
-                display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin-top:9px;
-            }
-            #assetBookOverlay .abk-stock-cell{
-                display:flex;align-items:baseline;justify-content:space-between;gap:8px;
-                padding:6px 0;border-bottom:1px solid rgba(132,97,59,.11);
-            }
-            #assetBookOverlay .abk-stock-cell span{font-size:8px;line-height:1.2;color:#9e8771;white-space:nowrap}
-            #assetBookOverlay .abk-stock-cell b{
-                font-size:10px;line-height:1.2;color:#42301f;font-variant-numeric:tabular-nums;
-                white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;font-weight:650;
-            }
-            #assetBookOverlay .abk-stock-cell b.is-up{color:#2f7655}
-            #assetBookOverlay .abk-stock-cell b.is-down{color:#ad4a3f}
+            #assetBookOverlay .abk-compare-cell{background:#fff;padding:10px 12px;min-width:0;}
+            #assetBookOverlay .abk-compare-cell > span{display:block;font-size:7.5px;letter-spacing:.10em;color:#8a7466;}
+            #assetBookOverlay .abk-compare-cell > div{margin-top:6px;}
+            #assetBookOverlay .abk-compare-cell b{font-size:13.5px;line-height:1.2;color:#33261f;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;}
+            #assetBookOverlay .abk-compare-cell em{font-style:normal;display:block;margin-top:3px;font-size:7.5px;color:#9a8070;white-space:nowrap;}
             #assetBookOverlay .abk-position-block{
-                margin-top:10px;padding:9px 11px;border-radius:10px;
-                background:rgba(255,252,246,.52);border:1px solid rgba(139,104,66,.13);
+                margin-top:11px;padding:10px 12px;border-radius:12px;
+                background:#fff;border:1px solid #ece2df;
+                box-shadow:0 8px 18px -15px rgba(74,28,35,.18);
             }
             #assetBookOverlay .abk-position-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-            #assetBookOverlay .abk-position-head span{font-size:8px;letter-spacing:.08em;color:#8f765e}
-            #assetBookOverlay .abk-position-head b{font-size:13px;color:#4a3523;font-variant-numeric:tabular-nums}
-            #assetBookOverlay .abk-position-track{
-                height:6px;margin-top:8px;border-radius:99px;background:rgba(102,76,47,.10);overflow:hidden;
-            }
+            #assetBookOverlay .abk-position-head span{font-size:7.8px;letter-spacing:.08em;color:#7d6658}
+            #assetBookOverlay .abk-position-head b{font-size:13px;color:#33261f;font-variant-numeric:tabular-nums}
+            #assetBookOverlay .abk-position-track{height:6px;margin-top:8px;border-radius:99px;background:rgba(118,34,47,.08);overflow:hidden}
             #assetBookOverlay .abk-position-track i{
-                display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8e6b3e,#c4a06d);
+                display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#76222f,#a87a45);
                 box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
             }
             #assetBookOverlay .abk-position-foot{
                 display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;
-                font-size:7.5px;line-height:1.4;color:#a18a75;
+                font-size:7.5px;line-height:1.4;color:#9a8070;
             }
-            #assetBookOverlay .abk-stock-pnl{
-                margin-top:9px;display:flex;align-items:center;justify-content:space-between;gap:10px;
-                padding:8px 11px;border-radius:10px;background:rgba(244,235,220,.62);
-                border:1px solid rgba(140,104,66,.12);
-            }
-            #assetBookOverlay .abk-stock-pnl span{font-size:8px;color:#937b63;letter-spacing:.04em}
-            #assetBookOverlay .abk-stock-pnl b{font-size:17px;line-height:1;color:#3c2a1c;font-variant-numeric:tabular-nums}
-            #assetBookOverlay .abk-stock-pnl b.is-up{color:#2f7655}
-            #assetBookOverlay .abk-stock-pnl b.is-down{color:#ad4a3f}
-            #assetBookOverlay .abk-stock-pnl em{font-style:normal;font-size:8px;color:#a18a75;margin-left:5px}
             #assetBookOverlay .abk-stock-extra{
-                display:none;grid-template-columns:1fr 1fr;gap:0 14px;margin-top:12px;
-                border-top:1px dashed rgba(132,95,56,.18);padding-top:10px;
+                display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-top:12px;
+                border-top:1px dashed rgba(118,34,47,.16);padding-top:9px;
             }
-            #assetBookOverlay .abk-stock-extra>div{
-                display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 0;
+            #assetBookOverlay .abk-stock-extra > div{
+                display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #f1e8e3;
             }
-            #assetBookOverlay .abk-stock-extra span{font-size:7.5px;color:#a18a75;letter-spacing:.04em;white-space:nowrap}
-            #assetBookOverlay .abk-stock-extra b{font-size:10px;color:#5a4532;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+            #assetBookOverlay .abk-stock-extra span{font-size:7.8px;color:#8a7466;letter-spacing:.04em;white-space:nowrap}
+            #assetBookOverlay .abk-stock-extra b{font-size:10.5px;color:#33261f;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+            #assetBookOverlay .abk-stock-page .is-up{color:#a53b4f!important}
+            #assetBookOverlay .abk-stock-page .is-down{color:#2f7d5c!important}
             @media (min-height:880px){
                 #assetBookOverlay .abk-stock-extra{display:grid}
             }
 
             /* 年度页 */
             #assetBookOverlay .abk-annual-cover{
-                position:relative;padding:13px 14px 12px;border-radius:11px;overflow:hidden;
+                position:relative;padding:13px 14px 12px;border-radius:13px;overflow:hidden;
                 background:
-                    radial-gradient(90% 80% at 0% 0%, rgba(255,255,255,.28), transparent 50%),
-                    linear-gradient(145deg,#efe3cf,#e7d7bf);
-                border:1px solid rgba(140,104,66,.16);
+                    radial-gradient(90% 80% at 0% 0%, rgba(118,34,47,.06), transparent 50%),
+                    #ffffff;
+                border:1px solid #ece2df;
+                box-shadow:0 10px 22px -16px rgba(74,28,35,.22);
             }
             #assetBookOverlay .abk-annual-year{
                 position:absolute;right:10px;bottom:-8px;font-family:"Songti SC","STSong",serif;
-                font-size:52px;line-height:1;color:rgba(129,94,56,.16);letter-spacing:-.03em;pointer-events:none;
+                font-size:52px;line-height:1;color:rgba(168,122,69,.16);letter-spacing:-.03em;pointer-events:none;
             }
-            #assetBookOverlay .abk-annual-cover span{font-size:7.5px;letter-spacing:.16em;color:#9b805f;font-weight:650}
+            #assetBookOverlay .abk-annual-cover span{font-size:7.5px;letter-spacing:.16em;color:#76222f;font-weight:650}
             #assetBookOverlay .abk-annual-cover b{
                 display:block;margin-top:8px;font-family:"Songti SC","STSong","Noto Serif SC",serif;
-                font-size:23px;line-height:1.1;color:#332316;letter-spacing:.04em;font-weight:600;
+                font-size:23px;line-height:1.1;color:#2b211d;letter-spacing:.04em;font-weight:600;
             }
             #assetBookOverlay .abk-annual-cover em{
-                display:block;margin-top:5px;font-style:normal;font-size:8px;color:#9c8570;
+                display:block;margin-top:5px;font-style:normal;font-size:8px;color:#7d6658;
             }
             #assetBookOverlay .abk-annual-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:9px}
             #assetBookOverlay .abk-annual-metric{
-                padding:9px 10px;border-radius:9px;background:rgba(255,252,246,.54);border:1px solid rgba(141,107,67,.12);
+                padding:9px 10px;border-radius:11px;background:#ffffff;border:1px solid #ece2df;
+                box-shadow:0 8px 18px -15px rgba(74,28,35,.18);
             }
-            #assetBookOverlay .abk-annual-metric span{display:block;font-size:7.5px;color:#9b8470}
+            #assetBookOverlay .abk-annual-metric span{display:block;font-size:7.5px;color:#8a7466}
             #assetBookOverlay .abk-annual-metric b{
-                display:block;margin-top:5px;font-size:12px;line-height:1.15;color:#4a3421;
+                display:block;margin-top:5px;font-size:12px;line-height:1.15;color:#2b211d;
                 font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
             }
-            #assetBookOverlay .abk-annual-metric b.is-up{color:#2f7655}
-            #assetBookOverlay .abk-annual-metric b.is-down{color:#ac4b40}
+            #assetBookOverlay .abk-annual-metric b.is-up{color:#a53b4f}
+            #assetBookOverlay .abk-annual-metric b.is-down{color:#2f7d5c}
             #assetBookOverlay .abk-annual-table{margin-top:11px}
             #assetBookOverlay .abk-annual-th{
                 display:grid;grid-template-columns:54px minmax(0,1fr) minmax(0,1fr) 57px;gap:5px;
-                padding:0 1px 6px;border-bottom:1px solid rgba(132,97,59,.14);
-                font-size:6.8px;letter-spacing:.06em;color:#a18971;
+                padding:0 1px 6px;border-bottom:1px solid rgba(118,34,47,.14);
+                font-size:6.8px;letter-spacing:.06em;color:#9a8070;
             }
             #assetBookOverlay .abk-annual-th span:not(:first-child){text-align:right}
             #assetBookOverlay .abk-annual-row{
                 display:grid;grid-template-columns:54px minmax(0,1fr) minmax(0,1fr) 57px;gap:5px;align-items:center;
-                padding:7px 1px;border-bottom:1px solid rgba(132,97,59,.09);font-size:8px;
+                padding:7px 1px;border-bottom:1px solid rgba(118,34,47,.08);font-size:8px;
             }
-            #assetBookOverlay .abk-annual-row span:first-child{color:#67503a;font-weight:600;white-space:nowrap}
+            #assetBookOverlay .abk-annual-row span:first-child{color:#5a4236;font-weight:600;white-space:nowrap}
             #assetBookOverlay .abk-annual-row span:not(:first-child){
-                text-align:right;color:#806950;font-variant-numeric:tabular-nums;white-space:nowrap;
+                text-align:right;color:#7d6658;font-variant-numeric:tabular-nums;white-space:nowrap;
             }
-            #assetBookOverlay .abk-annual-row span:last-child.is-up{color:#2f7655}
-            #assetBookOverlay .abk-annual-row span:last-child.is-down{color:#ac4b40}
+            #assetBookOverlay .abk-annual-row span:last-child.is-up{color:#a53b4f}
+            #assetBookOverlay .abk-annual-row span:last-child.is-down{color:#2f7d5c}
             #assetBookOverlay .abk-annual-foot{
-                margin-top:10px;padding:9px 10px;border-radius:9px;background:rgba(242,232,217,.56);
-                border:1px solid rgba(141,107,67,.10);font-size:7.5px;line-height:1.65;color:#9b8370;
+                margin-top:10px;padding:9px 10px;border-radius:11px;background:rgba(118,34,47,.045);
+                border:1px solid rgba(118,34,47,.10);font-size:7.5px;line-height:1.65;color:#7d6658;
             }
-            #assetBookOverlay .abk-annual-foot b{color:#6e5136;font-weight:650}
+            #assetBookOverlay .abk-annual-foot b{color:#76222f;font-weight:650}
             #assetBookOverlay .abk-annual-empty{
-                padding:26px 10px;text-align:center;font-size:9px;line-height:1.7;color:#9e8770;
+                padding:26px 10px;text-align:center;font-size:9px;line-height:1.7;color:#9a8070;
             }
             #assetBookOverlay .abk-annual-empty b{
-                display:block;font-family:"Songti SC","STSong",serif;font-size:16px;color:#6c5239;margin-bottom:6px;
+                display:block;font-family:"Songti SC","STSong",serif;font-size:16px;color:#76222f;margin-bottom:6px;
             }
 
             /* 封底 */
@@ -22573,32 +22631,33 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             }
             #assetBookOverlay .abk-colophon-seal{
                 width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-                font-family:"Songti SC","STSong",serif;font-size:22px;color:#f0d5a1;
-                background:radial-gradient(circle at 34% 28%,#62302c,#32151a);
+                font-family:"Songti SC","STSong",serif;font-size:22px;color:#eed3a2;
+                background:radial-gradient(circle at 34% 28%,#76222f,#4a151d);
                 box-shadow:inset 0 0 0 1px rgba(234,201,141,.36),inset 0 0 0 5px rgba(234,201,141,.08),0 8px 16px -8px rgba(46,22,12,.45);
             }
             #assetBookOverlay .abk-colophon-kicker{
-                margin-top:15px;font-size:7px;letter-spacing:.20em;color:#a38b73;
+                margin-top:15px;font-size:7px;letter-spacing:.20em;color:#a87a45;
             }
             #assetBookOverlay .abk-colophon-title{
                 margin-top:10px;font-family:"Songti SC","STSong","Noto Serif SC",serif;
-                font-size:19px;line-height:1.35;color:#493322;letter-spacing:.05em;font-weight:600;
+                font-size:19px;line-height:1.35;color:#2b211d;letter-spacing:.05em;font-weight:600;
             }
             #assetBookOverlay .abk-colophon-text{
-                max-width:245px;margin-top:9px;font-size:8px;line-height:1.8;color:#957e68;
+                max-width:245px;margin-top:9px;font-size:8px;line-height:1.8;color:#7d6658;
             }
             #assetBookOverlay .abk-colophon-line{
                 width:38%;height:1px;margin:17px 0 14px;
-                background:linear-gradient(90deg,transparent,rgba(143,107,65,.38),transparent);
+                background:linear-gradient(90deg,transparent,rgba(118,34,47,.38),transparent);
             }
             #assetBookOverlay .abk-colophon-note{
-                max-width:255px;font-size:7px;line-height:1.7;color:#a28b75;text-align:left;
-                padding:10px 12px;border-radius:9px;background:rgba(247,239,226,.50);
-                border:1px solid rgba(141,107,67,.11);
+                max-width:255px;font-size:7px;line-height:1.7;color:#7d6658;text-align:left;
+                padding:10px 12px;border-radius:11px;background:#ffffff;
+                border:1px solid #ece2df;
+                box-shadow:0 8px 18px -15px rgba(74,28,35,.18);
             }
-            #assetBookOverlay .abk-colophon-note b{display:block;margin-bottom:4px;color:#795c3e;font-weight:650;letter-spacing:.04em}
+            #assetBookOverlay .abk-colophon-note b{display:block;margin-bottom:4px;color:#76222f;font-weight:650;letter-spacing:.04em}
             #assetBookOverlay .abk-colophon-sign{
-                margin-top:16px;font-family:"Songti SC","STSong",serif;font-size:11px;letter-spacing:.18em;color:#8e7355;
+                margin-top:16px;font-family:"Songti SC","STSong",serif;font-size:11px;letter-spacing:.18em;color:#76222f;
             }
             #assetBookOverlay .abk-reader-controls{
                 position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;
@@ -22870,6 +22929,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 <div class="abk-shelf-anchor" id="abkShelfAnchor">
                     <button type="button" class="abk-shelf-book" onclick="openAssetBook(event)" aria-label="翻开资衡岁录">
                         <span class="abk-shelf-back" aria-hidden="true"></span>
+                        <span class="abk-shelf-right" aria-hidden="true"></span>
+                        <span class="abk-shelf-corner" aria-hidden="true"></span>
                         <span class="abk-shelf-pages" aria-hidden="true"></span>
                         <span class="abk-shelf-cover abk-cover abk-cover-shelf" aria-hidden="true">
                             <span class="abk-cover-frame"></span>
@@ -22889,6 +22950,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                                 <span class="abk-cover-foot"><span>PRIVATE LEDGER</span><b>2026</b></span>
                             </span>
                         </span>
+                        <span class="abk-shelf-spine" aria-hidden="true"></span>
                     </button>
                 </div>
                 <div class="abk-shelf-ledge" aria-hidden="true"></div>
@@ -39493,6 +39555,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         let abkScrollY = 0;
         let abkBodyPrev = null;
         let abkSwipeBound = false;
+        let abkPendingFlip = 0;
 
         function abkPad(n){
             const v = Number(n) || 0;
@@ -39583,10 +39646,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         function abkPageOverview(t, sum, report){
             const parts = [
-                { key:'invest', name:'投资理财', value:t.invest, color:ASSET_GROUP_META.invest.tone },
-                { key:'liquid', name:'流动资金', value:t.liquid, color:ASSET_GROUP_META.liquid.tone },
-                { key:'fixed', name:'固定资产', value:t.fixed, color:ASSET_GROUP_META.fixed.tone },
-                { key:'receivable', name:'应收款', value:t.receivable, color:ASSET_GROUP_META.receivable.tone }
+                { key:'invest', name:'投资理财', value:t.invest, color:'#76222f' },
+                { key:'liquid', name:'流动资金', value:t.liquid, color:'#6f8a86' },
+                { key:'fixed', name:'固定资产', value:t.fixed, color:'#a87a45' },
+                { key:'receivable', name:'应收款', value:t.receivable, color:'#8a6f78' }
             ];
             const total = Math.max(0, Number(t.assets) || 0);
             const metrics = parts.map(function(p){
@@ -39639,7 +39702,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const total = Math.max(0, Number(t.assets) || 0);
             const share = total > 0 ? sum / total * 100 : 0;
             const isLiab = key === 'liability';
-            const color = meta.tone || meta.ink;
+            const bookTones = {invest:'#76222f', liquid:'#6f8a86', fixed:'#a87a45', receivable:'#8a6f78', liability:'#a53b4f'};
+            const color = bookTones[key] || meta.tone || meta.ink;
             const rows = items.map(function(it){
                 const pct = total > 0 ? Math.max(0, it.amount) / total * 100 : 0;
                 return '<div class="abk-record-row">'
@@ -39682,10 +39746,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 html:
                     '<div class="abk-group-hero" style="--abk-tone:' + color + '">'
                         + '<span class="abk-group-icon"><i class="fa ' + meta.icon + '"></i></span>'
-                        + '<div class="abk-group-id"><span>' + abkEsc(meta.en) + '</span><b>' + meta.name + '</b></div>'
+                        + '<div class="abk-group-id"><span>' + abkEsc(meta.en) + '</span><b class="' + (isLiab ? 'is-liab' : '') + '">' + abkMoney(isLiab ? -sum : sum) + '</b></div>'
                         + '<div class="abk-group-share"><b>' + share.toFixed(1) + '%</b><span>占总资产</span></div>'
                     + '</div>'
-                    + '<div class="abk-group-amount"><b class="' + (isLiab ? 'is-liab' : '') + '">' + abkMoney(isLiab ? -sum : sum) + '</b><span>' + items.length + ' 项记录</span></div>'
+                    + '<div class="abk-group-amount"><span>' + items.length + ' 项记录</span></div>'
                     + '<div class="abk-record-list">' + (rows || '<div class="abk-empty"><b>尚未记录</b>这一类暂时没有明细。</div>') + '</div>'
                     + holdStrip
                     + holdIndex
@@ -39699,54 +39763,51 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const posPct = Number(m.holdPct) || 0;
             const assetPct = (Number(t.assets) || 0) > 0 ? market / Number(t.assets) * 100 : 0;
             const price = abkMasked() ? '••••' : m.priceText;
-            const priceCur = m.isHk ? 'HK$' : '¥';
             const shares = abkMasked() ? '••••' : (Number(item.count) || 0).toLocaleString('zh-CN');
             const yearDiv = abkMoney(m.itemYearReceived);
-            const ytdText = abkMasked() ? '••••' : (m.ytdPnlText || '--');
+            const ytdText = abkMasked() ? '••••' : (m.ytdPnlText || m.ytdText || '--');
             const pnlClass = abkTone(pnl);
+            const dayClass = m.pctColor === HCD_UP ? 'is-up' : (m.pctColor === HCD_DOWN ? 'is-down' : '');
+            const ytdClass = abkTone(m.ytdPnlColor === HCD_UP ? 1 : (m.ytdPnlColor === HCD_DOWN ? -1 : 0));
             const mono = item.name ? String(item.name).slice(0, 1) : '持';
             const industry = m.industry || '其他';
             const note = '总仓位 = 该股市值 ÷ 当前证券组合总市值；资产占比 = 该股市值 ÷ 全部资产。';
+            const totalReceived = abkMoney(Number(typeof getItemTotalReceived === 'function' ? getItemTotalReceived(item) : 0) || 0);
             return {
+                avatar:mono,
+                stock:true,
                 kicker:'HOLDING DOSSIER · ' + abkEsc(item.code || ''),
                 year:String(new Date().getFullYear()),
                 title:String(item.name || '未命名持仓'),
                 subtitle:String(item.code || '') + ' · ' + industry + ' · ' + m.marketLabel,
                 foot:String(item.code || '') + ' · ' + m.marketLabel,
                 html:
-                    '<div class="abk-stock-head"><span>PORTFOLIO · ' + abkPad(index + 1) + ' / ' + abkPad(count) + '</span><em>' + abkEsc(m.marketLabel) + ' · ' + abkEsc(item.code || '') + '</em></div>'
-                    + '<div class="abk-stock-id">'
-                        + '<span class="abk-stock-mono">' + abkEsc(mono) + '</span>'
-                        + '<div class="abk-stock-idmain"><div class="abk-stock-name">持仓档案</div><div class="abk-stock-meta">' + abkEsc(item.code || '') + ' · ' + abkEsc(industry) + ' · ' + abkEsc(m.tagText || '') + '</div></div>'
-                        + '<span class="abk-stock-tag">' + abkEsc(m.tagText || '') + '</span>'
+                    '<div class="abk-stock-page">'
+                    + '<div class="abk-stock-hero">'
+                        + '<div class="abk-hero-mv"><span>持仓市值 · MARKET VALUE</span><b>' + abkMoney(market) + '</b></div>'
+                        + '<div class="abk-hero-pnl"><span>持仓盈亏</span><div><b class="' + pnlClass + '">' + abkSigned(pnl) + '</b>' + (m.pnlPctText && m.pnlPctText !== '--' ? '<em>' + abkEsc(m.pnlPctText) + '</em>' : '') + '</div></div>'
                     + '</div>'
-                    + '<div class="abk-stock-quote">'
-                        + '<div class="abk-quote-label"><span>现价 / LAST PRICE</span><em>今日 ' + abkEsc(m.pctText || '--') + '</em></div>'
-                        + '<div class="abk-quote-price"><small>' + priceCur + '</small><b>' + abkEsc(price) + '</b></div>'
-                        + '<div class="abk-quote-change"><b class="' + (m.pctColor === HCD_UP ? 'is-up' : (m.pctColor === HCD_DOWN ? 'is-down' : '')) + '">' + abkEsc(m.dayChangeAmtText || '--') + '</b><span>' + abkEsc(m.pctText || '--') + '</span></div>'
+                    + '<div class="abk-stock-compare">'
+                        + '<div class="abk-compare-cell"><span>现价 / LAST PRICE</span><div><b>' + abkEsc(price) + '</b><em class="' + dayClass + '">' + abkEsc(m.dayChangeAmtText || '--') + ' · ' + abkEsc(m.pctText || '--') + '</em></div></div>'
+                        + '<div class="abk-compare-cell"><span>持仓成本 / COST</span><div><b>' + abkEsc(m.costDisplay) + '</b><em>成本基准</em></div></div>'
                     + '</div>'
-                    + '<div class="abk-stock-grid">'
-                        + '<div class="abk-stock-cell"><span>持股数</span><b>' + shares + ' 股</b></div>'
-                        + '<div class="abk-stock-cell"><span>总仓位</span><b>' + posPct.toFixed(1) + '%</b></div>'
-                        + '<div class="abk-stock-cell"><span>持仓成本</span><b>' + abkEsc(m.costDisplay) + '</b></div>'
-                        + '<div class="abk-stock-cell"><span>持仓市值</span><b>' + abkMoney(market) + '</b></div>'
-                        + '<div class="abk-stock-cell"><span>今年已收分红</span><b>' + yearDiv + '</b></div>'
-                        + '<div class="abk-stock-cell"><span>持仓盈亏</span><b class="' + pnlClass + '">' + abkSigned(pnl) + '</b></div>'
-                        + '<div class="abk-stock-cell"><span>今年盈亏</span><b class="' + abkTone(m.ytdPnlColor === HCD_UP ? 1 : (m.ytdPnlColor === HCD_DOWN ? -1 : 0)) + '">' + abkEsc(ytdText) + '</b></div>'
-                        + '<div class="abk-stock-cell"><span>股息率</span><b>' + abkEsc(m.stockYield || '0.00') + '%</b></div>'
+                    + '<div class="abk-stock-compare">'
+                        + '<div class="abk-compare-cell"><span>持股数 / SHARES</span><div><b>' + shares + ' 股</b><em>当前持仓</em></div></div>'
+                        + '<div class="abk-compare-cell"><span>总仓位 / WEIGHT</span><div><b>' + posPct.toFixed(1) + '%</b><em>占全部资产 ' + assetPct.toFixed(1) + '%</em></div></div>'
                     + '</div>'
                     + '<div class="abk-position-block">'
-                        + '<div class="abk-position-head"><span>总仓位 / PORTFOLIO WEIGHT</span><b>' + posPct.toFixed(1) + '%</b></div>'
+                        + '<div class="abk-position-head"><span>组合仓位 / PORTFOLIO WEIGHT</span></div>'
                         + '<div class="abk-position-track"><i style="width:' + Math.max(0, Math.min(100, posPct)).toFixed(1) + '%"></i></div>'
                         + '<div class="abk-position-foot"><span>占全部资产 ' + assetPct.toFixed(1) + '%</span><span>' + abkEsc(m.industry || '其他') + '</span></div>'
                     + '</div>'
                     + '<div class="abk-stock-extra">'
-                        + '<div><span>累计已收分红</span><b>' + abkMoney(Number(typeof getItemTotalReceived === 'function' ? getItemTotalReceived(item) : 0) || 0) + '</b></div>'
-                        + '<div><span>今年分红回报</span><b>' + (abkMasked() ? '••••' : (market > 0 ? (Number(m.itemYearReceived) || 0) / market * 100 : 0).toFixed(2) + '%') + '</b></div>'
+                        + '<div><span>今年已收分红</span><b>' + yearDiv + '</b></div>'
+                        + '<div><span>股息率</span><b>' + abkEsc(m.stockYield || '0.00') + '%</b></div>'
+                        + '<div><span>今年盈亏</span><b class="' + ytdClass + '">' + abkEsc(ytdText) + '</b></div>'
+                        + '<div><span>累计已收分红</span><b>' + totalReceived + '</b></div>'
                         + '<div><span>持仓起始</span><b>' + abkEsc(String(item.createdAt || '').slice(0, 10) || '—') + '</b></div>'
                         + '<div><span>组合排位</span><b>' + abkPad(index + 1) + ' / ' + abkPad(count) + '</b></div>'
                     + '</div>'
-                    + '<div class="abk-stock-pnl"><span>持仓盈亏 <em>含已收分红</em></span><div><b class="' + pnlClass + '">' + abkSigned(pnl) + '</b><em>' + abkEsc(m.pnlPctText || '--') + '</em></div></div>'
                     + '<div class="abk-page-note">' + note + '</div>'
             };
         }
@@ -39858,9 +39919,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         function abkPaintPage(el, page, index){
             if(!el || !page) return;
+            el.classList.toggle('abk-sheet-stock', !!page.stock);
             el.innerHTML = '<div class="abk-page-scroll">'
                 + '<div class="abk-page-head"><span class="abk-page-kicker">' + abkEsc(page.kicker) + '</span><span class="abk-page-year">' + abkEsc(page.year || '') + '</span></div>'
-                + '<h2 class="abk-page-title">' + abkEsc(page.title) + '</h2>'
+                + '<h2 class="abk-page-title">' + (page.avatar ? '<span class="abk-page-avatar">' + abkEsc(page.avatar) + '</span>' : '') + abkEsc(page.title) + '</h2>'
                 + '<div class="abk-page-sub">' + abkEsc(page.subtitle || '') + '</div>'
                 + '<div class="abk-rule"></div>'
                 + (page.html || '')
@@ -39917,25 +39979,164 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const book = document.getElementById('abkReaderBook');
             if(!book) return;
             abkSwipeBound = true;
-            let sx = 0, sy = 0, active = false;
-            book.addEventListener('pointerdown', function(e){
-                if(!abkIsOpen || abkIsAnimating) return;
-                if(e.pointerType === 'mouse' && e.button !== 0) return;
-                sx = e.clientX; sy = e.clientY; active = true;
-            }, { passive:true });
-            book.addEventListener('pointerup', function(e){
-                if(!active) return;
-                active = false;
-                const dx = e.clientX - sx;
-                const dy = e.clientY - sy;
-                if(Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.25){
-                    flipAssetBook(dx < 0 ? 1 : -1);
+            let sx = 0, sy = 0, st = 0, active = false, axis = 0, pid = null, drag = null;
+            const resetDrag = function(){
+                if(!drag) return;
+                const a = drag.a, b = drag.b, shade = drag.shade;
+                a.getAnimations({ subtree:true }).forEach(function(x){ x.cancel(); });
+                b.getAnimations({ subtree:true }).forEach(function(x){ x.cancel(); });
+                a.style.transform = '';
+                a.style.transformOrigin = 'left center';
+                b.classList.add('is-hidden');
+                b.classList.remove('is-under');
+                b.style.transform = '';
+                b.style.transformOrigin = 'right center';
+                if(shade){
+                    shade.style.opacity = '0';
+                    shade.classList.remove('from-right');
                 }
+                drag = null;
+            };
+            const prepareDrag = function(dir){
+                if(abkIsAnimating) return null;
+                const target = abkIndex + dir;
+                if(target < 0 || target >= abkPages.length) return null;
+                const a = document.getElementById('abkSheetA');
+                const b = document.getElementById('abkSheetB');
+                if(!a || !b) return null;
+                a.getAnimations({ subtree:true }).forEach(function(x){ x.cancel(); });
+                b.getAnimations({ subtree:true }).forEach(function(x){ x.cancel(); });
+                a.style.transform = '';
+                b.style.transform = '';
+                abkPaintPage(b, abkPages[target], target);
+                b.classList.remove('is-hidden');
+                b.classList.add('is-under');
+                a.classList.add('is-top');
+                b.style.transformOrigin = dir > 0 ? 'right center' : 'left center';
+                b.style.transform = dir > 0 ? 'translateX(7px) scale(.994)' : 'translateX(-7px) scale(.994)';
+                a.style.transformOrigin = dir > 0 ? 'left center' : 'right center';
+                const shade = a.querySelector('.abk-sheet-shade');
+                if(shade){
+                    shade.classList.toggle('from-right', dir < 0);
+                    shade.style.opacity = '0';
+                }
+                return { dir:dir, target:target, a:a, b:b, shade:shade, angle:0 };
+            };
+            const paintDrag = function(dx){
+                if(!drag) return;
+                const angle = drag.dir > 0
+                    ? Math.max(-64, Math.min(0, dx * 0.34))
+                    : Math.min(64, Math.max(0, dx * 0.34));
+                drag.angle = angle;
+                drag.a.style.transform = 'rotateY(' + angle.toFixed(2) + 'deg)';
+                const ratio = Math.min(1, Math.abs(angle) / 104);
+                const off = (drag.dir > 0 ? 7 : -7) * (1 - ratio);
+                drag.b.style.transform = 'translateX(' + off.toFixed(2) + 'px) scale(' + (1 - 0.006 * (1 - ratio)).toFixed(3) + ')';
+                if(drag.shade) drag.shade.style.opacity = (Math.min(1, Math.abs(angle) / 64) * 0.58).toFixed(3);
+            };
+            const finishDrag = function(commit){
+                if(!drag) return;
+                const d = drag;
+                drag = null;
+                const from = d.angle;
+                const toAngle = d.dir > 0 ? -104 : 104;
+                abkIsAnimating = true;
+                if(commit){
+                    const duration = Math.max(160, Math.round(420 * (1 - Math.abs(from) / 104)));
+                    const anim = d.a.animate([
+                        { transform:'rotateY(' + from.toFixed(2) + 'deg)' },
+                        { transform:'rotateY(' + toAngle + 'deg)' }
+                    ], { duration:duration, easing:'cubic-bezier(.22,.62,.26,1)', fill:'both' });
+                    d.b.animate([
+                        { transform:d.b.style.transform },
+                        { transform:'translateX(0px) scale(1)' }
+                    ], { duration:duration, easing:'cubic-bezier(.22,.62,.26,1)', fill:'both' });
+                    if(d.shade){
+                        d.shade.animate([
+                            { opacity:Number(d.shade.style.opacity) || 0 },
+                            { opacity:.58, offset:.36 },
+                            { opacity:0 }
+                        ], { duration:duration, easing:'cubic-bezier(.24,.60,.28,1)', fill:'both' });
+                    }
+                    anim.onfinish = function(){
+                        drag = d;
+                        resetDrag();
+                        abkIndex = d.target;
+                        abkPaintPage(d.a, abkPages[abkIndex], abkIndex);
+                        abkUpdateChrome();
+                        abkIsAnimating = false;
+                        if(abkPendingFlip){
+                            const pendingDir = abkPendingFlip;
+                            abkPendingFlip = 0;
+                            requestAnimationFrame(function(){ flipAssetBook(pendingDir); });
+                        }
+                    };
+                }else{
+                    d.a.animate([
+                        { transform:'rotateY(' + from.toFixed(2) + 'deg)' },
+                        { transform:'rotateY(0deg)' }
+                    ], { duration:170, easing:'cubic-bezier(.22,.68,.30,1)', fill:'both' });
+                    d.b.animate([
+                        { transform:d.b.style.transform },
+                        { transform:d.dir > 0 ? 'translateX(7px) scale(.994)' : 'translateX(-7px) scale(.994)' }
+                    ], { duration:170, easing:'cubic-bezier(.22,.68,.30,1)', fill:'both' });
+                    if(d.shade){
+                        d.shade.animate([{ opacity:Number(d.shade.style.opacity) || 0 }, { opacity:0 }], { duration:170, fill:'both' });
+                    }
+                    setTimeout(function(){
+                        drag = d;
+                        resetDrag();
+                        abkIsAnimating = false;
+                        if(abkPendingFlip){
+                            const pendingDir = abkPendingFlip;
+                            abkPendingFlip = 0;
+                            requestAnimationFrame(function(){ flipAssetBook(pendingDir); });
+                        }
+                    }, 180);
+                }
+            };
+            book.addEventListener('pointerdown', function(e){
+                if(!abkIsOpen || abkIsClosing) return;
+                const overlay = document.getElementById('assetBookOverlay');
+                if(!overlay || !overlay.classList.contains('is-ready')) return;
+                if(e.pointerType === 'mouse' && e.button !== 0) return;
+                if(e.target && e.target.closest && e.target.closest('.abk-arrow')) return;
+                sx = e.clientX; sy = e.clientY; st = performance.now();
+                active = true; axis = 0; pid = e.pointerId;
+                try{ book.setPointerCapture(e.pointerId); }catch(_){}
             }, { passive:true });
-            book.addEventListener('pointercancel', function(){ active = false; }, { passive:true });
+            book.addEventListener('pointermove', function(e){
+                if(!active || e.pointerId !== pid) return;
+                const dx = e.clientX - sx, dy = e.clientY - sy;
+                if(!axis){
+                    if(Math.max(Math.abs(dx), Math.abs(dy)) > 7){
+                        axis = Math.abs(dx) > Math.abs(dy) * 0.9 ? 1 : 2;
+                    }
+                }
+                if(axis === 1){
+                    if(!drag) drag = prepareDrag(dx < 0 ? 1 : -1);
+                    if(drag) paintDrag(dx);
+                    if(e.cancelable) e.preventDefault();
+                }
+            }, { passive:false });
+            const finish = function(e, canceled){
+                if(!active || (pid !== null && e.pointerId !== pid)) return;
+                active = false;
+                const dx = e.clientX - sx, dy = e.clientY - sy;
+                const elapsed = Math.max(1, performance.now() - st);
+                try{ book.releasePointerCapture(pid); }catch(_){}
+                pid = null;
+                const ax = Math.abs(dx), ay = Math.abs(dy);
+                const ok = !canceled && axis !== 2 && ((ax >= 24 && ax > ay * 0.85) || (ax >= 12 && ax > ay * 1.05 && ax / elapsed >= 0.30));
+                if(drag){ finishDrag(ok); return; }
+                if(ok) flipAssetBook(dx < 0 ? 1 : -1);
+            };
+            book.addEventListener('pointerup', function(e){ finish(e, false); }, { passive:true });
+            book.addEventListener('pointercancel', function(e){ finish(e, true); }, { passive:true });
         }
         function openAssetBook(){
             if(abkIsOpen || abkIsClosing || abkIsAnimating) return;
+            abkPendingFlip = 0;
             const anchor = document.getElementById('abkShelfAnchor');
             const overlay = document.getElementById('assetBookOverlay');
             if(!anchor || !overlay) return;
@@ -40032,9 +40233,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             };
         }
         function flipAssetBook(dir){
-            if(!abkIsOpen || abkIsClosing || abkIsAnimating) return;
+            if(!abkIsOpen || abkIsClosing) return;
             const target = abkIndex + (dir > 0 ? 1 : -1);
             if(target < 0 || target >= abkPages.length) return;
+            if(abkIsAnimating){ abkPendingFlip = dir; return; }
             const a = document.getElementById('abkSheetA');
             const b = document.getElementById('abkSheetB');
             if(!a || !b) return;
@@ -40058,7 +40260,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     { opacity:0 },
                     { opacity:.58, offset:.48 },
                     { opacity:0 }
-                ], { duration:560, easing:'cubic-bezier(.24,.60,.28,1)', fill:'both' });
+                ], { duration:470, easing:'cubic-bezier(.24,.60,.28,1)', fill:'both' });
             }
             const angle = dir > 0 ? -104 : 104;
             const pre = dir > 0 ? -12 : 12;
@@ -40066,11 +40268,11 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 { transform:'rotateY(0deg)' },
                 { transform:'rotateY(' + pre + 'deg)', offset:.14 },
                 { transform:'rotateY(' + angle + 'deg)' }
-            ], { duration:560, easing:'cubic-bezier(.24,.60,.28,1)', fill:'both' });
+            ], { duration:470, easing:'cubic-bezier(.24,.60,.28,1)', fill:'both' });
             b.animate([
                 { transform:b.style.transform },
                 { transform:'translateX(0px) scale(1)' }
-            ], { duration:560, easing:'cubic-bezier(.24,.60,.28,1)', fill:'both' });
+            ], { duration:470, easing:'cubic-bezier(.24,.60,.28,1)', fill:'both' });
             anim.onfinish = function(){
                 a.getAnimations({ subtree:true }).forEach(function(x){ x.cancel(); });
                 b.getAnimations({ subtree:true }).forEach(function(x){ x.cancel(); });
@@ -40083,11 +40285,17 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 abkPaintPage(a, abkPages[abkIndex], abkIndex);
                 abkUpdateChrome();
                 abkIsAnimating = false;
+                if(abkPendingFlip){
+                    const pendingDir = abkPendingFlip;
+                    abkPendingFlip = 0;
+                    requestAnimationFrame(function(){ flipAssetBook(pendingDir); });
+                }
             };
         }
         function closeAssetBook(){
             if(!abkIsOpen || abkIsClosing) return;
             if(abkIsAnimating) return;
+            abkPendingFlip = 0;
             const overlay = document.getElementById('assetBookOverlay');
             const cover = document.getElementById('abkReaderCover');
             const stage = document.getElementById('abkBookStage');
@@ -44041,36 +44249,60 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 return collectionLevelInfo(item.count, goal.targetShares);
             }catch(e){ return null; }
         }
-        // 累计盈利成就档：只认 getPnl() 的人民币累计盈利，10/30/50/100/200 万逐档升级。
-        // 同一档固定一种材质，不随机；200 万为极 · 黑金金属封顶。
-        const HOLD_PROFIT_TIERS = [
-            { key:'200', min:2000000, seal:'极', short:'黑金金属', label:'极 · 黑金金属', dark:true },
-            { key:'100', min:1000000, seal:'佰', short:'黑金拉丝', label:'佰 · 黑金拉丝', dark:true },
-            { key:'50',  min:500000,  seal:'伍', short:'酒红金属', label:'伍 · 酒红金属', dark:true },
-            { key:'30',  min:300000,  seal:'叁', short:'香槟织锦', label:'叁 · 香槟织锦', dark:false },
-            { key:'10',  min:100000,  seal:'拾', short:'象牙缎面', label:'拾 · 象牙缎面', dark:false }
+        // 双轨档位：边框材质只认当前持仓市值；盈利印章只认正向持仓盈亏。
+        // 市值阈值：10 / 30 / 50 / 80 / 100 万；materialKey 映射既有 CSS 材质类，不随机换肤。
+        const HOLD_MARKET_TIERS = [
+            { key:'100', min:1000000, materialKey:'200', seal:'佰', short:'黑金金属', label:'佰 · 黑金金属', dark:true },
+            { key:'80',  min:800000,  materialKey:'100', seal:'捌', short:'黑金拉丝', label:'捌 · 黑金拉丝', dark:true },
+            { key:'50',  min:500000,  materialKey:'50',  seal:'伍', short:'酒红金属', label:'伍 · 酒红金属', dark:true },
+            { key:'30',  min:300000,  materialKey:'30',  seal:'叁', short:'香槟织锦', label:'叁 · 香槟织锦', dark:false },
+            { key:'10',  min:100000,   materialKey:'10',  seal:'拾', short:'象牙缎面', label:'拾 · 象牙缎面', dark:false }
         ];
-        function holdProfitTierInfo(value){
-            const pnl = Number(value);
-            if(!isFinite(pnl)) return null;
-            for(let i = 0; i < HOLD_PROFIT_TIERS.length; i++){
-                const t = HOLD_PROFIT_TIERS[i];
-                if(pnl >= t.min){
+        // 盈利印章：负盈亏不落章；同一套 10 / 30 / 50 / 80 / 100 万阈值。
+        const HOLD_PROFIT_TIERS = [
+            { key:'100', min:1000000, seal:'佰', short:'盈利金阶', label:'佰 · 盈利金阶', dark:true },
+            { key:'80',  min:800000,  seal:'捌', short:'盈利金阶', label:'捌 · 盈利金阶', dark:true },
+            { key:'50',  min:500000,  seal:'伍', short:'盈利金阶', label:'伍 · 盈利金阶', dark:true },
+            { key:'30',  min:300000,  seal:'叁', short:'盈利金阶', label:'叁 · 盈利金阶', dark:false },
+            { key:'10',  min:100000,   seal:'拾', short:'盈利金阶', label:'拾 · 盈利金阶', dark:false }
+        ];
+        function holdTierInfoFromList(list, value, allowNonPositive){
+            const v = Number(value);
+            if(!isFinite(v)) return null;
+            if(!allowNonPositive && v <= 0) return null;
+            for(let i = 0; i < list.length; i++){
+                const t = list[i];
+                if(v >= t.min){
                     return Object.assign({}, t, {
-                        value: pnl,
-                        next: i > 0 ? HOLD_PROFIT_TIERS[i - 1] : null
+                        value: v,
+                        cssKey: t.materialKey || t.key,
+                        next: i > 0 ? list[i - 1] : null
                     });
                 }
             }
             return null;
         }
+        function holdMarketTierInfo(value){
+            return holdTierInfoFromList(HOLD_MARKET_TIERS, value, true);
+        }
+        function holdProfitTierInfo(value){
+            return holdTierInfoFromList(HOLD_PROFIT_TIERS, value, false);
+        }
+        function holdMarketTierTitle(marketValue, tierInfo){
+            const v = Number(marketValue);
+            if(tierInfo){
+                const gap = tierInfo.next ? String(formatPnl(tierInfo.next.min - v)).replace(/^\+/, '') : '';
+                return '持仓市值 ¥' + fmtMoney(v) + ' · ' + tierInfo.label + (tierInfo.next ? ' · 距下一档还差 ' + gap : ' · 顶配');
+            }
+            return '持仓市值 ¥' + fmtMoney(isFinite(v) ? v : 0) + ' · 未达第一档 10万';
+        }
         function holdProfitTierTitle(pnl, tierInfo){
             const v = Number(pnl);
             if(tierInfo){
                 const gap = tierInfo.next ? String(formatPnl(tierInfo.next.min - v)).replace(/^\+/, '') : '';
-                return '累计盈利 ' + formatPnl(v) + ' · ' + tierInfo.label + (tierInfo.next ? ' · 距下一档还差 ' + gap : ' · 顶配');
+                return '持仓盈亏 ' + formatPnl(v) + ' · ' + tierInfo.label + (tierInfo.next ? ' · 距下一档还差 ' + gap : ' · 顶配');
             }
-            return '累计盈利 ' + formatPnl(isFinite(v) ? v : 0) + ' · 未达第一档 10万';
+            return '持仓盈亏 ' + formatPnl(isFinite(v) ? v : 0) + ' · 未达第一档 10万';
         }
         // 市值等级：经验即当前市值，前期快、后期慢，无上限；只认当前市值，不保存峰值
         function collectionMarketLevelTitle(level){
@@ -68960,28 +69192,30 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 const itemAnnualDiv = getAnnualDiv(item);
                 const stockYield = itemMarketTotal>0 ? ((itemAnnualDiv / itemMarketTotal)*100).toFixed(2) : 0;
                 const itemPnl = getPnl(item);
-                const tierInfo = holdProfitTierInfo(itemPnl);
-                const darkTier = !!(tierInfo && tierInfo.dark);
+                const marketTier = holdMarketTierInfo(itemMarketTotal);
+                const profitTier = holdProfitTierInfo(itemPnl);
+                const darkTier = !!(marketTier && marketTier.dark);
                 const itemPnlClass = pnlClass(itemPnl, false);
-                // 行情刷新后累计盈利可能跨档：同步卡面材质、朱印和档位标识，避免“金额已经变了、卡面还停在旧档”。
-                const tierKey = tierInfo ? tierInfo.key : '0';
-                if(card.getAttribute('data-profit-tier') !== tierKey){
+                // 行情刷新后市值/盈亏可能跨档：边框跟随市值，朱印跟随盈利，避免卡面停在旧档。
+                const marketKey = marketTier ? marketTier.cssKey : '0';
+                if(card.getAttribute('data-market-tier') !== marketKey){
                     ['tier-10','tier-30','tier-50','tier-100','tier-200'].forEach(function(cls){ card.classList.remove(cls); });
-                    if(tierInfo) card.classList.add('tier-' + tierKey);
-                    card.setAttribute('data-profit-tier', tierKey);
+                    if(marketTier) card.classList.add('tier-' + marketTier.cssKey);
+                    card.setAttribute('data-market-tier', marketKey);
                 }
-                const tierTitle = holdProfitTierTitle(itemPnl, tierInfo);
+                card.setAttribute('data-profit-tier', profitTier ? profitTier.key : '0');
+                const profitTitle = holdProfitTierTitle(itemPnl, profitTier);
                 const logoPlate = card.querySelector('.hold-card-v2-logo-plate');
                 let tierSeal = card.querySelector('.hold-card-v2-tier-seal');
-                if(tierInfo && logoPlate){
+                if(profitTier && logoPlate){
                     if(!tierSeal){
                         tierSeal = document.createElement('span');
                         tierSeal.className = 'hold-card-v2-tier-seal';
                         logoPlate.appendChild(tierSeal);
                     }
-                    tierSeal.textContent = tierInfo.seal;
-                    tierSeal.title = tierTitle;
-                    tierSeal.setAttribute('aria-label', tierTitle);
+                    tierSeal.textContent = profitTier.seal;
+                    tierSeal.title = profitTitle;
+                    tierSeal.setAttribute('aria-label', profitTitle);
                 } else if(tierSeal){
                     tierSeal.remove();
                 }
@@ -69500,7 +69734,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         function sparkColor(item){
             try{
-                const tier = holdProfitTierInfo(getPnl(item));
+                const tier = holdMarketTierInfo(getMarketValue(item));
                 if(tier) return tier.dark ? '#E8C57C' : '#B18A4C';
             }catch(e){}
             return '#9499A3';
@@ -69536,8 +69770,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 const preOpenWide = isPreOpenWide();
                 const pctText = (preOpenWide || dayPct == null || isNaN(dayPct)) ? '--' : ((dayPct > 0 ? '+' : '') + dayPct.toFixed(2) + '%');
                 const itemPnl = getPnl(item);
-                const tierInfo = holdProfitTierInfo(itemPnl);
-                const darkTier = !!(tierInfo && tierInfo.dark);
+                const marketTier = holdMarketTierInfo(itemMarketTotal);
+                const profitTier = holdProfitTierInfo(itemPnl);
+                const darkTier = !!(marketTier && marketTier.dark);
                 const itemPnlColor = darkTier
                     ? (itemPnl > 0 ? '#FF897C' : (itemPnl < 0 ? '#67D8AE' : '#C9B79E'))
                     : (itemPnl > 0 ? '#e03131' : (itemPnl < 0 ? '#00a05c' : '#8b7c6c'));
@@ -69560,15 +69795,16 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     else if(dayPnlValue < 0) dayPnlColor = '#67D8AE';
                 }
                 const dayPnlPctText = dayPnlValue == null ? '--' : pctText;
-                const tierTitle = holdProfitTierTitle(itemPnl, tierInfo);
-                const cardTierSeal = tierInfo
-                    ? `<span class="hold-card-v2-tier-seal" title="${tierTitle}" aria-label="${tierTitle}">${tierInfo.seal}</span>`
+                const profitTitle = holdProfitTierTitle(itemPnl, profitTier);
+                const cardTierSeal = profitTier
+                    ? `<span class="hold-card-v2-tier-seal" title="${profitTitle}" aria-label="${profitTitle}">${profitTier.seal}</span>`
                     : '';
-                const cardClass = 'hold-card hold-card-v2' + (tierInfo ? ' tier-' + tierInfo.key : '') + (isCostRecovered ? ' is-recovered' : '');
+                const cardClass = 'hold-card hold-card-v2' + (marketTier ? ' tier-' + marketTier.cssKey : '') + (isCostRecovered ? ' is-recovered' : '');
                 const fullName = String(item.name || '');
                 const cardName = fullName;
                 const cardNameFontCls = Array.from(fullName).length > 4 ? 'hold-card-name-sm' : 'hold-card-name-lg';
-                htmlStr += `<div class="${cardClass}" data-hold-code="${item.marketType}|${item.code}" data-hold-id="${item.id}" data-profit-tier="${tierInfo ? tierInfo.key : '0'}" role="button" tabindex="0" aria-label="${item.name} ${item.code} 持仓详情 · 市值等级 LV.${marketLv.levelText} ${marketLv.title}${tierInfo ? ' · 盈利段位 ' + tierInfo.label : ''}" onclick="openHoldCardDetail(${item.id}, event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openHoldCardDetail(${item.id}, event);}">
+                const tierAria = (marketTier ? ' · 市值档位 ' + marketTier.label : '') + (profitTier ? ' · 盈利段位 ' + profitTier.label : '');
+                htmlStr += `<div class="${cardClass}" data-hold-code="${item.marketType}|${item.code}" data-hold-id="${item.id}" data-market-tier="${marketTier ? marketTier.cssKey : '0'}" data-profit-tier="${profitTier ? profitTier.key : '0'}" role="button" tabindex="0" aria-label="${item.name} ${item.code} 持仓详情 · 市值等级 LV.${marketLv.levelText} ${marketLv.title}${tierAria}" onclick="openHoldCardDetail(${item.id}, event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openHoldCardDetail(${item.id}, event);}">
                     <div class="hold-card-v2-id">
                         <span class="hold-card-v2-logo-plate">${stockLogoHtml(item, 38)}${lvBadge}${cardTierSeal}</span>
                         <div class="min-w-0">
@@ -76998,3 +77234,12 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
     </style>
 </body>
 </html>
+
+
+
+
+
+
+
+
+

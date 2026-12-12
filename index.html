@@ -21,7 +21,7 @@
     <meta name="theme-color" content="#FFFFFF">
     <title>细水长流 - 股息持仓记录</title>
     <!-- 版本号：每次更新文件时修改此版本号，手机端会自动检测并刷新 -->
-    <script>window.APP_VERSION = '20261212.756';</script>
+    <script>window.APP_VERSION = '20261212.760';</script>
 
     <script>
         // ===== 图标体系：统一线性 SVG（stroke 1.8 圆角端点，currentColor 继承颜色，em 继承字号） =====
@@ -22219,8 +22219,15 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             }
             #assetBookOverlay .abk-reader-pages{
                 position:absolute;left:13%;right:30px;top:6px;bottom:22px;z-index:2;
-                border-radius:2px 7px 7px 2px;overflow:visible;
+                border-radius:2px 7px 7px 2px;overflow:visible;touch-action:none;
                 transform-style:preserve-3d;
+                background:linear-gradient(180deg,#ffffff 0%,#fffdfc 100%);
+                box-shadow:inset 0 0 0 1px rgba(118,34,47,.08);
+            }
+            #assetBookOverlay .abk-reader-pages::after{
+                content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+                border-radius:inherit;
+                background:linear-gradient(180deg,#ffffff 0%,#fffdfc 100%);
             }
             #assetBookOverlay .abk-reader-spine{
                 position:absolute;left:calc(13% - 7px);top:-3px;bottom:-3px;width:14px;z-index:4;pointer-events:none;
@@ -22258,7 +22265,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 will-change:transform;
             }
             #assetBookOverlay .abk-sheet.is-hidden{display:none!important}
-            #assetBookOverlay .abk-sheet.is-under{z-index:1}
+            #assetBookOverlay .abk-sheet.is-under{z-index:2}
             #assetBookOverlay .abk-sheet.is-top{z-index:3}
             #assetBookOverlay .abk-sheet-shade{
                 position:absolute;inset:0;z-index:20;pointer-events:none;opacity:0;
@@ -40119,7 +40126,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 b.classList.add('is-under');
                 a.classList.add('is-top');
                 b.style.transformOrigin = dir > 0 ? 'right center' : 'left center';
-                b.style.transform = dir > 0 ? 'translateX(7px) scale(.994)' : 'translateX(-7px) scale(.994)';
+                b.style.transform = 'translateX(0px) scale(1)';
                 a.style.transformOrigin = dir > 0 ? 'left center' : 'right center';
                 const shade = a.querySelector('.abk-sheet-shade');
                 if(shade){
@@ -40132,14 +40139,12 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const paintDrag = function(dx){
                 if(!abkSwipeDrag) return;
                 const angle = abkSwipeDrag.dir > 0
-                    ? Math.max(-64, Math.min(0, dx * 0.34))
-                    : Math.min(64, Math.max(0, dx * 0.34));
+                    ? Math.max(-82, Math.min(0, dx * 0.26))
+                    : Math.min(82, Math.max(0, dx * 0.26));
                 abkSwipeDrag.angle = angle;
                 abkSwipeDrag.a.style.transform = 'rotateY(' + angle.toFixed(2) + 'deg)';
-                const ratio = Math.min(1, Math.abs(angle) / 104);
-                const off = (abkSwipeDrag.dir > 0 ? 7 : -7) * (1 - ratio);
-                abkSwipeDrag.b.style.transform = 'translateX(' + off.toFixed(2) + 'px) scale(' + (1 - 0.006 * (1 - ratio)).toFixed(3) + ')';
-                if(abkSwipeDrag.shade) abkSwipeDrag.shade.style.opacity = (Math.min(1, Math.abs(angle) / 64) * 0.58).toFixed(3);
+                abkSwipeDrag.b.style.transform = 'translateX(0px) scale(1)';
+                if(abkSwipeDrag.shade) abkSwipeDrag.shade.style.opacity = (Math.min(1, Math.abs(angle) / 82) * 0.58).toFixed(3);
             };
             const finishDrag = function(commit){
                 if(!abkSwipeDrag) return;
@@ -40149,7 +40154,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 const toAngle = d.dir > 0 ? -104 : 104;
                 abkIsAnimating = true;
                 if(commit){
-                    const duration = Math.max(260, Math.round(560 * (1 - Math.abs(from) / 104)));
+                    const duration = Math.max(300, Math.round(660 * (1 - Math.abs(from) / 104)));
                     const anim = d.a.animate([
                         { transform:'rotateY(' + from.toFixed(2) + 'deg)' },
                         { transform:'rotateY(' + toAngle + 'deg)' }
@@ -40182,13 +40187,13 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     d.a.animate([
                         { transform:'rotateY(' + from.toFixed(2) + 'deg)' },
                         { transform:'rotateY(0deg)' }
-                    ], { duration:220, easing:'cubic-bezier(.25,.70,.28,1)', fill:'both' });
+                    ], { duration:280, easing:'cubic-bezier(.25,.70,.28,1)', fill:'both' });
                     d.b.animate([
                         { transform:d.b.style.transform },
-                        { transform:d.dir > 0 ? 'translateX(7px) scale(.994)' : 'translateX(-7px) scale(.994)' }
-                    ], { duration:220, easing:'cubic-bezier(.25,.70,.28,1)', fill:'both' });
+                        { transform:'translateX(0px) scale(1)' }
+                    ], { duration:300, easing:'cubic-bezier(.25,.70,.28,1)', fill:'both' });
                     if(d.shade){
-                        d.shade.animate([{ opacity:Number(d.shade.style.opacity) || 0 }, { opacity:0 }], { duration:220, fill:'both' });
+                        d.shade.animate([{ opacity:Number(d.shade.style.opacity) || 0 }, { opacity:0 }], { duration:280, fill:'both' });
                     }
                     setTimeout(function(){
                         abkSwipeDrag = d;
@@ -40199,7 +40204,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                             abkPendingFlip = 0;
                             requestAnimationFrame(function(){ flipAssetBook(pendingDir); });
                         }
-                    }, 230);
+                    }, 290);
                 }
             };
             overlay.addEventListener('pointerdown', function(e){
@@ -40217,12 +40222,18 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 const dx = e.clientX - sx, dy = e.clientY - sy;
                 if(!abkSwipeAxis){
                     if(Math.max(Math.abs(dx), Math.abs(dy)) > 6){
-                        abkSwipeAxis = Math.abs(dx) > Math.abs(dy) * 0.75 ? 1 : 2;
+                        abkSwipeAxis = Math.abs(dx) > Math.abs(dy) * 0.6 ? 1 : 2;
                     }
                 }
                 if(e.cancelable) e.preventDefault();
                 if(abkSwipeAxis === 1){
-                    if(!abkSwipeDrag) abkSwipeDrag = prepareDrag(dx < 0 ? 1 : -1);
+                    const currentDir = dx < 0 ? 1 : -1;
+                    if(abkSwipeDrag && abkSwipeDrag.dir !== currentDir){
+                        resetDrag();
+                        abkSwipeDrag = null;
+                        if(Math.abs(dx) >= 8) abkSwipeDrag = prepareDrag(currentDir);
+                    }
+                    if(!abkSwipeDrag) abkSwipeDrag = prepareDrag(currentDir);
                     if(abkSwipeDrag) paintDrag(dx);
                 }
             }, { passive:false });
@@ -40234,10 +40245,22 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 try{ book.releasePointerCapture(abkSwipePid); }catch(_){}
                 abkSwipePid = null;
                 const ax = Math.abs(dx), ay = Math.abs(dy);
-                const velocity = ax / elapsed;
-                const ok = !canceled && abkSwipeAxis === 1 && ((ax >= 18 && ax > ay * 0.8) || (ax >= 14 && velocity >= 0.28));
+                const vx = dx / elapsed;
+                const finalDir = dx < 0 ? 1 : -1;
+                const neutral = ax <= 8;
+                const dirMatch = !abkSwipeDrag || abkSwipeDrag.dir === finalDir;
+                let angleMatch = false;
+                if(abkSwipeDrag){
+                    const angle = abkSwipeDrag.angle;
+                    angleMatch = Math.abs(angle) >= 28 && (
+                        (finalDir === 1 && angle < 0) || (finalDir === -1 && angle > 0)
+                    );
+                }
+                const staticMatch = ax >= 14 && ax > ay * 0.7;
+                const fastMatch = ax >= 12 && ((vx <= -0.35) || (vx >= 0.35));
+                const ok = !canceled && abkSwipeAxis === 1 && dirMatch && !neutral && (angleMatch || staticMatch || fastMatch);
                 if(abkSwipeDrag){ finishDrag(ok); return; }
-                if(ok) flipAssetBook(dx < 0 ? 1 : -1);
+                if(ok) flipAssetBook(finalDir);
             };
             overlay.addEventListener('pointerup', function(e){ finish(e, false); }, { passive:true });
             overlay.addEventListener('pointercancel', function(e){ finish(e, true); }, { passive:true });
@@ -40359,7 +40382,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             b.classList.add('is-under');
             a.classList.add('is-top');
             b.style.transformOrigin = dir > 0 ? 'right center' : 'left center';
-            b.style.transform = dir > 0 ? 'translateX(7px) scale(.994)' : 'translateX(-7px) scale(.994)';
+            b.style.transform = 'translateX(0px) scale(1)';
             a.style.transformOrigin = dir > 0 ? 'left center' : 'right center';
             const shade = a.querySelector('.abk-sheet-shade');
             if(shade){
@@ -40369,7 +40392,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     { opacity:0 },
                     { opacity:.58, offset:.48 },
                     { opacity:0 }
-                ], { duration:560, easing:'cubic-bezier(.25,.70,.28,1)', fill:'both' });
+                ], { duration:660, easing:'cubic-bezier(.25,.70,.28,1)', fill:'both' });
             }
             const angle = dir > 0 ? -104 : 104;
             const pre = dir > 0 ? -12 : 12;
@@ -40377,11 +40400,11 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 { transform:'rotateY(0deg)' },
                 { transform:'rotateY(' + pre + 'deg)', offset:.14 },
                 { transform:'rotateY(' + angle + 'deg)' }
-            ], { duration:560, easing:'cubic-bezier(.25,.70,.28,1)', fill:'both' });
+            ], { duration:660, easing:'cubic-bezier(.25,.70,.28,1)', fill:'both' });
             b.animate([
                 { transform:b.style.transform },
                 { transform:'translateX(0px) scale(1)' }
-            ], { duration:560, easing:'cubic-bezier(.25,.70,.28,1)', fill:'both' });
+            ], { duration:660, easing:'cubic-bezier(.25,.70,.28,1)', fill:'both' });
             anim.onfinish = function(){
                 a.getAnimations({ subtree:true }).forEach(function(x){ x.cancel(); });
                 b.getAnimations({ subtree:true }).forEach(function(x){ x.cancel(); });

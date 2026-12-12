@@ -21,7 +21,7 @@
     <meta name="theme-color" content="#FFFFFF">
     <title>细水长流 - 股息持仓记录</title>
     <!-- 版本号：每次更新文件时修改此版本号，手机端会自动检测并刷新 -->
-    <script>window.APP_VERSION = '20261212.766';</script>
+    <script>window.APP_VERSION = '20261212.767';</script>
 
     <script>
         // ===== 图标体系：统一线性 SVG（stroke 1.8 圆角端点，currentColor 继承颜色，em 继承字号） =====
@@ -25108,19 +25108,37 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         </section>
     </div>
 
-    <!-- 确认删除弹窗 -->
+    <!-- 通用确认弹窗：默认用于删除/清仓等危险操作 -->
     <div id="confirmModal" class="fixed inset-0 bg-black/50 z-[100] hidden flex justify-center items-center px-4">
         <div class="bg-white rounded-2xl p-5 w-full max-w-sm">
             <div class="text-center">
-                <div class="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4">
+                <div id="confirmIcon" class="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4">
                     <i class="fa fa-trash-alt text-red-500 text-2xl"></i>
                 </div>
-                <h3 class="text-lg font-bold text-gray-800 mb-2">确认删除</h3>
+                <h3 id="confirmTitle" class="text-lg font-bold text-gray-800 mb-2">确认删除</h3>
                 <p class="text-sm text-gray-500 leading-relaxed" id="confirmMessage">确定要删除这只股票吗？删除后无法恢复。</p>
             </div>
             <div class="flex gap-3 mt-5">
                 <button type="button" id="confirmCancel" class="flex-1 py-3 border-2 border-gray-200 rounded-xl text-gray-600 font-medium hover:bg-gray-50 transition-colors">取消</button>
                 <button type="button" id="confirmOk" class="flex-1 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl font-medium shadow-lg shadow-red-200 hover:shadow-xl transition-all">删除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 数据导入确认弹窗：金红典雅主题，主按钮为“确认导入” -->
+    <div id="importConfirmModal" class="fixed inset-0 bg-black/50 z-[100] hidden justify-center items-center px-4">
+        <div class="relative bg-white rounded-2xl p-5 w-full max-w-sm shadow-2xl overflow-hidden">
+            <div class="absolute top-0 left-0 right-0 h-[3px]" style="background:linear-gradient(90deg,transparent,#742034,#c9963f,#742034,transparent)"></div>
+            <div class="text-center">
+                <div class="w-14 h-14 rounded-full bg-[#fbf3e5] ring-1 ring-[#ead7ad] flex items-center justify-center mx-auto mb-4">
+                    <i class="fa fa-upload text-[#8f2437] text-2xl"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-800 mb-2">确认导入</h3>
+                <p class="text-sm text-gray-500 leading-relaxed whitespace-pre-line" id="importConfirmMessage">确定要导入这份数据吗？</p>
+            </div>
+            <div class="flex gap-3 mt-5">
+                <button type="button" id="importConfirmCancel" class="flex-1 py-3 border-2 border-gray-200 rounded-xl text-gray-600 font-medium hover:bg-gray-50 transition-colors">取消</button>
+                <button type="button" id="importConfirmOk" class="flex-1 py-3 bg-gradient-to-r from-[#742034] to-[#9a3548] text-white rounded-xl font-semibold shadow-lg shadow-red-200 active:scale-[0.98] transition-all">确认导入</button>
             </div>
         </div>
     </div>
@@ -34283,10 +34301,20 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 el.style.transform = 'translate(-50%, -12px)';
             }, 2000);
         }
-        // 确认弹窗
+        // 通用确认弹窗：默认危险操作，可由选项覆盖标题、图标、按钮文案与配色
         let confirmCallback = null;
-        function showConfirm(message, callback){
+        function showConfirm(message, callback, opts){
+            opts = opts || {};
+            const title = opts.title || '确认删除';
+            const okText = opts.okText || '删除';
+            const iconClass = opts.iconClass || 'fa-trash-alt text-red-500';
+            const okClass = opts.okClass || 'bg-gradient-to-r from-red-500 to-red-600 shadow-lg shadow-red-200';
             document.querySelector('#confirmMessage').innerText = message;
+            document.querySelector('#confirmTitle').innerText = title;
+            document.querySelector('#confirmOk').innerText = okText;
+            document.querySelector('#confirmIcon').className = 'w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4 ' + (opts.iconWrapClass || 'bg-red-50');
+            document.querySelector('#confirmIcon').innerHTML = '<i class="fa ' + iconClass + ' text-2xl"></i>';
+            document.querySelector('#confirmOk').className = 'flex-1 py-3 text-white rounded-xl font-medium transition-all ' + okClass;
             confirmCallback = callback;
             document.querySelector('#confirmModal').classList.remove('hidden');
             document.body.style.overflow = 'hidden';
@@ -34301,6 +34329,32 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             document.body.style.overflow = '';
             if(confirmCallback) confirmCallback();
             confirmCallback = null;
+        });
+
+        // 数据导入专用确认弹窗：避免复用删除弹窗的标题、垃圾桶图标和红色删除按钮
+        let importConfirmCallback = null;
+        const importConfirmModal = document.querySelector('#importConfirmModal');
+        function showImportConfirm(message, callback){
+            document.querySelector('#importConfirmMessage').innerText = message;
+            importConfirmCallback = callback;
+            importConfirmModal.classList.remove('hidden');
+            importConfirmModal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeImportConfirm(){
+            importConfirmModal.classList.add('hidden');
+            importConfirmModal.classList.remove('flex');
+            document.body.style.overflow = '';
+            importConfirmCallback = null;
+        }
+        document.querySelector('#importConfirmCancel').addEventListener('click', closeImportConfirm);
+        importConfirmModal.addEventListener('click', function(e){ if(e.target === importConfirmModal) closeImportConfirm(); });
+        document.querySelector('#importConfirmOk').addEventListener('click', function(){
+            importConfirmModal.classList.add('hidden');
+            importConfirmModal.classList.remove('flex');
+            document.body.style.overflow = '';
+            if(importConfirmCallback) importConfirmCallback();
+            importConfirmCallback = null;
         });
         // ETF判断（与行业抓取口径一致：A股ETF代码以159/510/511/512/513/515/516/518/588开头）
         const etfPrefixes = ['159', '510', '511', '512', '513', '515', '516', '518', '588'];
@@ -74558,8 +74612,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     }
                     confirmMsg += '\n导入后将覆盖现有数据！';
 
-                    // 确认导入
-                    showConfirm(confirmMsg, async function(){
+                    // 确认导入：使用独立导入确认框，标题/图标/主按钮均为导入语义
+                    showImportConfirm(confirmMsg, async function(){
                         try{
                             // 保存持仓数据
                             normalizeCost4List(holdData);

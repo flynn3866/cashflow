@@ -21,7 +21,7 @@
     <meta name="theme-color" content="#FFFFFF">
     <title>细水长流 - 股息持仓记录</title>
     <!-- 版本号：每次更新文件时修改此版本号，手机端会自动检测并刷新 -->
-    <script>window.APP_VERSION = '20261212.753';</script>
+    <script>window.APP_VERSION = '20261212.756';</script>
 
     <script>
         // ===== 图标体系：统一线性 SVG（stroke 1.8 圆角端点，currentColor 继承颜色，em 继承字号） =====
@@ -39860,7 +39860,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const note = '总仓位 = 该股市值 ÷ 当前证券组合总市值；资产占比 = 该股市值 ÷ 全部资产。';
             const totalReceived = abkMoney(Number(typeof getItemTotalReceived === 'function' ? getItemTotalReceived(item) : 0) || 0);
             const marketLv = collectionMarketLevelInfo(market);
-            const tierInfo = holdProfitTierInfo(pnl, Number(t.assets) || 0);
+            // 五档盈亏占比与首页持仓卡片同源：使用 calcSummary().totalAsset（券商/账户口径），不使用资产负债表 assets。
+            const tierBase = Number(sum && sum.totalAsset) || 0;
+            const tierInfo = holdProfitTierInfo(pnl, tierBase);
             const levelTitle = '市值等级 LV.' + marketLv.levelText + ' · ' + marketLv.title + ' · 市值 ' + marketLv.valueText + ' · 距下一级 ' + marketLv.gapText;
             const levelBadge = '<span class="abk-stock-level' + (marketLv.level === 0 ? ' is-zero' : '') + '" title="' + abkEsc(levelTitle) + '" aria-label="' + abkEsc(levelTitle) + '"><small>LV</small><b>' + marketLv.levelText + '</b><em>' + abkEsc(marketLv.title) + '</em></span>';
             const tierBadge = tierInfo
@@ -46550,8 +46552,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const animate = _targetRingAnimMap[key] === undefined || Math.abs(_targetRingAnimMap[key] - pct) > 0.01;
             _targetRingAnimMap[key] = pct;
             const gid = 'tringGrad' + idx;
-            const start = achieved ? '#6FB894' : '#B63A52';
-            const end = achieved ? '#2F7D5A' : '#742034';
+            const ringStops = achieved
+                ? '<stop offset="0" stop-color="#B53A46"></stop><stop offset=".30" stop-color="#D8B06A"></stop><stop offset=".62" stop-color="#F1DCA8"></stop><stop offset="1" stop-color="#7A2034"></stop>'
+                : '<stop offset="0" stop-color="#B63A52"></stop><stop offset="1" stop-color="#742034"></stop>';
             const name = targetEsc(String(it.name || '').trim() || '--');
             const doneCls = achieved ? ' is-achieved' : '';
             const gapText = achieved
@@ -46563,10 +46566,11 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 + '<div class="tring-card-top">'
                 + (priority ? '<span class="tring-priority-dot" title="最高优先"></span>' : '')
                 + '<span class="tring-name">' + name + '</span>'
+                + (achieved ? '<span class="tring-achieved-seal" title="目标已达成" aria-label="目标已达成">臻</span>' : '')
                 + '</div>'
                 + '<div class="tring-ring-wrap">'
                 + '<svg class="tring-ring-svg" viewBox="0 0 72 72" aria-hidden="true">'
-                + '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + start + '"></stop><stop offset="1" stop-color="' + end + '"></stop></linearGradient></defs>'
+                + '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1">' + ringStops + '</linearGradient></defs>'
                 + '<circle class="tring-ring-track" cx="36" cy="36" r="29"></circle>'
                 + '<circle class="tring-ring-progress" cx="36" cy="36" r="29" stroke="url(#' + gid + ')" stroke-dasharray="' + C.toFixed(2) + '" stroke-dashoffset="' + (animate ? C.toFixed(2) : offset.toFixed(2)) + '" data-offset="' + offset.toFixed(2) + '" data-animate="' + (animate ? '1' : '0') + '" transform="rotate(-90 36 36)"></circle>'
                 + '</svg>'
@@ -77282,21 +77286,74 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 inset 0 0 0 1px rgba(96,80,60,.035)!important;
         }
         #targetSummaryStrip .tring-card.is-achieved{
+            --tier-edge:linear-gradient(135deg,#5E3516 0%,#D8B06A 14%,#FFF0BC 33%,#B78135 53%,#F4D48C 74%,#8A6427 100%);
             background:
-                linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.04) 11%,transparent 28%,rgba(55,90,68,.018) 100%) padding-box,
-                linear-gradient(108deg,transparent 0 16%,rgba(255,250,232,.09) 25%,transparent 39%,rgba(255,250,232,.04) 55%,transparent 70%) padding-box,
-                repeating-linear-gradient(92deg,rgba(255,255,255,.035) 0 1px,rgba(60,92,72,.008) 1px 3px,transparent 3px 7px) padding-box,
-                repeating-linear-gradient(88deg,rgba(255,255,255,.010) 0 1px,transparent 1px 4px) padding-box,
-                radial-gradient(135% 90% at 100% 0%,rgba(47,125,90,.065) 0%,rgba(47,125,90,0) 62%) padding-box,
-                linear-gradient(162deg,#FDFFFD 0%,#F3FAF6 58%,#ECF6F0 100%) padding-box,
-                linear-gradient(135deg,#B2A38B 0%,#D2C3AD 12%,#EBE0D0 28%,#C4B69F 46%,#A0917A 58%,#E0D3C0 74%,#BCAC94 88%,#9C8D77 100%) border-box!important;
+                linear-gradient(180deg,rgba(255,255,255,.095) 0%,rgba(255,245,228,.012) 16%,rgba(0,0,0,.20) 100%) padding-box,
+                linear-gradient(112deg,transparent 0 16%,rgba(255,238,200,.095) 24%,transparent 33%,rgba(255,238,200,.040) 47%,transparent 60%,rgba(255,238,200,.058) 73%,transparent 84%) padding-box,
+                repeating-linear-gradient(92deg,rgba(255,235,210,.024) 0 1px,rgba(0,0,0,.10) 1px 3px,transparent 3px 7px) padding-box,
+                linear-gradient(145deg,#6B1F2E 0%,#48101E 44%,#260710 100%) padding-box,
+                var(--tier-edge) border-box!important;
             background-clip:
-                padding-box,padding-box,padding-box,padding-box,
-                padding-box,padding-box,border-box!important;
+                padding-box,padding-box,padding-box,padding-box,border-box!important;
             background-origin:
-                padding-box,padding-box,padding-box,padding-box,
-                padding-box,padding-box,border-box!important;
+                padding-box,padding-box,padding-box,padding-box,border-box!important;
             border-color:transparent!important;
+            box-shadow:
+                0 12px 28px rgba(58,10,20,.32),
+                0 2px 6px rgba(58,10,20,.20),
+                0 0 0 1px rgba(255,238,190,.06),
+                inset 0 0 0 2px rgba(239,211,154,.16),
+                inset 0 1px 0 rgba(255,241,201,.34),
+                inset 0 -1px 0 rgba(0,0,0,.70),
+                inset 0 -12px 20px rgba(0,0,0,.20),
+                inset 0 0 26px rgba(255,231,174,.035)!important;
+        }
+        #targetSummaryStrip .tring-card.is-achieved::after{
+            content:"";
+            position:absolute;inset:0!important;z-index:0;border-radius:inherit;pointer-events:none;
+            opacity:.19;mix-blend-mode:screen;
+            background-image:
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%23C9A25E' stroke-width='.8'%3E%3Cpath d='M22 5 Q26 13 22 22 Q18 13 22 5Z'/%3E%3Cpath d='M22 39 Q26 31 22 22 Q18 31 22 39Z'/%3E%3Cpath d='M5 22 Q13 18 22 22 Q13 26 5 22Z'/%3E%3Cpath d='M39 22 Q31 18 22 22 Q31 26 39 22Z'/%3E%3Ccircle cx='22' cy='22' r='2'/%3E%3C/g%3E%3C/svg%3E"),
+                radial-gradient(125% 105% at 17% 0%,rgba(255,226,164,.15),transparent 44%);
+            background-size:44px 44px,auto;
+        }
+        #targetSummaryStrip .tring-card.is-achieved::before{border-color:rgba(239,211,154,.22)!important;}
+        #targetSummaryStrip .tring-card.is-achieved .tring-name{
+            color:#FFF7E9!important;
+            text-shadow:0 1px 0 rgba(0,0,0,.50),0 -1px 0 rgba(255,248,222,.09);
+        }
+        #targetSummaryStrip .tring-card.is-achieved .tring-ring-wrap::before{
+            background:radial-gradient(circle at 50% 32%,#7A2433 0%,#561521 58%,#330912 100%);
+            box-shadow:
+                inset 0 1px 1px rgba(255,241,201,.16),
+                inset 0 -1px 2px rgba(0,0,0,.34),
+                0 0 14px rgba(255,231,174,.05);
+        }
+        #targetSummaryStrip .tring-card.is-achieved .tring-ring-track{stroke:rgba(255,226,184,.16);}
+        #targetSummaryStrip .tring-card.is-achieved .tring-pct{
+            color:#FFF7E9!important;
+            text-shadow:0 1px 0 rgba(0,0,0,.50),0 -1px 0 rgba(255,248,222,.09);
+        }
+        #targetSummaryStrip .tring-card.is-achieved .tring-pct-sign{color:#E5C79E;}
+        #targetSummaryStrip .tring-card.is-achieved .tring-done{color:#F1DCA8!important;}
+        #targetSummaryStrip .tring-achieved-seal{
+            position:absolute;top:5px;right:5px;z-index:4;
+            display:inline-flex;align-items:center;justify-content:center;
+            width:20px;height:20px;
+            border:1px solid rgba(255,227,164,.96);
+            border-radius:5px;
+            background:linear-gradient(145deg,#D15540 0%,#A22D24 48%,#781713 100%);
+            color:#FFE7B5;
+            font-family:"Noto Serif SC","Songti SC",serif;
+            font-size:9.5px;font-weight:700;line-height:1;letter-spacing:.02em;
+            transform:rotate(-4deg);
+            box-shadow:
+                0 0 0 1px rgba(255,247,229,.92),
+                0 0 0 2px rgba(201,162,94,.20),
+                0 4px 10px rgba(0,0,0,.40),
+                inset 0 1px 0 rgba(255,238,190,.48),
+                inset 0 -1px 0 rgba(64,12,11,.58);
+            pointer-events:none;
         }
         #targetSummaryStrip .tring-card::before{
             content:""!important;

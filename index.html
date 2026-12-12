@@ -21,7 +21,7 @@
     <meta name="theme-color" content="#FFFFFF">
     <title>细水长流 - 股息持仓记录</title>
     <!-- 版本号：每次更新文件时修改此版本号，手机端会自动检测并刷新 -->
-    <script>window.APP_VERSION = '20261210.745';</script>
+    <script>window.APP_VERSION = '20261212.750';</script>
 
     <script>
         // ===== 图标体系：统一线性 SVG（stroke 1.8 圆角端点，currentColor 继承颜色，em 继承字号） =====
@@ -11899,8 +11899,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             color:#A18A77;font-variant-numeric:tabular-nums;
         }
 
-        /* ---------- 首页持仓：市值边框五档卡面 ---------- */
-        /* 边框材质依据当前持仓市值，10 / 30 / 50 / 80 / 100 万逐档换材质；盈利印章独立跟随正向盈亏。 */
+        /* ---------- 首页持仓：累计盈利五档卡面 ---------- */
+        /* 材质与朱印依据当前持仓浮动盈亏，10 / 30 / 50 / 80 / 100 万逐档升级。 */
         #holdList .hold-card-v2.tier-10,
         #holdList .hold-card-v2.tier-30,
         #holdList .hold-card-v2.tier-50,
@@ -22065,14 +22065,14 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
 
             /* 书页阅读器 */
             #assetBookOverlay{
-                position:fixed;inset:0;z-index:300;opacity:1;
+                position:fixed;inset:0;z-index:300;opacity:1;overflow:hidden;overscroll-behavior:none;touch-action:none;
                 animation:none!important;transform:none!important;
                 font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Microsoft YaHei",sans-serif;
                 -webkit-tap-highlight-color:transparent;
             }
             #assetBookOverlay.hidden{display:none!important}
             #assetBookOverlay .abk-backdrop{
-                position:absolute;inset:0;background:
+                position:absolute;inset:0;touch-action:none;background:
                     radial-gradient(78% 64% at 50% 38%, rgba(70,43,29,.30) 0%, rgba(16,10,8,0) 62%),
                     linear-gradient(180deg,#100b09 0%,#090605 64%,#040303 100%);
                 opacity:1;
@@ -22091,7 +22091,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             #assetBookOverlay .abk-cover-reader .abk-cover-foot b{font-size:11px}
             #assetBookOverlay .abk-cover-reader .abk-cover-frame{inset:8% 6.5% 7.5% 17%}
             #assetBookOverlay .abk-reader-ui{
-                position:absolute;left:0;right:0;top:0;z-index:6;
+                position:absolute;left:0;right:0;top:0;z-index:6;touch-action:none;
                 padding:calc(9px + env(safe-area-inset-top)) 15px 0;
                 display:flex;align-items:center;justify-content:space-between;gap:10px;
                 opacity:0;pointer-events:none;
@@ -22129,7 +22129,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 box-shadow:0 60px 116px -20px rgba(0,0,0,.80), 0 22px 44px rgba(0,0,0,.46), inset 2px 0 0 rgba(224,184,116,.10), inset 0 0 0 1px rgba(231,194,130,.18);
                 transform-style:preserve-3d;
                 perspective:2400px;
-                touch-action:pan-y;
+                touch-action:none;
+                isolation:isolate;
+                transform:translateZ(0);
                 -webkit-user-select:none;user-select:none;
             }
             #assetBookOverlay .abk-reader-book::before{
@@ -22160,6 +22162,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             #assetBookOverlay .abk-open-board{
                 position:absolute;left:0;top:-3px;bottom:-3px;width:13%;z-index:3;
                 border-radius:4px 0 0 4px;overflow:hidden;pointer-events:none;
+                transform:translateZ(0);
                 background:
                     radial-gradient(120% 44% at 16% 2%, rgba(255,255,255,.13), transparent 48%),
                     repeating-linear-gradient(112deg, rgba(255,236,205,.030) 0 1px, transparent 1px 4px),
@@ -22210,6 +22213,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             #assetBookOverlay .abk-reader-spine{
                 position:absolute;left:calc(13% - 7px);top:-3px;bottom:-3px;width:14px;z-index:4;pointer-events:none;
                 border-radius:3px 0 0 3px;
+                transform:translateZ(0);will-change:transform;
                 background:
                     linear-gradient(90deg,rgba(24,10,12,.96) 0%,rgba(86,40,37,.94) 34%,rgba(45,18,20,.97) 70%,rgba(20,8,10,.94) 100%);
                 box-shadow:inset -1px 0 0 rgba(224,188,126,.28), 6px 0 16px -10px rgba(31,14,8,.68);
@@ -22229,7 +22233,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             #assetBookOverlay .abk-reader-cover .abk-cover-frame{inset:7.4% 6.5% 6.8% 17%}
             #assetBookOverlay .abk-sheet{
                 position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;
-                border-radius:1px 8px 8px 1px;
+                border-radius:1px 8px 8px 1px;touch-action:none;
                 background:
                     radial-gradient(118% 86% at 18% 0%, rgba(118,34,47,.045) 0%, rgba(255,255,255,0) 46%),
                     linear-gradient(180deg,#ffffff 0%,#fffdfc 100%);
@@ -22252,9 +22256,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 background:linear-gradient(270deg,rgba(55,32,13,.42) 0%,rgba(55,32,13,.14) 22%,rgba(55,32,13,0) 52%);
             }
             #assetBookOverlay .abk-page-scroll{
-                flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
-                -webkit-overflow-scrolling:touch;
-                padding:19px 17px 8px 21px;
+                flex:1 1 auto;min-height:0;overflow:hidden;overscroll-behavior:contain;
+                touch-action:none;-webkit-overflow-scrolling:touch;
+                padding:14px 17px 6px 21px;
                 scrollbar-width:none;
             }
             #assetBookOverlay .abk-page-scroll::-webkit-scrollbar{display:none;width:0}
@@ -22390,8 +22394,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             #assetBookOverlay .abk-report-cell b.is-up{color:#a53b4f}
             #assetBookOverlay .abk-report-cell b.is-down{color:#2f7d5c}
             #assetBookOverlay .abk-page-note{
-                margin-top:10px;padding-top:8px;border-top:1px dashed rgba(118,34,47,.16);
-                font-size:7.5px;line-height:1.55;color:#8a7466;
+                margin-top:8px;padding-top:6px;border-top:1px dashed rgba(118,34,47,.16);
+                font-size:7.3px;line-height:1.45;color:#8a7466;
             }
             #assetBookOverlay .abk-page-note b{color:#76222f;font-weight:600}
 
@@ -22503,10 +22507,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 font-family:"Songti SC","STSong",serif;font-size:15px;line-height:1;
                 box-shadow:inset 0 0 0 1px rgba(223,188,126,.28),0 5px 10px -5px rgba(42,20,12,.45);
             }
-            #assetBookOverlay .abk-stock-page{background:#fff;border-radius:12px;min-height:100%;}
+            #assetBookOverlay .abk-stock-page{background:#fff;border-radius:12px;}
             #assetBookOverlay .abk-stock-hero{
                 display:flex;justify-content:space-between;align-items:flex-end;gap:12px;
-                padding:2px 0 13px;border-bottom:1px solid #ece2df;
+                padding:2px 0 8px;border-bottom:1px solid #ece2df;
             }
             #assetBookOverlay .abk-hero-mv{min-width:0;flex:1;}
             #assetBookOverlay .abk-hero-mv > span,
@@ -22522,37 +22526,37 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             #assetBookOverlay .abk-hero-pnl b{display:block;font-size:13px;font-weight:650;color:#33261f;font-variant-numeric:tabular-nums;}
             #assetBookOverlay .abk-hero-pnl em{font-style:normal;display:block;margin-top:2px;font-size:8px;color:#9a8070;}
             #assetBookOverlay .abk-stock-compare{
-                display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:11px;
+                display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:8px;
                 background:#ece2df;border:1px solid #ece2df;border-radius:13px;overflow:hidden;
             }
-            #assetBookOverlay .abk-compare-cell{background:#fff;padding:10px 12px;min-width:0;}
+            #assetBookOverlay .abk-compare-cell{background:#fff;padding:7px 10px;min-width:0;}
             #assetBookOverlay .abk-compare-cell > span{display:block;font-size:7.5px;letter-spacing:.10em;color:#8a7466;}
             #assetBookOverlay .abk-compare-cell > div{margin-top:6px;}
             #assetBookOverlay .abk-compare-cell b{font-size:13.5px;line-height:1.2;color:#33261f;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;}
             #assetBookOverlay .abk-compare-cell em{font-style:normal;display:block;margin-top:3px;font-size:7.5px;color:#9a8070;white-space:nowrap;}
             #assetBookOverlay .abk-position-block{
-                margin-top:11px;padding:10px 12px;border-radius:12px;
+                margin-top:8px;padding:7px 10px;border-radius:12px;
                 background:#fff;border:1px solid #ece2df;
                 box-shadow:0 8px 18px -15px rgba(74,28,35,.18);
             }
             #assetBookOverlay .abk-position-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
             #assetBookOverlay .abk-position-head span{font-size:7.8px;letter-spacing:.08em;color:#7d6658}
             #assetBookOverlay .abk-position-head b{font-size:13px;color:#33261f;font-variant-numeric:tabular-nums}
-            #assetBookOverlay .abk-position-track{height:6px;margin-top:8px;border-radius:99px;background:rgba(118,34,47,.08);overflow:hidden}
+            #assetBookOverlay .abk-position-track{height:5px;margin-top:6px;border-radius:99px;background:rgba(118,34,47,.08);overflow:hidden}
             #assetBookOverlay .abk-position-track i{
                 display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#76222f,#a87a45);
                 box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
             }
             #assetBookOverlay .abk-position-foot{
-                display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;
+                display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;
                 font-size:7.5px;line-height:1.4;color:#9a8070;
             }
             #assetBookOverlay .abk-stock-extra{
-                display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-top:12px;
-                border-top:1px dashed rgba(118,34,47,.16);padding-top:9px;
+                display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-top:8px;
+                border-top:1px dashed rgba(118,34,47,.16);padding-top:7px;
             }
             #assetBookOverlay .abk-stock-extra > div{
-                display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #f1e8e3;
+                display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:3.5px 0;border-bottom:1px solid #f1e8e3;
             }
             #assetBookOverlay .abk-stock-extra span{font-size:7.8px;color:#8a7466;letter-spacing:.04em;white-space:nowrap}
             #assetBookOverlay .abk-stock-extra b{font-size:10.5px;color:#33261f;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
@@ -22626,8 +22630,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
 
             /* 封底 */
             #assetBookOverlay .abk-colophon{
-                min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
-                text-align:center;padding:12px 2px 20px;
+                display:flex;flex-direction:column;align-items:center;justify-content:center;
+                text-align:center;padding:4px 2px 6px;
             }
             #assetBookOverlay .abk-colophon-seal{
                 width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;
@@ -22660,7 +22664,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 margin-top:16px;font-family:"Songti SC","STSong",serif;font-size:11px;letter-spacing:.18em;color:#76222f;
             }
             #assetBookOverlay .abk-reader-controls{
-                position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;
+                position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;touch-action:none;
                 display:flex;align-items:center;justify-content:center;gap:16px;
                 opacity:0;pointer-events:none;transition:opacity .26s ease;
             }
@@ -39556,6 +39560,11 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         let abkBodyPrev = null;
         let abkSwipeBound = false;
         let abkPendingFlip = 0;
+        let abkSwipeActive = false;
+        let abkSwipeAxis = 0;
+        let abkSwipePid = null;
+        let abkSwipeDrag = null;
+        let abkClearSwipe = null;
 
         function abkPad(n){
             const v = Number(n) || 0;
@@ -39977,12 +39986,13 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         function abkBindSwipe(){
             if(abkSwipeBound) return;
             const book = document.getElementById('abkReaderBook');
-            if(!book) return;
+            const overlay = document.getElementById('assetBookOverlay');
+            if(!book || !overlay) return;
             abkSwipeBound = true;
-            let sx = 0, sy = 0, st = 0, active = false, axis = 0, pid = null, drag = null;
+            let sx = 0, sy = 0, st = 0;
             const resetDrag = function(){
-                if(!drag) return;
-                const a = drag.a, b = drag.b, shade = drag.shade;
+                if(!abkSwipeDrag) return;
+                const a = abkSwipeDrag.a, b = abkSwipeDrag.b, shade = abkSwipeDrag.shade;
                 a.getAnimations({ subtree:true }).forEach(function(x){ x.cancel(); });
                 b.getAnimations({ subtree:true }).forEach(function(x){ x.cancel(); });
                 a.style.transform = '';
@@ -39995,8 +40005,15 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     shade.style.opacity = '0';
                     shade.classList.remove('from-right');
                 }
-                drag = null;
+                abkSwipeDrag = null;
             };
+            const clearSwipe = function(){
+                resetDrag();
+                abkSwipeActive = false;
+                abkSwipeAxis = 0;
+                abkSwipePid = null;
+            };
+            abkClearSwipe = clearSwipe;
             const prepareDrag = function(dir){
                 if(abkIsAnimating) return null;
                 const target = abkIndex + dir;
@@ -40020,37 +40037,38 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     shade.classList.toggle('from-right', dir < 0);
                     shade.style.opacity = '0';
                 }
-                return { dir:dir, target:target, a:a, b:b, shade:shade, angle:0 };
+                abkSwipeDrag = { dir:dir, target:target, a:a, b:b, shade:shade, angle:0 };
+                return abkSwipeDrag;
             };
             const paintDrag = function(dx){
-                if(!drag) return;
-                const angle = drag.dir > 0
+                if(!abkSwipeDrag) return;
+                const angle = abkSwipeDrag.dir > 0
                     ? Math.max(-64, Math.min(0, dx * 0.34))
                     : Math.min(64, Math.max(0, dx * 0.34));
-                drag.angle = angle;
-                drag.a.style.transform = 'rotateY(' + angle.toFixed(2) + 'deg)';
+                abkSwipeDrag.angle = angle;
+                abkSwipeDrag.a.style.transform = 'rotateY(' + angle.toFixed(2) + 'deg)';
                 const ratio = Math.min(1, Math.abs(angle) / 104);
-                const off = (drag.dir > 0 ? 7 : -7) * (1 - ratio);
-                drag.b.style.transform = 'translateX(' + off.toFixed(2) + 'px) scale(' + (1 - 0.006 * (1 - ratio)).toFixed(3) + ')';
-                if(drag.shade) drag.shade.style.opacity = (Math.min(1, Math.abs(angle) / 64) * 0.58).toFixed(3);
+                const off = (abkSwipeDrag.dir > 0 ? 7 : -7) * (1 - ratio);
+                abkSwipeDrag.b.style.transform = 'translateX(' + off.toFixed(2) + 'px) scale(' + (1 - 0.006 * (1 - ratio)).toFixed(3) + ')';
+                if(abkSwipeDrag.shade) abkSwipeDrag.shade.style.opacity = (Math.min(1, Math.abs(angle) / 64) * 0.58).toFixed(3);
             };
             const finishDrag = function(commit){
-                if(!drag) return;
-                const d = drag;
-                drag = null;
+                if(!abkSwipeDrag) return;
+                const d = abkSwipeDrag;
+                abkSwipeDrag = null;
                 const from = d.angle;
                 const toAngle = d.dir > 0 ? -104 : 104;
                 abkIsAnimating = true;
                 if(commit){
-                    const duration = Math.max(160, Math.round(420 * (1 - Math.abs(from) / 104)));
+                    const duration = Math.max(260, Math.round(560 * (1 - Math.abs(from) / 104)));
                     const anim = d.a.animate([
                         { transform:'rotateY(' + from.toFixed(2) + 'deg)' },
                         { transform:'rotateY(' + toAngle + 'deg)' }
-                    ], { duration:duration, easing:'cubic-bezier(.22,.62,.26,1)', fill:'both' });
+                    ], { duration:duration, easing:'cubic-bezier(.25,.70,.28,1)', fill:'both' });
                     d.b.animate([
                         { transform:d.b.style.transform },
                         { transform:'translateX(0px) scale(1)' }
-                    ], { duration:duration, easing:'cubic-bezier(.22,.62,.26,1)', fill:'both' });
+                    ], { duration:duration, easing:'cubic-bezier(.25,.70,.28,1)', fill:'both' });
                     if(d.shade){
                         d.shade.animate([
                             { opacity:Number(d.shade.style.opacity) || 0 },
@@ -40059,7 +40077,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                         ], { duration:duration, easing:'cubic-bezier(.24,.60,.28,1)', fill:'both' });
                     }
                     anim.onfinish = function(){
-                        drag = d;
+                        abkSwipeDrag = d;
                         resetDrag();
                         abkIndex = d.target;
                         abkPaintPage(d.a, abkPages[abkIndex], abkIndex);
@@ -40075,16 +40093,16 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     d.a.animate([
                         { transform:'rotateY(' + from.toFixed(2) + 'deg)' },
                         { transform:'rotateY(0deg)' }
-                    ], { duration:170, easing:'cubic-bezier(.22,.68,.30,1)', fill:'both' });
+                    ], { duration:220, easing:'cubic-bezier(.25,.70,.28,1)', fill:'both' });
                     d.b.animate([
                         { transform:d.b.style.transform },
                         { transform:d.dir > 0 ? 'translateX(7px) scale(.994)' : 'translateX(-7px) scale(.994)' }
-                    ], { duration:170, easing:'cubic-bezier(.22,.68,.30,1)', fill:'both' });
+                    ], { duration:220, easing:'cubic-bezier(.25,.70,.28,1)', fill:'both' });
                     if(d.shade){
-                        d.shade.animate([{ opacity:Number(d.shade.style.opacity) || 0 }, { opacity:0 }], { duration:170, fill:'both' });
+                        d.shade.animate([{ opacity:Number(d.shade.style.opacity) || 0 }, { opacity:0 }], { duration:220, fill:'both' });
                     }
                     setTimeout(function(){
-                        drag = d;
+                        abkSwipeDrag = d;
                         resetDrag();
                         abkIsAnimating = false;
                         if(abkPendingFlip){
@@ -40092,51 +40110,53 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                             abkPendingFlip = 0;
                             requestAnimationFrame(function(){ flipAssetBook(pendingDir); });
                         }
-                    }, 180);
+                    }, 230);
                 }
             };
-            book.addEventListener('pointerdown', function(e){
+            overlay.addEventListener('pointerdown', function(e){
                 if(!abkIsOpen || abkIsClosing) return;
-                const overlay = document.getElementById('assetBookOverlay');
-                if(!overlay || !overlay.classList.contains('is-ready')) return;
+                if(!overlay.classList.contains('is-ready')) return;
                 if(e.pointerType === 'mouse' && e.button !== 0) return;
-                if(e.target && e.target.closest && e.target.closest('.abk-arrow')) return;
+                if(e.target && e.target.closest && e.target.closest('.abk-arrow,.abk-close')) return;
                 sx = e.clientX; sy = e.clientY; st = performance.now();
-                active = true; axis = 0; pid = e.pointerId;
+                abkSwipeActive = true; abkSwipeAxis = 0; abkSwipePid = e.pointerId;
+                abkSwipeDrag = null;
                 try{ book.setPointerCapture(e.pointerId); }catch(_){}
             }, { passive:true });
-            book.addEventListener('pointermove', function(e){
-                if(!active || e.pointerId !== pid) return;
+            overlay.addEventListener('pointermove', function(e){
+                if(!abkSwipeActive || e.pointerId !== abkSwipePid) return;
                 const dx = e.clientX - sx, dy = e.clientY - sy;
-                if(!axis){
-                    if(Math.max(Math.abs(dx), Math.abs(dy)) > 7){
-                        axis = Math.abs(dx) > Math.abs(dy) * 0.9 ? 1 : 2;
+                if(!abkSwipeAxis){
+                    if(Math.max(Math.abs(dx), Math.abs(dy)) > 6){
+                        abkSwipeAxis = Math.abs(dx) > Math.abs(dy) * 0.75 ? 1 : 2;
                     }
                 }
-                if(axis === 1){
-                    if(!drag) drag = prepareDrag(dx < 0 ? 1 : -1);
-                    if(drag) paintDrag(dx);
-                    if(e.cancelable) e.preventDefault();
+                if(e.cancelable) e.preventDefault();
+                if(abkSwipeAxis === 1){
+                    if(!abkSwipeDrag) abkSwipeDrag = prepareDrag(dx < 0 ? 1 : -1);
+                    if(abkSwipeDrag) paintDrag(dx);
                 }
             }, { passive:false });
             const finish = function(e, canceled){
-                if(!active || (pid !== null && e.pointerId !== pid)) return;
-                active = false;
+                if(!abkSwipeActive || (abkSwipePid !== null && e.pointerId !== abkSwipePid)) return;
+                abkSwipeActive = false;
                 const dx = e.clientX - sx, dy = e.clientY - sy;
                 const elapsed = Math.max(1, performance.now() - st);
-                try{ book.releasePointerCapture(pid); }catch(_){}
-                pid = null;
+                try{ book.releasePointerCapture(abkSwipePid); }catch(_){}
+                abkSwipePid = null;
                 const ax = Math.abs(dx), ay = Math.abs(dy);
-                const ok = !canceled && axis !== 2 && ((ax >= 24 && ax > ay * 0.85) || (ax >= 12 && ax > ay * 1.05 && ax / elapsed >= 0.30));
-                if(drag){ finishDrag(ok); return; }
+                const velocity = ax / elapsed;
+                const ok = !canceled && abkSwipeAxis === 1 && ((ax >= 18 && ax > ay * 0.8) || (ax >= 14 && velocity >= 0.28));
+                if(abkSwipeDrag){ finishDrag(ok); return; }
                 if(ok) flipAssetBook(dx < 0 ? 1 : -1);
             };
-            book.addEventListener('pointerup', function(e){ finish(e, false); }, { passive:true });
-            book.addEventListener('pointercancel', function(e){ finish(e, true); }, { passive:true });
+            overlay.addEventListener('pointerup', function(e){ finish(e, false); }, { passive:true });
+            overlay.addEventListener('pointercancel', function(e){ finish(e, true); }, { passive:true });
         }
         function openAssetBook(){
             if(abkIsOpen || abkIsClosing || abkIsAnimating) return;
             abkPendingFlip = 0;
+            if(abkClearSwipe) abkClearSwipe();
             const anchor = document.getElementById('abkShelfAnchor');
             const overlay = document.getElementById('assetBookOverlay');
             if(!anchor || !overlay) return;
@@ -40162,7 +40182,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const vw = window.innerWidth || document.documentElement.clientWidth;
             const vh = window.innerHeight || document.documentElement.clientHeight;
             const w = Math.min(vw - 6, 468);
-            const h = Math.min(Math.max(480, vh - 96), w * 1.76);
+            const h = Math.min(Math.max(480, vh - 72), w * 1.92);
             const left = (vw - w) / 2;
             const top = Math.max(52, (vh - h) / 2 + 2);
             stage.style.width = w + 'px';
@@ -40260,7 +40280,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     { opacity:0 },
                     { opacity:.58, offset:.48 },
                     { opacity:0 }
-                ], { duration:470, easing:'cubic-bezier(.24,.60,.28,1)', fill:'both' });
+                ], { duration:560, easing:'cubic-bezier(.25,.70,.28,1)', fill:'both' });
             }
             const angle = dir > 0 ? -104 : 104;
             const pre = dir > 0 ? -12 : 12;
@@ -40268,11 +40288,11 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 { transform:'rotateY(0deg)' },
                 { transform:'rotateY(' + pre + 'deg)', offset:.14 },
                 { transform:'rotateY(' + angle + 'deg)' }
-            ], { duration:470, easing:'cubic-bezier(.24,.60,.28,1)', fill:'both' });
+            ], { duration:560, easing:'cubic-bezier(.25,.70,.28,1)', fill:'both' });
             b.animate([
                 { transform:b.style.transform },
                 { transform:'translateX(0px) scale(1)' }
-            ], { duration:470, easing:'cubic-bezier(.24,.60,.28,1)', fill:'both' });
+            ], { duration:560, easing:'cubic-bezier(.25,.70,.28,1)', fill:'both' });
             anim.onfinish = function(){
                 a.getAnimations({ subtree:true }).forEach(function(x){ x.cancel(); });
                 b.getAnimations({ subtree:true }).forEach(function(x){ x.cancel(); });
@@ -40342,6 +40362,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     overlay.setAttribute('aria-hidden', 'true');
                     const source = document.querySelector('#abkShelfAnchor .abk-shelf-book');
                     if(source) source.style.visibility = '';
+                    if(abkClearSwipe) abkClearSwipe();
                     abkUnlockBody();
                     abkIsOpen = false;
                     abkIsClosing = false;
@@ -44249,60 +44270,40 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 return collectionLevelInfo(item.count, goal.targetShares);
             }catch(e){ return null; }
         }
-        // 双轨档位：边框材质只认当前持仓市值；盈利印章只认正向持仓盈亏。
-        // 市值阈值：10 / 30 / 50 / 80 / 100 万；materialKey 映射既有 CSS 材质类，不随机换肤。
-        const HOLD_MARKET_TIERS = [
-            { key:'100', min:1000000, materialKey:'200', seal:'佰', short:'黑金金属', label:'佰 · 黑金金属', dark:true },
-            { key:'80',  min:800000,  materialKey:'100', seal:'捌', short:'黑金拉丝', label:'捌 · 黑金拉丝', dark:true },
-            { key:'50',  min:500000,  materialKey:'50',  seal:'伍', short:'酒红金属', label:'伍 · 酒红金属', dark:true },
-            { key:'30',  min:300000,  materialKey:'30',  seal:'叁', short:'香槟织锦', label:'叁 · 香槟织锦', dark:false },
-            { key:'10',  min:100000,   materialKey:'10',  seal:'拾', short:'象牙缎面', label:'拾 · 象牙缎面', dark:false }
-        ];
-        // 盈利印章：负盈亏不落章；同一套 10 / 30 / 50 / 80 / 100 万阈值。
+        // 持仓浮动盈亏成就档：按“个股浮动盈亏 ÷ 总资产”的百分比分档，1% / 3% / 5% / 8% / 10% 逐档升级。
+        // 朱印固定沿用璞、灵、玄、仙、尊五档序列；materialKey 映射既有 CSS 材质类，不随具体金额连续变化。
         const HOLD_PROFIT_TIERS = [
-            { key:'100', min:1000000, seal:'佰', short:'盈利金阶', label:'佰 · 盈利金阶', dark:true },
-            { key:'80',  min:800000,  seal:'捌', short:'盈利金阶', label:'捌 · 盈利金阶', dark:true },
-            { key:'50',  min:500000,  seal:'伍', short:'盈利金阶', label:'伍 · 盈利金阶', dark:true },
-            { key:'30',  min:300000,  seal:'叁', short:'盈利金阶', label:'叁 · 盈利金阶', dark:false },
-            { key:'10',  min:100000,   seal:'拾', short:'盈利金阶', label:'拾 · 盈利金阶', dark:false }
+            { key:'100', ratio:0.10, materialKey:'200', seal:'尊', short:'黑金金属', label:'尊 · 黑金金属', dark:true },
+            { key:'80',  ratio:0.08, materialKey:'100', seal:'仙', short:'黑金拉丝', label:'仙 · 黑金拉丝', dark:true },
+            { key:'50',  ratio:0.05, materialKey:'50',  seal:'玄', short:'酒红金属', label:'玄 · 酒红金属', dark:true },
+            { key:'30',  ratio:0.03, materialKey:'30',  seal:'灵', short:'香槟织锦', label:'灵 · 香槟织锦', dark:false },
+            { key:'10',  ratio:0.01, materialKey:'10',  seal:'璞', short:'象牙缎面', label:'璞 · 象牙缎面', dark:false }
         ];
-        function holdTierInfoFromList(list, value, allowNonPositive){
-            const v = Number(value);
-            if(!isFinite(v)) return null;
-            if(!allowNonPositive && v <= 0) return null;
-            for(let i = 0; i < list.length; i++){
-                const t = list[i];
-                if(v >= t.min){
+        function holdProfitTierInfo(value, totalAsset){
+            const pnl = Number(value);
+            const asset = Number(totalAsset);
+            if(!isFinite(pnl) || pnl <= 0 || !isFinite(asset) || asset <= 0) return null;
+            const ratio = pnl / asset;
+            for(let i = 0; i < HOLD_PROFIT_TIERS.length; i++){
+                const t = HOLD_PROFIT_TIERS[i];
+                if(ratio >= t.ratio){
                     return Object.assign({}, t, {
-                        value: v,
+                        value: pnl,
+                        ratio: ratio,
                         cssKey: t.materialKey || t.key,
-                        next: i > 0 ? list[i - 1] : null
+                        next: i > 0 ? HOLD_PROFIT_TIERS[i - 1] : null
                     });
                 }
             }
             return null;
         }
-        function holdMarketTierInfo(value){
-            return holdTierInfoFromList(HOLD_MARKET_TIERS, value, true);
-        }
-        function holdProfitTierInfo(value){
-            return holdTierInfoFromList(HOLD_PROFIT_TIERS, value, false);
-        }
-        function holdMarketTierTitle(marketValue, tierInfo){
-            const v = Number(marketValue);
-            if(tierInfo){
-                const gap = tierInfo.next ? String(formatPnl(tierInfo.next.min - v)).replace(/^\+/, '') : '';
-                return '持仓市值 ¥' + fmtMoney(v) + ' · ' + tierInfo.label + (tierInfo.next ? ' · 距下一档还差 ' + gap : ' · 顶配');
-            }
-            return '持仓市值 ¥' + fmtMoney(isFinite(v) ? v : 0) + ' · 未达第一档 10万';
-        }
         function holdProfitTierTitle(pnl, tierInfo){
-            const v = Number(pnl);
             if(tierInfo){
-                const gap = tierInfo.next ? String(formatPnl(tierInfo.next.min - v)).replace(/^\+/, '') : '';
-                return '持仓盈亏 ' + formatPnl(v) + ' · ' + tierInfo.label + (tierInfo.next ? ' · 距下一档还差 ' + gap : ' · 顶配');
+                const ratioText = (tierInfo.ratio * 100).toFixed(1);
+                const gap = tierInfo.next ? ((tierInfo.next.ratio - tierInfo.ratio) * 100).toFixed(1) : '';
+                return '盈亏占总资产 ' + ratioText + '% · ' + tierInfo.label + (tierInfo.next ? ' · 距下一档还差 ' + gap + ' 个百分点' : ' · 顶配');
             }
-            return '持仓盈亏 ' + formatPnl(isFinite(v) ? v : 0) + ' · 未达第一档 10万';
+            return '盈亏占总资产 0.0% · 未达第一档 1%';
         }
         // 市值等级：经验即当前市值，前期快、后期慢，无上限；只认当前市值，不保存峰值
         function collectionMarketLevelTitle(level){
@@ -69192,30 +69193,29 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 const itemAnnualDiv = getAnnualDiv(item);
                 const stockYield = itemMarketTotal>0 ? ((itemAnnualDiv / itemMarketTotal)*100).toFixed(2) : 0;
                 const itemPnl = getPnl(item);
-                const marketTier = holdMarketTierInfo(itemMarketTotal);
-                const profitTier = holdProfitTierInfo(itemPnl);
-                const darkTier = !!(marketTier && marketTier.dark);
+                const totalAssetQ = Number(sumQ.totalAsset) || 0;
+                const tierInfo = holdProfitTierInfo(itemPnl, totalAssetQ);
+                const darkTier = !!(tierInfo && tierInfo.dark);
                 const itemPnlClass = pnlClass(itemPnl, false);
-                // 行情刷新后市值/盈亏可能跨档：边框跟随市值，朱印跟随盈利，避免卡面停在旧档。
-                const marketKey = marketTier ? marketTier.cssKey : '0';
-                if(card.getAttribute('data-market-tier') !== marketKey){
+                // 行情刷新后累计盈利可能跨档：同步卡面材质、朱印和档位标识，避免“金额已经变了、卡面还停在旧档”。
+                const tierKey = tierInfo ? tierInfo.cssKey : '0';
+                if(card.getAttribute('data-profit-tier') !== tierKey){
                     ['tier-10','tier-30','tier-50','tier-100','tier-200'].forEach(function(cls){ card.classList.remove(cls); });
-                    if(marketTier) card.classList.add('tier-' + marketTier.cssKey);
-                    card.setAttribute('data-market-tier', marketKey);
+                    if(tierInfo) card.classList.add('tier-' + tierInfo.cssKey);
+                    card.setAttribute('data-profit-tier', tierKey);
                 }
-                card.setAttribute('data-profit-tier', profitTier ? profitTier.key : '0');
-                const profitTitle = holdProfitTierTitle(itemPnl, profitTier);
+                const tierTitle = holdProfitTierTitle(itemPnl, tierInfo);
                 const logoPlate = card.querySelector('.hold-card-v2-logo-plate');
                 let tierSeal = card.querySelector('.hold-card-v2-tier-seal');
-                if(profitTier && logoPlate){
+                if(tierInfo && logoPlate){
                     if(!tierSeal){
                         tierSeal = document.createElement('span');
                         tierSeal.className = 'hold-card-v2-tier-seal';
                         logoPlate.appendChild(tierSeal);
                     }
-                    tierSeal.textContent = profitTier.seal;
-                    tierSeal.title = profitTitle;
-                    tierSeal.setAttribute('aria-label', profitTitle);
+                    tierSeal.textContent = tierInfo.seal;
+                    tierSeal.title = tierTitle;
+                    tierSeal.setAttribute('aria-label', tierTitle);
                 } else if(tierSeal){
                     tierSeal.remove();
                 }
@@ -69734,7 +69734,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         function sparkColor(item){
             try{
-                const tier = holdMarketTierInfo(getMarketValue(item));
+                const summary = calcSummary();
+                const tier = holdProfitTierInfo(getPnl(item), Number(summary.totalAsset) || 0);
                 if(tier) return tier.dark ? '#E8C57C' : '#B18A4C';
             }catch(e){}
             return '#9499A3';
@@ -69770,9 +69771,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 const preOpenWide = isPreOpenWide();
                 const pctText = (preOpenWide || dayPct == null || isNaN(dayPct)) ? '--' : ((dayPct > 0 ? '+' : '') + dayPct.toFixed(2) + '%');
                 const itemPnl = getPnl(item);
-                const marketTier = holdMarketTierInfo(itemMarketTotal);
-                const profitTier = holdProfitTierInfo(itemPnl);
-                const darkTier = !!(marketTier && marketTier.dark);
+                const totalAssetR = Number(sum.totalAsset) || 0;
+                const tierInfo = holdProfitTierInfo(itemPnl, totalAssetR);
+                const darkTier = !!(tierInfo && tierInfo.dark);
                 const itemPnlColor = darkTier
                     ? (itemPnl > 0 ? '#FF897C' : (itemPnl < 0 ? '#67D8AE' : '#C9B79E'))
                     : (itemPnl > 0 ? '#e03131' : (itemPnl < 0 ? '#00a05c' : '#8b7c6c'));
@@ -69795,16 +69796,15 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     else if(dayPnlValue < 0) dayPnlColor = '#67D8AE';
                 }
                 const dayPnlPctText = dayPnlValue == null ? '--' : pctText;
-                const profitTitle = holdProfitTierTitle(itemPnl, profitTier);
-                const cardTierSeal = profitTier
-                    ? `<span class="hold-card-v2-tier-seal" title="${profitTitle}" aria-label="${profitTitle}">${profitTier.seal}</span>`
+                const tierTitle = holdProfitTierTitle(itemPnl, tierInfo);
+                const cardTierSeal = tierInfo
+                    ? `<span class="hold-card-v2-tier-seal" title="${tierTitle}" aria-label="${tierTitle}">${tierInfo.seal}</span>`
                     : '';
-                const cardClass = 'hold-card hold-card-v2' + (marketTier ? ' tier-' + marketTier.cssKey : '') + (isCostRecovered ? ' is-recovered' : '');
+                const cardClass = 'hold-card hold-card-v2' + (tierInfo ? ' tier-' + tierInfo.cssKey : '') + (isCostRecovered ? ' is-recovered' : '');
                 const fullName = String(item.name || '');
                 const cardName = fullName;
                 const cardNameFontCls = Array.from(fullName).length > 4 ? 'hold-card-name-sm' : 'hold-card-name-lg';
-                const tierAria = (marketTier ? ' · 市值档位 ' + marketTier.label : '') + (profitTier ? ' · 盈利段位 ' + profitTier.label : '');
-                htmlStr += `<div class="${cardClass}" data-hold-code="${item.marketType}|${item.code}" data-hold-id="${item.id}" data-market-tier="${marketTier ? marketTier.cssKey : '0'}" data-profit-tier="${profitTier ? profitTier.key : '0'}" role="button" tabindex="0" aria-label="${item.name} ${item.code} 持仓详情 · 市值等级 LV.${marketLv.levelText} ${marketLv.title}${tierAria}" onclick="openHoldCardDetail(${item.id}, event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openHoldCardDetail(${item.id}, event);}">
+                htmlStr += `<div class="${cardClass}" data-hold-code="${item.marketType}|${item.code}" data-hold-id="${item.id}" data-profit-tier="${tierInfo ? tierInfo.cssKey : '0'}" role="button" tabindex="0" aria-label="${item.name} ${item.code} 持仓详情 · 市值等级 LV.${marketLv.levelText} ${marketLv.title}${tierInfo ? ' · 盈利段位 ' + tierInfo.label : ''}" onclick="openHoldCardDetail(${item.id}, event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openHoldCardDetail(${item.id}, event);}">
                     <div class="hold-card-v2-id">
                         <span class="hold-card-v2-logo-plate">${stockLogoHtml(item, 38)}${lvBadge}${cardTierSeal}</span>
                         <div class="min-w-0">

@@ -13624,6 +13624,56 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         #pageStats .pc-ledger-track{margin-top:6px;height:3px;border-radius:999px;background:#f1e8dc;overflow:hidden}
         #pageStats .pc-ledger-track i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#7a2334,#b78a4b)}
 
+        /* 手工账本卡片 */
+        #statsManualLedgerCard{margin-bottom:14px;padding:15px 16px;display:block;}
+        #statsManualLedgerCard .pc-ledger-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+        #statsManualLedgerCard .ml-add-btn{
+            display:inline-flex;align-items:center;gap:5px;
+            font-size:8.5px;font-weight:650;letter-spacing:.06em;color:#8a6740;
+            background:#fdf8ef;border:1px solid #ecdfc9;border-radius:999px;
+            padding:6px 11px;white-space:nowrap;transition:transform .15s ease;
+        }
+        #statsManualLedgerCard .ml-add-btn:active{transform:scale(.95);}
+        #statsManualLedgerCard .ml-add-btn i{font-size:9px;}
+        #statsManualLedgerCard .ml-total-wrap{margin-top:10px;}
+        #statsManualLedgerCard .ml-total-label{font-size:8px;letter-spacing:.12em;color:#a79785;font-weight:600;}
+        #statsManualLedgerCard .ml-total{
+            font-family:"SF Pro Display","DIN Alternate",Arial,sans-serif;
+            font-size:30px;line-height:.96;font-weight:750;letter-spacing:-.6px;color:#2d2022;
+            margin-top:4px;font-variant-numeric:tabular-nums;
+        }
+        #statsManualLedgerCard .ml-chart{height:150px;margin-top:10px;}
+        #statsManualLedgerCard .abk-yoy{margin-top:6px;display:flex;align-items:baseline;gap:6px;}
+        #statsManualLedgerCard .abk-yoy span{font-size:8px;letter-spacing:.05em;color:#9a8070;}
+        #statsManualLedgerCard .abk-yoy b{font-family:"SF Pro Display","DIN Alternate",Arial,sans-serif;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;}
+        #statsManualLedgerCard .abk-yoy b.is-up{color:#a53b4f;}
+        #statsManualLedgerCard .abk-yoy b.is-down{color:#2f7d5c;}
+        #statsManualLedgerCard .abk-yoy b em{font-style:normal;font-size:8px;margin-left:4px;opacity:.85;}
+
+        /* 手工账本录入弹窗 */
+        #manualLedgerModal{position:fixed;inset:0;z-index:90;align-items:center;justify-content:center;padding:24px;}
+        #manualLedgerModal.hidden{display:none;}
+        #manualLedgerModal:not(.hidden){display:flex;}
+        #manualLedgerModalMask{position:absolute;inset:0;background:rgba(30,18,20,.46);}
+        #manualLedgerModalCard{
+            position:relative;width:100%;max-width:320px;background:#fff;border-radius:20px;
+            border:1px solid rgba(122,35,52,.10);box-shadow:0 18px 44px rgba(40,20,24,.22);
+            padding:18px 18px 16px;
+        }
+        #manualLedgerModalCard .ml-modal-title{font-size:15px;font-weight:650;color:#2f2325;margin-bottom:14px;letter-spacing:.02em;}
+        #manualLedgerModalCard .ml-field{display:block;margin-bottom:12px;}
+        #manualLedgerModalCard .ml-field span{display:block;font-size:8.5px;letter-spacing:.08em;color:#a79785;font-weight:600;margin-bottom:5px;}
+        #manualLedgerModalCard .ml-field input{
+            width:100%;border:1.5px solid #eee3d4;border-radius:12px;padding:11px 12px;font-size:15px;font-variant-numeric:tabular-nums;
+            color:#2d2022;background:#fdfbf7;outline:none;transition:border-color .15s ease;
+        }
+        #manualLedgerModalCard .ml-field input:focus{border-color:#b78a4b;}
+        #manualLedgerModalCard .ml-modal-actions{display:flex;gap:10px;margin-top:16px;}
+        #manualLedgerModalCard .ml-modal-actions button{flex:1;padding:11px 0;border-radius:12px;font-size:13px;font-weight:600;transition:transform .15s ease;}
+        #manualLedgerModalCard .ml-modal-actions button:active{transform:scale(.96);}
+        #manualLedgerCancelBtn{background:#f5efe6;color:#65524f;border:1px solid #eee3d4;}
+        #manualLedgerOkBtn{background:linear-gradient(135deg,#8f2437,#742034);color:#fff;box-shadow:0 6px 16px rgba(116,32,52,.22);}
+
         /* 统计页 3×3 卡片：纯白纸面，不与背景板混成一片 */
         #pageStats > .grid > button{
             background:#ffffff!important;
@@ -17821,6 +17871,25 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     <div class="pc-ledger-track"><i style="width:0%"></i></div>
                 </div>
             </div>
+        </div>
+
+        <!-- 手工账本：每日资产轨迹 · 最新值 · 较上年末 -->
+        <div id="statsManualLedgerCard" class="pc-ledger card-rise">
+            <div class="pc-ledger-head">
+                <div>
+                    <div class="pc-kicker">MANUAL LEDGER · DAILY</div>
+                    <div class="pc-ledger-title">手工账本</div>
+                </div>
+                <button type="button" id="manualLedgerAddBtn" class="ml-add-btn" onclick="openManualLedgerEntry()" aria-label="录入一笔资产">
+                    <i class="fa fa-plus"></i><span>记一笔</span>
+                </button>
+            </div>
+            <div class="ml-total-wrap">
+                <div class="ml-total-label">最新总资产</div>
+                <div id="manualLedgerTotal" class="ml-total">--</div>
+                <p id="manualLedgerYoy" class="abk-yoy"><span>较上年末</span><b>--</b></p>
+            </div>
+            <div id="manualLedgerChart" class="ml-chart"></div>
         </div>
 
         <div class="text-[11px] text-gray-400 mt-4 leading-relaxed">
@@ -25103,6 +25172,20 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
 
     <!-- Toast 提示 -->
     <div id="toast" class="fixed top-1/3 left-1/2 -translate-x-1/2 bg-black/80 text-white px-5 py-3 rounded-xl text-sm z-[100] opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+    <!-- 手工账本：录入一笔资产 -->
+    <div id="manualLedgerModal" class="hidden" aria-hidden="true">
+        <div id="manualLedgerModalMask" onclick="closeManualLedgerEntry()"></div>
+        <section id="manualLedgerModalCard" role="dialog" aria-modal="true" aria-label="录入资产">
+            <div class="ml-modal-title">记一笔资产</div>
+            <label class="ml-field"><span>日期</span><input id="manualLedgerEntryDate" type="date" inputmode="numeric"></label>
+            <label class="ml-field"><span>总资产（元）</span><input id="manualLedgerEntryAmount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" autocomplete="off"></label>
+            <div class="ml-modal-actions">
+                <button type="button" id="manualLedgerCancelBtn" onclick="closeManualLedgerEntry()">取消</button>
+                <button type="button" id="manualLedgerOkBtn" onclick="submitManualLedgerEntry()">保存</button>
+            </div>
+        </section>
+    </div>
 
     <!-- 目标里程碑：顶部轻提示，独立于普通 Toast，避免影响原有提示 -->
     <div id="targetMilestoneToastHost" role="status" aria-live="polite"></div>
@@ -63606,6 +63689,178 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 groupsEl.innerHTML = wmRenderSectorDetail(wm, netTotal);
             }
         }
+
+        // ==================== 统计页 · 手工账本卡片 ====================
+        var _manualLedgerChart = null;
+        var _manualLedgerResizeBound = false;
+
+        function manualLedgerDateTs(s){
+            var a = String(s || '').split('-').map(Number);
+            if(a.length < 3 || !isFinite(a[0]) || !isFinite(a[1]) || !isFinite(a[2])) return NaN;
+            return new Date(a[0], a[1] - 1, a[2]).getTime();
+        }
+
+        function manualLedgerYoyHtml(cur, base){
+            // 与账本同比口径一致：无真实上年末基准时显示 —；外层 <p class="abk-yoy"> 由容器承担
+            if(base == null || !isFinite(Number(base)) || !(Number(base) > 0)){
+                return '<span>较上年末</span><b>—</b>';
+            }
+            var c = Number(cur) || 0, b = Number(base) || 0;
+            var delta = c - b;
+            var tone = delta > 0 ? 'is-up' : (delta < 0 ? 'is-down' : '');
+            var pctNum = b !== 0 ? (delta / Math.abs(b) * 100) : 0;
+            var pctText = (delta > 0 ? '+' : (delta < 0 ? '−' : '')) + Math.abs(pctNum).toFixed(1) + '%';
+            var signed = (delta > 0 ? '+' : (delta < 0 ? '−' : '')) + '¥' + fmtMoneyExact(Math.abs(delta));
+            return '<span>较上年末</span><b class="' + tone + '">' + signed + '<em>' + pctText + '</em></b>';
+        }
+
+        async function renderManualLedgerCard(){
+            var totalEl = document.getElementById('manualLedgerTotal');
+            var yoyEl = document.getElementById('manualLedgerYoy');
+            var chartEl = document.getElementById('manualLedgerChart');
+            if(!totalEl || !yoyEl || !chartEl) return;
+
+            // 读系统每日总资产快照；大区间等步抽样，保证 10 万+ 点也不爆内存/渲染
+            var rows = [];
+            try{
+                var res = await AssetDaily.loadRangeSampled(ASSET_DAILY_START_DATE, todayStr(), 600);
+                rows = (res && res.rows) || [];
+            }catch(e){ rows = []; }
+
+            rows = rows.map(function(r){
+                return { date: String(r.date), total: Number(r.total) || 0 };
+            }).filter(function(r){
+                return r.total > 0 && isFinite(manualLedgerDateTs(r.date));
+            }).sort(function(a, b){ return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+
+            var liveTotal = Number((calcSummary().totalAsset) || 0);
+            var latest = rows.length ? rows[rows.length - 1] : null;
+            var latestTotal = latest ? latest.total : liveTotal;
+
+            totalEl.textContent = fmtMoneyExact(latestTotal);
+
+            var base = 0;
+            try{ base = Number(getYearStartMarket(String(new Date().getFullYear()))) || 0; }catch(e){ base = 0; }
+            yoyEl.innerHTML = manualLedgerYoyHtml(latestTotal, base);
+
+            if(typeof echarts === 'undefined') return;
+            if(!_manualLedgerChart || _manualLedgerChart.isDisposed()){
+                _manualLedgerChart = echarts.init(chartEl);
+            }
+            var n = rows.length;
+            var seriesData = rows.map(function(r, i){ return [manualLedgerDateTs(r.date), Number(r.total.toFixed(2))]; });
+            var xMin = n ? manualLedgerDateTs(rows[0].date) : NaN;
+            var xMax = n ? manualLedgerDateTs(rows[n - 1].date) : NaN;
+            var lastVal = n ? Number(rows[n - 1].total.toFixed(2)) : 0;
+            var spanDays = (isFinite(xMax) && isFinite(xMin) && xMax > xMin) ? (xMax - xMin) / 86400000 : 0;
+
+            _manualLedgerChart.setOption({
+                animationDuration: 600,
+                animationEasing: 'cubicOut',
+                grid: { left: 10, right: 14, top: 16, bottom: 22, containLabel: true },
+                tooltip: {
+                    trigger: 'axis',
+                    confine: true,
+                    backgroundColor: 'rgba(45,35,25,0.94)',
+                    borderColor: '#b98a52',
+                    borderWidth: 1,
+                    padding: [7, 9],
+                    textStyle: { color: '#FDF7EC', fontSize: 11 },
+                    extraCssText: 'border-radius:10px;box-shadow:0 8px 24px rgba(58,37,22,.25);',
+                    axisPointer: { type: 'line', lineStyle: { color: 'rgba(169,100,42,0.55)', width: 1 } },
+                    formatter: function(ps){
+                        if(!ps || !ps.length) return '';
+                        var i = ps[0].dataIndex;
+                        var row = rows[i];
+                        if(!row) return '';
+                        var dt = String(row.date).replace(/-/g, '.');
+                        return '<div style="font-size:9px;color:rgba(253,247,236,.48);margin-bottom:2px">资产轨迹</div>'
+                            + '<div style="font-size:10px;color:rgba(253,247,236,.78);margin-bottom:4px">' + dt + '</div>'
+                            + '<div style="display:flex;justify-content:space-between;gap:18px;font-size:10px;color:#F6C453;font-weight:600"><span>总资产</span><span>' + fmtMoney(Number(row.total)) + '</span></div>';
+                    }
+                },
+                xAxis: {
+                    type: 'time', min: xMin, max: xMax, boundaryGap: false,
+                    axisLine: { lineStyle: { color: '#e8dcc9' } },
+                    axisTick: { show: false },
+                    axisLabel: {
+                        color: '#8a7a67', fontSize: 9.5, hideOverlap: true, showMinLabel: true, showMaxLabel: true,
+                        formatter: function(v){
+                            var d = new Date(Number(v));
+                            if(isNaN(d.getTime())) return String(v);
+                            var yy = String(d.getFullYear());
+                            var mm = String(d.getMonth() + 1).padStart(2, '0');
+                            var dd = String(d.getDate()).padStart(2, '0');
+                            if(spanDays <= 45) return mm + '.' + dd;
+                            return yy;
+                        }
+                    },
+                    minInterval: 86400000
+                },
+                yAxis: {
+                    type: 'value', scale: true, splitNumber: 4,
+                    axisLine: { show: false }, axisTick: { show: false },
+                    splitLine: { lineStyle: { color: 'rgba(169,100,42,0.09)', type: 'dashed' } },
+                    axisLabel: { color: '#a8987e', fontSize: 9.5, formatter: function(v){ return fmtMoney(v); } }
+                },
+                series: [{
+                    name: '总资产', type: 'line', data: seriesData, smooth: true,
+                    showSymbol: n <= 14, symbol: 'circle', symbolSize: n <= 3 ? 5 : 4.5,
+                    sampling: 'lttb',
+                    lineStyle: { width: n > 400 ? 1.2 : 1.8, color: '#8f2437', shadowBlur: 8, shadowColor: 'rgba(109,38,51,0.16)' },
+                    itemStyle: { color: '#8f2437', borderColor: '#fffaf2', borderWidth: 1.5 },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: 'rgba(109,38,51,0.16)' },
+                            { offset: 1, color: 'rgba(201,160,74,0.02)' }
+                        ])
+                    },
+                    markPoint: {
+                        symbol: 'circle', symbolSize: 9, silent: true,
+                        data: n ? [{ coord: [xMax, lastVal], itemStyle: { color: '#a9642a', borderColor: '#fffaf2', borderWidth: 2, shadowBlur: 10, shadowColor: 'rgba(169,100,42,0.35)' } }] : []
+                    }
+                }]
+            }, true);
+
+            if(!_manualLedgerResizeBound){
+                _manualLedgerResizeBound = true;
+                window.addEventListener('resize', function(){
+                    try{ if(_manualLedgerChart && !_manualLedgerChart.isDisposed()) _manualLedgerChart.resize(); }catch(e){}
+                });
+            }
+            setTimeout(function(){ try{ if(_manualLedgerChart && !_manualLedgerChart.isDisposed()) _manualLedgerChart.resize(); }catch(e){} }, 60);
+        }
+
+        function openManualLedgerEntry(){
+            var modal = document.getElementById('manualLedgerModal');
+            if(!modal) return;
+            var dateEl = document.getElementById('manualLedgerEntryDate');
+            var amtEl = document.getElementById('manualLedgerEntryAmount');
+            if(dateEl) dateEl.value = todayStr();
+            if(amtEl) amtEl.value = '';
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            setTimeout(function(){ try{ if(amtEl) amtEl.focus(); }catch(e){} }, 120);
+        }
+        function closeManualLedgerEntry(){
+            var modal = document.getElementById('manualLedgerModal');
+            if(modal) modal.classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+        async function submitManualLedgerEntry(){
+            var dateEl = document.getElementById('manualLedgerEntryDate');
+            var amtEl = document.getElementById('manualLedgerEntryAmount');
+            if(!dateEl || !amtEl) return;
+            var date = String(dateEl.value || '').trim();
+            var amt = Number(amtEl.value);
+            if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ showToast('请选择有效日期'); return; }
+            if(!(amt > 0)){ showToast('请输入大于 0 的总资产金额'); return; }
+            await AssetDaily.put(date, amt, null);
+            closeManualLedgerEntry();
+            try{ renderManualLedgerCard(); }catch(e){}
+            try{ if(typeof refreshStatsCardSummaries === 'function') refreshStatsCardSummaries(); }catch(e){}
+        }
+
         function renderStatsPage(){
             // 统计页日快照版本号：版本升级（如新增logo等渲染结构变化）时强制重建当天快照，
             // 避免手机上继续展示旧版无logo的缓存HTML；同版本内仍按 6:00/20:00 双刷新点 + 其余读存储
@@ -63619,6 +63874,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             // 恢复各板块上次刷新时间（持久化，跨会话延用）
             initStatsRefreshTags();
             refreshStatsCardSummaries();
+            try{ renderManualLedgerCard(); }catch(e){ console.error('manual ledger card failed', e); }
             try{ renderStatsShowcase(); }catch(e){ console.error('stats showcase failed', e); }
             // 月度 Story 入口：打开统计页时刷新摘要，不冻结历史快照
             if(typeof renderMonthlyStoryEntry === 'function') renderMonthlyStoryEntry();

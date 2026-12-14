@@ -68863,15 +68863,22 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             var minV = Math.min.apply(null, pts.map(function(p){ return p.v; }));
             var maxV = Math.max.apply(null, pts.map(function(p){ return p.v; }));
             var loV, hiV, baseV = 0, midY = null;
-            // 1D：以昨收为垂直中线做对称自适应带宽。半宽取“昨收到当前最大偏离 ×1.18”，
-            // 并留 1.5% 最小带宽，避免只有昨收点时区间塌缩；极端偏离时纵向坐标再夹紧，不贴边。
+            // 1D：数据自适应包络（对齐 Robinhood/苹果/雪球的 auto-scale）。上下界取当日真实
+            // 高/低，并把昨收起点纳入端点，保证参考线不被裁出画外；上下各留约 5% 呼吸。
+            // 昨收只作为一条随数据定位的淡参考线，不再强制放在几何正中、不做上下对称带宽。
             if(Number(baseline) > 0){
                 baseV = Number(baseline);
-                var dev = 0;
-                pts.forEach(function(p){ var d = Math.abs(p.v - baseV); if(d > dev) dev = d; });
-                var band = Math.max(dev * 1.18, baseV * 0.015, 1);
-                loV = baseV - band;
-                hiV = baseV + band;
+                var loRaw = Math.min(minV, baseV);
+                var hiRaw = Math.max(maxV, baseV);
+                var range = hiRaw - loRaw;
+                if(!(range > 0)){
+                    range = baseV * 0.006;
+                    loRaw = baseV - range;
+                    hiRaw = baseV + range;
+                }
+                var margin = Math.max(range * 0.05, baseV * 0.0015);
+                loV = loRaw - margin;
+                hiV = hiRaw + margin;
                 midY = padY + (hiV - baseV) / (hiV - loV) * (h - padY * 2);
             }else{
                 if(minV === maxV){ minV -= 0.5; maxV += 0.5; }

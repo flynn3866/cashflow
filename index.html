@@ -10313,7 +10313,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
 
         /* 今日盈亏：右上角原版右对齐——标题靠右，金额与百分比同行 */
         #assetHeroCard .hero-editorial-today{
-            flex:0 0 128px;max-width:132px;min-width:0;
+            flex:0 0 160px;max-width:164px;min-width:0;
             display:flex;flex-direction:column;align-items:flex-end;
             gap:10px;text-align:right;padding-top:1px;
             margin-top:-22px;
@@ -10334,7 +10334,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         #assetHeroCard .hero-today-values{
             display:flex;align-items:baseline;justify-content:flex-end;
-            flex-wrap:wrap;width:100%;min-width:0;gap:2px 4px;
+            flex-wrap:nowrap;width:100%;min-width:0;gap:2px 4px;
             cursor:pointer;
         }
         #assetHeroCard .hero-today-values #todayPnl{
@@ -10866,18 +10866,17 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             #assetHeroCard .hero-editorial-amount #totalMarket{font-size:37px!important;}
             #assetHeroCard .hero-allocation-copy{gap:12px;}
             #assetHeroCard .hero-metric-cell{padding-left:9px;padding-right:9px;}
-            #assetHeroCard .hero-editorial-today{flex-basis:128px;max-width:132px;}
+            #assetHeroCard .hero-editorial-today{flex-basis:150px;max-width:154px;}
             #assetHeroCard .hero-editorial-today #todayPnl{font-size:15px!important;}
         }
         @media (min-width:401px){
-            #assetHeroCard .hero-editorial-today{flex-basis:136px;max-width:140px;}
+            #assetHeroCard .hero-editorial-today{flex-basis:160px;max-width:164px;}
         }
         @media (max-width:380px){
-            #assetHeroCard .hero-editorial-today{flex-basis:112px;max-width:116px;}
-            #assetHeroCard .hero-today-values{flex-wrap:wrap;justify-content:flex-start;gap:2px 4px;}
+            #assetHeroCard .hero-editorial-today{flex-basis:140px;max-width:144px;}
         }
         @media (max-width:340px){
-            #assetHeroCard .hero-editorial-today{flex-basis:100px;max-width:104px;}
+            #assetHeroCard .hero-editorial-today{flex-basis:128px;max-width:132px;}
         }
         @media (prefers-reduced-motion:reduce){
             #assetHeroCard .hero-allocation-track i{transition:none!important;}
@@ -14336,6 +14335,23 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         0 4px 12px rgba(93,72,38,.065),
         0 1px 2px rgba(93,72,38,.035),
         inset 0 1px 0 rgba(255,255,255,.92)!important;
+}
+</style>
+<style id="hero-dir-flash-20261214">
+/* 今日盈亏方向切换：一次性同色微光（260ms 衰减到 0，不循环；横盘/方向不变/首帧无光） */
+@keyframes dirFlashUp {
+    0%   { text-shadow: 0 0 12px rgba(224,49,49,.55), 0 0 3px rgba(224,49,49,.35); }
+    100% { text-shadow: 0 0 0 rgba(224,49,49,0), 0 0 0 rgba(224,49,49,0); }
+}
+@keyframes dirFlashDown {
+    0%   { text-shadow: 0 0 12px rgba(0,160,92,.55), 0 0 3px rgba(0,160,92,.35); }
+    100% { text-shadow: 0 0 0 rgba(0,160,92,0), 0 0 0 rgba(0,160,92,0); }
+}
+#todayPnl.is-flash-up, #todayPnlPct.is-flash-up { animation: dirFlashUp 260ms ease-out forwards; }
+#todayPnl.is-flash-down, #todayPnlPct.is-flash-down { animation: dirFlashDown 260ms ease-out forwards; }
+@media (prefers-reduced-motion: reduce) {
+    #todayPnl.is-flash-up, #todayPnlPct.is-flash-up,
+    #todayPnl.is-flash-down, #todayPnlPct.is-flash-down { animation: none !important; }
 }
 </style>
 <style id="asset-cover-black-20261208">
@@ -22336,6 +22352,12 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 letter-spacing:-.015em;font-weight:600;
             }
             #assetBookOverlay .abk-moneyline.is-neg b{color:#2f7d5c}
+            #assetBookOverlay .abk-yoy{margin-top:6px;display:flex;align-items:baseline;gap:6px;}
+            #assetBookOverlay .abk-yoy span{font-size:7.5px;letter-spacing:.05em;color:#9a8070;}
+            #assetBookOverlay .abk-yoy b{font-family:var(--abk-num-font);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.005em;}
+            #assetBookOverlay .abk-yoy b.is-up{color:#a53b4f}
+            #assetBookOverlay .abk-yoy b.is-down{color:#2f7d5c}
+            #assetBookOverlay .abk-yoy b em{font-style:normal;font-size:8px;margin-left:4px;opacity:.85;}
             #assetBookOverlay .abk-hero-note{
                 margin-top:7px;font-size:8px;line-height:1.5;color:#7d6658;
             }
@@ -34106,6 +34128,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
 
         // 数字平滑滚动动画（count-up）：首次渲染直接显示；同一会话内值变化时从旧值缓动到新值（约0.5s easeOutCubic）
         const _numAnims = {};
+        const _numRaf = {};
         // 持仓页顶部"更多指标"折叠展开（主次分级：次要指标收纳）
         function toggleMoreMetrics(){
             const panel = document.querySelector('#moreMetricsPanel');
@@ -34134,6 +34157,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const target = Number(to);
             if(!isFinite(target)){ el.innerText = fmt ? fmt(to) : String(to); return; }
             const key = el.id || ('_' + Math.random());
+            // 取消上一轮尚未结束的滚动动画，避免连续刷新时多轮 rAF 叠加
+            if(_numRaf[key]){ cancelAnimationFrame(_numRaf[key]); _numRaf[key] = null; }
             if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches){
                 _numAnims[key] = target;
                 el.innerText = fmt ? fmt(target) : String(Math.round(target));
@@ -34154,14 +34179,15 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 const _t0 = performance.now();
                 const _d = firstDur || dur || 500;
                 function _step0(t){
+                    _numRaf[key] = null;
                     const p = Math.min(1, (t - _t0) / _d);
                     const e = 1 - Math.pow(1 - p, 3);
                     const v = target * e;
                     el.innerText = fmt ? fmt(v) : String(Math.round(v));
-                    if(p < 1){ requestAnimationFrame(_step0); }
+                    if(p < 1){ _numRaf[key] = requestAnimationFrame(_step0); }
                     else { _numAnims[key] = target; el.innerText = fmt ? fmt(target) : String(Math.round(target)); }
                 }
-                requestAnimationFrame(_step0);
+                _numRaf[key] = requestAnimationFrame(_step0);
                 return;
             }
             const from = _numAnims[key];
@@ -34169,14 +34195,15 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const t0 = performance.now();
             const d = dur || 500;
             function step(t){
+                _numRaf[key] = null;
                 const p = Math.min(1, (t - t0) / d);
                 const e = 1 - Math.pow(1 - p, 3);
                 const v = from + (target - from) * e;
                 el.innerText = fmt ? fmt(v) : String(v);
-                if(p < 1){ requestAnimationFrame(step); }
+                if(p < 1){ _numRaf[key] = requestAnimationFrame(step); }
                 else { _numAnims[key] = target; el.innerText = fmt ? fmt(target) : String(target); }
             }
-            requestAnimationFrame(step);
+            _numRaf[key] = requestAnimationFrame(step);
         }
 
         // 二级详情页统一退场（0.25s 右滑淡出后隐藏并恢复父页面）
@@ -39747,6 +39774,25 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const n = Number(v) || 0;
             return n > 0 ? 'is-up' : (n < 0 ? 'is-down' : '');
         }
+        // 上年末同比基准：只有真实的上年 12 月快照才作为对比基准；退化为“本年首笔”时不计算同比。
+        function abkYoyBase(report){
+            if(!report || report.empty || report.openingTag !== '上年年末') return null;
+            return report.opening;
+        }
+        // 主数字下的“较上年末”一行：增减金额 + 百分比；无基准时显示 —。
+        function abkYoyLine(current, base){
+            if(base == null || !Number.isFinite(Number(base))){
+                return '<p class="abk-yoy"><span>较上年末</span><b>—</b></p>';
+            }
+            const cur = Number(current) || 0;
+            const bs = Number(base) || 0;
+            const delta = cur - bs;
+            const tone = abkTone(delta);
+            let pct = '—';
+            if(bs !== 0) pct = abkPctText(delta / Math.abs(bs) * 100);
+            else if(delta === 0) pct = '0.0%';
+            return '<p class="abk-yoy"><span>较上年末</span><b class="' + tone + '">' + abkAnnualSigned(delta) + '<em>' + pct + '</em></b></p>';
+        }
         function abkMoneyParts(v){
             if(abkMasked()) return '<small>¥</small><b>••••</b>';
             const n = Number(v) || 0;
@@ -39813,6 +39859,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const reportOk = report && !report.empty;
             const deltaText = reportOk && report.hasMovement ? abkAnnualSigned(report.delta) : '—';
             const growthText = reportOk && report.growth != null && report.hasMovement ? aarPctText(report.growth) : '—';
+            const yoyBase = abkYoyBase(report);
+            const yoyLine = abkYoyLine(t.net, yoyBase ? yoyBase.net : null);
             const ratio = total > 0 ? (Number(t.liab) || 0) / total * 100 : 0;
             const holdings = abkHoldings();
             const itemCount = assetGroupCount('invest') + assetGroupCount('liquid') + assetGroupCount('fixed') + assetGroupCount('receivable') + assetGroupCount('liability');
@@ -39826,6 +39874,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     '<div class="abk-hero">'
                         + '<div class="abk-hero-label"><span>可用净资产 / NET WORTH</span><em>' + (reportOk ? aarMonthText(report.closingKey) : 'CURRENT') + '</em></div>'
                         + '<div class="abk-moneyline' + (Number(t.net) < 0 ? ' is-neg' : '') + '">' + abkMoneyParts(t.net) + '</div>'
+                        + yoyLine
                         + '<div class="abk-hero-note">总资产 <b>' + abkShort(t.assets) + '</b> · 负债 <b>' + abkShort(t.liab) + '</b> · 固定资产不计入净资产</div>'
                     + '</div>'
                     + '<div class="abk-metric-grid">'
@@ -39842,7 +39891,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     + '<div class="abk-page-note"><b>口径</b> 总资产 = 投资理财 + 流动资金 + 固定资产 + 应收款；可用净资产 = 投资理财 + 流动资金 + 应收款 − 负债。</div>'
             };
         }
-        function abkGroupPage(key, t){
+        function abkGroupPage(key, t, report){
             const meta = ASSET_GROUP_META[key];
             if(!meta) return null;
             const items = abkGroupItems(key);
@@ -39851,6 +39900,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const sum = assetGroupSum(key);
             const total = Math.max(0, Number(t.assets) || 0);
             const share = total > 0 ? sum / total * 100 : 0;
+            const yoyBase = abkYoyBase(report);
+            const yoyLine = abkYoyLine(sum, yoyBase ? yoyBase[key] : null);
             const isLiab = key === 'liability';
             const bookTones = {invest:'#76222f', liquid:'#6f8a86', fixed:'#a87a45', receivable:'#8a6f78', liability:'#a53b4f'};
             const color = bookTones[key] || meta.tone || meta.ink;
@@ -39896,7 +39947,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 html:
                     '<div class="abk-group-hero" style="--abk-tone:' + color + '">'
                         + '<span class="abk-group-icon"><i class="fa ' + meta.icon + '"></i></span>'
-                        + '<div class="abk-group-id"><span>' + abkEsc(meta.en) + '</span><b class="' + (isLiab ? 'is-liab' : '') + '">' + abkMoney(isLiab ? -sum : sum) + '</b></div>'
+                        + '<div class="abk-group-id"><span>' + abkEsc(meta.en) + '</span><b class="' + (isLiab ? 'is-liab' : '') + '">' + abkMoney(isLiab ? -sum : sum) + '</b>' + yoyLine + '</div>'
                         + '<div class="abk-group-share"><b>' + share.toFixed(1) + '%</b><span>占总资产</span></div>'
                     + '</div>'
                     + '<div class="abk-group-amount"><span>' + items.length + ' 项记录</span></div>'
@@ -40053,9 +40104,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const t = assetTotals();
             const sum = calcSummary();
             const years = abkAnnualYears();
-            const pages = [abkPageOverview(t, sum, aarGetReport(years[0]))];
+            const bookReport = aarGetReport(years[0]);
+            const pages = [abkPageOverview(t, sum, bookReport)];
             ['invest','liquid','fixed','receivable','liability'].forEach(function(key){
-                const page = abkGroupPage(key, t);
+                const page = abkGroupPage(key, t, bookReport);
                 if(page) pages.push(page);
             });
             const holdings = abkHoldings();
@@ -44488,6 +44540,26 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 return '盈亏占总资产 ' + ratioText + '% · ' + tierInfo.label + (tierInfo.next ? ' · 距下一档还差 ' + gap + ' 个百分点' : ' · 顶配');
             }
             return '盈亏占总资产 0.0% · 未达第一档 1%';
+        }
+        // 持仓详情页“累计盈亏”档位模型：当前档朱印 + 极简五段进阶刻度。口径与卡片印章完全同源
+        // （个股浮动盈亏 ÷ 总资产，阈值 1%/3%/5%/8%/10%），未达第一档时印章留空、刻度全淡。
+        function hcdTierModel(pnl, totalAsset){
+            const tierInfo = holdProfitTierInfo(pnl, totalAsset);
+            const LOW_TO_HIGH = ['10', '30', '50', '100', '200'];
+            const curIdx = tierInfo ? LOW_TO_HIGH.indexOf(tierInfo.cssKey) : -1;
+            const title = holdProfitTierTitle(pnl, tierInfo);
+            const segments = LOW_TO_HIGH.map(function(key, i){
+                const on = curIdx >= 0 && i <= curIdx;
+                return '<i class="' + (on ? 'is-on' : '') + '"></i>';
+            }).join('');
+            return {
+                tierInfo: tierInfo,
+                curIdx: curIdx,
+                title: title,
+                segments: segments,
+                sealText: tierInfo ? tierInfo.seal : '',
+                sealClass: tierInfo ? 'is-tier-' + tierInfo.cssKey : ''
+            };
         }
         // 市值等级：经验即当前市值，前期快、后期慢，无上限；只认当前市值，不保存峰值
         function collectionMarketLevelTitle(level){
@@ -68393,6 +68465,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         var _todayPnlLoadStartedAt = 0;
         var _todayPnlLoadTimer = null;
         var _todayPnlNow = null;
+        // 今日盈亏上一次方向：1 盈 / -1 亏 / 0 平；null 表示尚未初始化（首帧不闪光）
+        var _todayPnlLastDir = null;
         // 今日盈亏百分比的分母：上一交易日收盘总资产（收盘市值 + 现金）。
         // 只在初始化时取一次，盘中不会被今天的买卖现金流改变。
         var _prevCloseAssetBase = null;
@@ -69360,16 +69434,33 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     _todayPnlLoadStartedAt = 0;
                     const hasPct = hasValidDayPct && todaySnap.dayPnlPct != null && !isNaN(Number(todaySnap.dayPnlPct));
                     const dayPnlPct = hasPct ? Number(todaySnap.dayPnlPct) : null;
+                    // 方向：1 盈 / -1 亏 / 0 平（与金额主色同一阈值）
+                    const dir = totalDayPnl > 0.005 ? 1 : (totalDayPnl < -0.005 ? -1 : 0);
                     // 金额主色：涨红跌绿
-                    const amtCls = totalDayPnl > 0.005 ? 'text-[#e03131]' : (totalDayPnl < -0.005 ? 'text-[#00a05c]' : 'text-[#ffffff]');
+                    const amtCls = dir > 0 ? 'text-[#e03131]' : (dir < 0 ? 'text-[#00a05c]' : 'text-[#ffffff]');
                     numTween(todayPnlEl, totalDayPnl, function(v){ return fmtPnlTop(v, heroW >= 360); }, 280, 500);
                     todayPnlEl.className = 'text-[28px] font-semibold tabular-nums num-transition leading-none ' + amtCls;
                     todayPnlEl.style.fontSize = todayBase + 'px';
                     // 百分比副色：与金额一致涨红跌绿；无昨日收盘总资产基准时显示 --，避免 0.00% 误导
-                    const pctText = hasPct ? ((dayPnlPct > 0.005 ? '+' : '') + dayPnlPct.toFixed(2) + '%') : '--';
                     const pctCls = !hasPct ? 'text-[#cfc0a6]/70' : (dayPnlPct > 0.005 ? 'text-[#e03131]' : (dayPnlPct < -0.005 ? 'text-[#00a05c]' : 'text-[#ffffff]'));
-                    todayPnlPctEl.innerText = pctText;
                     todayPnlPctEl.className = 'text-[13px] font-medium tabular-nums num-transition leading-none ' + pctCls;
+                    if(hasPct){
+                        numTween(todayPnlPctEl, dayPnlPct, function(v){ return (v > 0.005 ? '+' : '') + v.toFixed(2) + '%'; }, 280, 500);
+                    } else {
+                        todayPnlPctEl.innerText = '--';
+                    }
+                    // 方向切换的一次性同色微光（260ms 衰减、不循环；平盘/方向不变/首帧无光）
+                    if(_todayPnlLastDir !== null && dir !== _todayPnlLastDir && dir !== 0){
+                        const flashCls = dir > 0 ? 'is-flash-up' : 'is-flash-down';
+                        [todayPnlEl, todayPnlPctEl].forEach(function(fl){
+                            if(!fl) return;
+                            fl.classList.remove('is-flash-up', 'is-flash-down');
+                            void fl.offsetWidth; // 重启动画
+                            fl.classList.add(flashCls);
+                            setTimeout(function(){ fl.classList.remove('is-flash-up', 'is-flash-down'); }, 280);
+                        });
+                    }
+                    _todayPnlLastDir = dir;
                 }
             }
             updateHoldInsight(sum);
@@ -70716,6 +70807,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const cumTColor = cumT > 0 ? HCD_UP : (cumT < 0 ? HCD_DOWN : HCD_FLAT);
             const recentTradeLabel = hcdRecentTradeLabel(item);
             const totalMarket = Number(calcSummary().totalMarket) || 0;
+            const tierModel = hcdTierModel(m.itemPnl, Number(calcSummary().totalAsset) || 0);
             const concPct = targetRingConcentrationPct({ item: item }, totalMarket);
             const riskLimit = targetWarnLimit();
             const basis = hcdBasisSnapshot(item, m);
@@ -70838,8 +70930,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     </div>
                 </div>
                 <div class="hcd-pos-pnl">
-                    <div class="hcd-pos-pnl-head"><span>累计盈亏</span><em>含已收分红</em></div>
+                    <div class="hcd-pos-pnl-head"><span>累计盈亏</span><em>含已收分红</em><span class="hcd-tier-seal ${tierModel.sealClass}" id="hcdTierSeal" title="${tierModel.title}" aria-label="${tierModel.title}">${tierModel.sealText}</span></div>
                     <div class="hcd-pos-pnl-val"><b id="hcdMetricPnl" style="color:${pnlColor}">${fmtPnlTop(m.itemPnl, true)}</b><i id="hcdPnlPct" style="color:${pnlColor};${m.pnlPctText === '--' ? 'display:none;' : ''}">${m.pnlPctText}</i></div>
+                    <div class="hcd-tier-scale" id="hcdTierScale" aria-hidden="true">${tierModel.segments}</div>
                 </div>
             </div>
             ${riskHtml}
@@ -71638,6 +71731,17 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             set('#hcdSharesNum', (Number(item.count) || 0).toLocaleString('zh-CN'));
             set('#hcdShares', (Number(item.count) || 0).toLocaleString('zh-CN') + ' 股');
             set('#hcdMetricPnl', fmtPnlTop(m.itemPnl, true), pnlColor);
+            // 行情刷新后同步当前档朱印与五段刻度，口径与初始渲染一致（个股浮动盈亏 ÷ 总资产）
+            var refreshTier = hcdTierModel(m.itemPnl, Number((sumQ || calcSummary()).totalAsset) || 0);
+            var sealEl = pageEl.querySelector('#hcdTierSeal');
+            if(sealEl){
+                sealEl.textContent = refreshTier.sealText;
+                sealEl.title = refreshTier.title;
+                sealEl.setAttribute('aria-label', refreshTier.title);
+                sealEl.className = 'hcd-tier-seal ' + refreshTier.sealClass;
+            }
+            var scaleEl = pageEl.querySelector('#hcdTierScale');
+            if(scaleEl) scaleEl.innerHTML = refreshTier.segments;
             var riskPctEl = pageEl.querySelector('#hcdRiskPct');
             if(riskPctEl){
                 var concNow = targetRingConcentrationPct({ item: item }, Number((sumQ || calcSummary()).totalMarket) || 0);
@@ -76419,8 +76523,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             --c-up:#FF9396;--c-down:#79D7AE;
             --hcd-up:#FF8C8E;--hcd-down:#74D0A6;
             position:relative;overflow:hidden;isolation:isolate;
-            margin:10px 12px 0!important;padding:18px 18px 15px!important;
-            border:0!important;border-radius:22px!important;
+            margin:12px 12px 0!important;padding:17px 17px 15px!important;
+            border:0!important;border-radius:20px!important;
             color:#F8F2E6!important;
             background-color:#0A0C0E;
             background-image:
@@ -76509,11 +76613,11 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         body #pageHoldCardDetail .hcd-pos-quote{
             position:relative;z-index:2;display:flex;align-items:baseline;gap:5px;min-width:0;
-            margin-top:12px;padding-bottom:11px;border-bottom:1px solid rgba(255,255,255,.085);
+            margin-top:12px;padding-bottom:11px;border-bottom:1px solid rgba(255,255,255,.07);
         }
         body #pageHoldCardDetail .hcd-pos-quote-label{
-            flex:0 0 auto;font-size:7.8px;line-height:1.1;font-weight:600;letter-spacing:.11em;
-            color:rgba(246,237,222,.48);
+            flex:0 0 auto;font-size:7.4px;line-height:1.1;font-weight:600;letter-spacing:.11em;
+            color:rgba(246,237,222,.42);
         }
         body #pageHoldCardDetail .hcd-pos-quote-price{
             display:inline-flex;align-items:baseline;min-width:0;flex:0 0 auto;white-space:nowrap;
@@ -76524,17 +76628,17 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         body #pageHoldCardDetail .hcd-pos-quote-price b{
             font-family:"Space Grotesk",Bahnschrift,"DIN Alternate",system-ui,sans-serif;
-            font-size:17px;line-height:1;font-weight:680;letter-spacing:-.015em;color:#FCF6EA;font-variant-numeric:tabular-nums;
+            font-size:20px;line-height:1;font-weight:720;letter-spacing:-.02em;color:#FCF6EA;font-variant-numeric:tabular-nums;
         }
         body #pageHoldCardDetail #hcdPrice{color:#FCF6EA!important;}
-        body #pageHoldCardDetail .hcd-pos-quote-amt{font-size:11.5px;line-height:1;font-weight:650;font-variant-numeric:tabular-nums;}
-        body #pageHoldCardDetail .hcd-pos-quote-pct{font-size:10.5px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums;}
+        body #pageHoldCardDetail .hcd-pos-quote-amt{font-size:11px;line-height:1;font-weight:620;font-variant-numeric:tabular-nums;}
+        body #pageHoldCardDetail .hcd-pos-quote-pct{font-size:10px;line-height:1;font-weight:580;font-variant-numeric:tabular-nums;}
         body #pageHoldCardDetail .hcd-pos-quote em{
-            margin-left:1px;font-style:normal;font-size:7.8px;line-height:1;letter-spacing:.055em;color:rgba(246,237,222,.36);
+            margin-left:1px;font-style:normal;font-size:7.4px;line-height:1;letter-spacing:.055em;color:rgba(246,237,222,.30);
         }
         body #pageHoldCardDetail .hcd-pos-primary{
             position:relative;z-index:2;display:block;
-            margin-top:12px;padding-bottom:13px;border-bottom:1px solid rgba(255,255,255,.085);
+            margin-top:12px;padding-bottom:13px;border-bottom:1px solid rgba(255,255,255,.07);
         }
         body #pageHoldCardDetail .hcd-pos-shares{min-width:0;}
         body #pageHoldCardDetail .hcd-pos-label{
@@ -76571,7 +76675,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         body #pageHoldCardDetail .hcd-pos-fact{min-width:0;}
         body #pageHoldCardDetail .hcd-pos-fact:first-child{padding-right:14px;}
-        body #pageHoldCardDetail .hcd-pos-fact:last-child{padding-left:14px;border-left:1px solid rgba(255,255,255,.085);}
+        body #pageHoldCardDetail .hcd-pos-fact:last-child{padding-left:14px;border-left:1px solid rgba(255,255,255,.07);}
         body #pageHoldCardDetail .hcd-pos-fact-val{
             display:flex;align-items:baseline;gap:3px;margin-top:5px;min-width:0;white-space:nowrap;
         }
@@ -76592,16 +76696,50 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         body #pageHoldCardDetail .hcd-pos-pnl{
             position:relative;z-index:2;margin:13px -18px 0;padding:11px 18px 1px;
-            border-top:1px solid rgba(255,255,255,.09);
-            background:linear-gradient(180deg,rgba(255,255,255,.00) 0%,rgba(255,255,255,.040) 100%);
+            border-top:1px solid rgba(255,255,255,.08);
+            background:
+                radial-gradient(62% 130% at 22% 30%,rgba(232,196,122,.10) 0%,rgba(232,196,122,0) 72%),
+                linear-gradient(180deg,rgba(255,255,255,.00) 0%,rgba(255,255,255,.040) 100%);
         }
-        body #pageHoldCardDetail .hcd-pos-pnl-head{display:flex;align-items:baseline;gap:7px;}
+        body #pageHoldCardDetail .hcd-pos-pnl-head{display:flex;align-items:center;gap:7px;}
         body #pageHoldCardDetail .hcd-pos-pnl-head span{
             font-size:8.2px;line-height:1.2;font-weight:650;letter-spacing:.10em;color:rgba(241,220,184,.60);
         }
         body #pageHoldCardDetail .hcd-pos-pnl-head em{
             font-style:normal;font-size:7.8px;line-height:1.2;letter-spacing:.025em;color:rgba(246,237,222,.36);
         }
+        /* 当前档朱印：与持仓卡片右上角印章同源同材质，压在累计盈亏标题行右侧；未达档留空不占位 */
+        body #pageHoldCardDetail .hcd-tier-seal{
+            margin-left:auto;margin-right:1px;flex-shrink:0;
+            display:inline-flex;align-items:center;justify-content:center;
+            width:16.5px;height:16.5px;border:1px solid rgba(238,207,148,.90);border-radius:3px;
+            background:linear-gradient(145deg,#A5322C 0%,#7C1F1B 100%);
+            color:#F8E5B7;font-family:"Noto Serif SC","Songti SC",serif;
+            font-size:8.2px!important;font-weight:700;line-height:1;letter-spacing:.02em;transform:rotate(-4deg);
+            box-shadow:
+                0 0 0 1px rgba(255,247,229,.88),
+                0 2px 6px rgba(58,17,27,.22),
+                inset 0 0 0 1px rgba(255,230,180,.22);
+            cursor:default;
+        }
+        body #pageHoldCardDetail .hcd-tier-seal.is-tier-50,
+        body #pageHoldCardDetail .hcd-tier-seal.is-tier-100,
+        body #pageHoldCardDetail .hcd-tier-seal.is-tier-200{
+            background:linear-gradient(145deg,#BE4434 0%,#91251F 48%,#701512 100%);
+            border-color:rgba(255,227,164,.94);
+            box-shadow:
+                0 0 0 1px rgba(255,247,229,.92),
+                0 0 0 2px rgba(201,162,94,.18),
+                0 3px 9px rgba(0,0,0,.36),
+                inset 0 1px 0 rgba(255,238,190,.46),
+                inset 0 -1px 0 rgba(64,12,11,.55);
+            text-shadow:0 1px 0 rgba(0,0,0,.50);
+        }
+        body #pageHoldCardDetail .hcd-tier-seal:empty{visibility:hidden;}
+        /* 极简五段进阶刻度：当前档及以下实色暖金→酒红，未达段极淡，不抢大数字焦点 */
+        body #pageHoldCardDetail .hcd-tier-scale{display:flex;gap:2.5px;margin-top:6px;}
+        body #pageHoldCardDetail .hcd-tier-scale i{flex:1;height:2px;border-radius:2px;background:rgba(255,255,255,.10);}
+        body #pageHoldCardDetail .hcd-tier-scale i.is-on{background:linear-gradient(90deg,#E3C284 0%,#C99A5B 45%,#A53B4F 100%);}
         body #pageHoldCardDetail .hcd-pos-pnl-val{
             display:flex;align-items:baseline;gap:7px;margin-top:3px;min-width:0;white-space:nowrap;
         }
@@ -76617,7 +76755,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         /* 收益账簿：两列细格，优先看今日/今年，再看分红与回本 */
         body #pageHoldCardDetail .hcd-pos-return,
         body #pageHoldCardDetail .hcd-pos-file{
-            margin:12px 12px 0;border-radius:17px;overflow:hidden;
+            margin:12px 12px 0;border-radius:18px;overflow:hidden;
             background:linear-gradient(180deg,#FFFEFB 0%,#FBF5EB 100%);
             border:1px solid rgba(126,102,80,.12);
             box-shadow:0 1px 2px rgba(93,72,38,.025),0 10px 24px -22px rgba(80,54,28,.34),inset 0 1px 0 rgba(255,255,255,.92);
@@ -76635,13 +76773,12 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             font-size:8px;line-height:1.2;color:#AA9884;white-space:nowrap;padding-bottom:1px;
         }
         body #pageHoldCardDetail .hcd-pos-return-grid{
-            display:grid;grid-template-columns:1fr 1fr;border-top:1px solid rgba(126,102,80,.115);
+            display:grid;grid-template-columns:1fr 1fr;border-top:1px solid rgba(126,102,80,.07);
         }
         body #pageHoldCardDetail .hcd-pos-return-cell{
-            min-width:0;padding:11px 16px 12px;border-bottom:1px solid rgba(126,102,80,.085);
+            min-width:0;padding:13px 16px 13px;border-bottom:0;
         }
-        body #pageHoldCardDetail .hcd-pos-return-cell:nth-child(even){border-left:1px solid rgba(126,102,80,.10);}
-        body #pageHoldCardDetail .hcd-pos-return-cell:nth-child(n+5){border-bottom:0;}
+        body #pageHoldCardDetail .hcd-pos-return-cell:nth-child(even){border-left:1px solid rgba(126,102,80,.06);}
         body #pageHoldCardDetail .hcd-pos-return-label{
             display:block;font-size:8.2px;line-height:1.2;font-weight:550;letter-spacing:.04em;color:#A08F7D;white-space:nowrap;
         }
@@ -76650,11 +76787,11 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         body #pageHoldCardDetail .hcd-pos-return-val b{
             font-family:"Space Grotesk",Bahnschrift,system-ui,sans-serif;
-            font-size:16px;line-height:1.05;font-weight:660;letter-spacing:-.018em;color:#352E28;
+            font-size:15.5px;line-height:1.05;font-weight:660;letter-spacing:-.018em;color:#352E28;
             font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
         }
         body #pageHoldCardDetail .hcd-pos-return-val i{
-            font-style:normal;font-size:9.2px;line-height:1;font-weight:550;letter-spacing:0;font-variant-numeric:tabular-nums;flex:0 0 auto;
+            font-style:normal;font-size:9.2px;line-height:1;font-weight:500;letter-spacing:0;font-variant-numeric:tabular-nums;flex:0 0 auto;
         }
         body #pageHoldCardDetail #hcdBeNo{font-size:11.2px;letter-spacing:.01em;}
         body #pageHoldCardDetail .hcd-pos-return-cell em{
@@ -76665,13 +76802,12 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
 
         /* 持仓档案：只保留“身份与成本”这类辅助信息，不再重复核心五项 */
         body #pageHoldCardDetail .hcd-pos-profile-grid{
-            display:grid;grid-template-columns:1fr 1fr;border-top:1px solid rgba(126,102,80,.115);
+            display:grid;grid-template-columns:1fr 1fr;border-top:1px solid rgba(126,102,80,.07);
         }
         body #pageHoldCardDetail .hcd-pos-profile-cell{
-            min-width:0;padding:11px 16px 12px;border-bottom:1px solid rgba(126,102,80,.085);
+            min-width:0;padding:13px 16px 13px;border-bottom:0;
         }
-        body #pageHoldCardDetail .hcd-pos-profile-cell:nth-child(even){border-left:1px solid rgba(126,102,80,.10);}
-        body #pageHoldCardDetail .hcd-pos-profile-cell:nth-child(n+3){border-bottom:0;}
+        body #pageHoldCardDetail .hcd-pos-profile-cell:nth-child(even){border-left:1px solid rgba(126,102,80,.06);}
         body #pageHoldCardDetail .hcd-pos-profile-label{
             display:block;font-size:8.2px;line-height:1.2;font-weight:550;letter-spacing:.04em;color:#A08F7D;white-space:nowrap;
         }

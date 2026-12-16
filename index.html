@@ -6415,6 +6415,31 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             gap:10px !important;
         }
         .album-inner{display:flex;flex-direction:column;gap:10px;min-width:0;flex:1}
+        /* album 模式深档内圈线：外框 15px、平行内缩 2px，内圈圆角 13px，避免内线四角比外边线更圆 */
+        #holdList.hold-album-mode .hold-card-v2.tier-100.hold-album-card::after,
+        #holdList.hold-album-mode .hold-card-v2.tier-200.hold-album-card::after{border-radius:13px}
+        /* 5% 档：花纹层内缩 2px 并叠加 13px 内圈金线，与另两档平行内缩几何一致 */
+        #holdList.hold-album-mode .hold-card-v2.tier-50.hold-album-card::before{
+            inset:2px;border-radius:13px;border:1px solid rgba(239,211,154,.22);
+        }
+        /* 浅色默认档（tier-10/30）：细金描边 + 柔和浮起投影 + 内嵌收口，避免白卡贴底显平；仅卡牌模式 */
+        #holdList.hold-album-mode .hold-card-v2.tier-10.hold-album-card,
+        #holdList.hold-album-mode .hold-card-v2.tier-30.hold-album-card{
+            border:1px solid rgba(166,124,59,.28)!important;
+            box-shadow:
+                0 8px 20px rgba(107,74,36,.13),
+                0 2px 4px rgba(72,49,31,.05),
+                inset 0 0 0 2px rgba(201,162,94,.14),
+                inset 0 1px 0 rgba(255,255,255,.9),
+                inset 0 -1px 0 rgba(107,74,36,.08)!important;
+        }
+        /* tier-10 补极淡缠枝回纹，与 tier-30 质感拉平（近看才有，远看仍是干净白卡） */
+        #holdList.hold-album-mode .hold-card-v2.tier-10.hold-album-card::before{
+            content:'';position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;
+            opacity:.05;mix-blend-mode:multiply;
+            background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='52' viewBox='0 0 52 52'%3E%3Cg fill='none' stroke='%23A67C3B' stroke-width='.85'%3E%3Cpath d='M0 26 L26 0 L52 26 L26 52 Z'/%3E%3Cpath d='M26 8 L44 26 L26 44 L8 26 Z' opacity='.62'/%3E%3Ccircle cx='26' cy='26' r='2.2'/%3E%3C/g%3E%3C/svg%3E");
+            background-size:52px 52px;
+        }
 
         .ha-top{display:flex;align-items:flex-start;gap:8px;min-width:0}
         .ha-logo{flex:0 0 auto;width:32px;height:32px;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#FFFDF7,#F5EAD7);border:1px solid rgba(226,205,166,.52)}
@@ -6444,11 +6469,18 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         .ha-hero-pnl em.is-up{color:#a13b46}
         .ha-hero-pnl em.is-down{color:#2f7d5e}
 
+        .ha-hero-ex{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:-3px;line-height:1}
+        .ha-hero-ex > span{font-size:8px;line-height:1;color:#948475;letter-spacing:.02em;white-space:nowrap}
+        .ha-hero-ex > b{font-family:"Space Grotesk","Noto Sans SC",sans-serif;font-size:8px;font-weight:400;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+        .ha-hero-ex b.is-up{color:#a13b46}
+        .ha-hero-ex b.is-down{color:#2f7d5e}
+        .ha-hero-ex b.is-flat{color:#8a7354}
+
         .ha-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
         .ha-cell{display:flex;flex-direction:column;gap:2px;min-width:0}
         .ha-cell span{font-size:9px;color:#948475;letter-spacing:.02em}
         .ha-cell b{font-size:12px;font-weight:600;color:#3a2c22;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        .ha-cell em{font-style:normal;font-size:9px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .ha-cell em{font-style:normal;font-size:9px;line-height:1;margin-top:-1px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .ha-cell em.is-up{color:#a13b46}
         .ha-cell em.is-down{color:#2f7d5e}
         .ha-cell em.is-flat{color:#8a7354}
@@ -6533,6 +6565,23 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         #holdList .hold-card-v2.tier-50.hold-album-card .ha-goal em,
         #holdList .hold-card-v2.tier-100.hold-album-card .ha-goal em,
         #holdList .hold-card-v2.tier-200.hold-album-card .ha-goal em{color:#C9B79E!important}
+
+        /* 深档较长持副标反白：标签弱化、数值象牙，涨跌色沿用标准红绿 */
+        #holdList .hold-card-v2.tier-50.hold-album-card .ha-hero-ex>span{color:#C9AC97!important;text-shadow:0 1px 0 rgba(0,0,0,.42)}
+        #holdList .hold-card-v2.tier-100.hold-album-card .ha-hero-ex>span,
+        #holdList .hold-card-v2.tier-200.hold-album-card .ha-hero-ex>span{color:#A9957E!important}
+        #holdList .hold-card-v2.tier-50.hold-album-card .ha-hero-ex b,
+        #holdList .hold-card-v2.tier-100.hold-album-card .ha-hero-ex b,
+        #holdList .hold-card-v2.tier-200.hold-album-card .ha-hero-ex b{color:#FFF7E9!important}
+        #holdList .hold-card-v2.tier-50.hold-album-card .ha-hero-ex b.is-up,
+        #holdList .hold-card-v2.tier-100.hold-album-card .ha-hero-ex b.is-up,
+        #holdList .hold-card-v2.tier-200.hold-album-card .ha-hero-ex b.is-up{color:#d85454!important;text-shadow:0 1px 0 rgba(0,0,0,.46)}
+        #holdList .hold-card-v2.tier-50.hold-album-card .ha-hero-ex b.is-down,
+        #holdList .hold-card-v2.tier-100.hold-album-card .ha-hero-ex b.is-down,
+        #holdList .hold-card-v2.tier-200.hold-album-card .ha-hero-ex b.is-down{color:#389973!important;text-shadow:0 1px 0 rgba(0,0,0,.46)}
+        #holdList .hold-card-v2.tier-50.hold-album-card .ha-hero-ex b.is-flat,
+        #holdList .hold-card-v2.tier-100.hold-album-card .ha-hero-ex b.is-flat,
+        #holdList .hold-card-v2.tier-200.hold-album-card .ha-hero-ex b.is-flat{color:#cfc0a6!important}
 
         /* 顶配 tier-200：名称压印成象牙白，加 1px 级压印阴影 */
         #holdList .hold-card-v2.tier-200.hold-album-card .ha-name{
@@ -70789,6 +70838,20 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const pnlCls = itemPnl > 0.01 ? 'is-up' : (itemPnl < -0.01 ? 'is-down' : 'is-flat');
             const dayCls = m.pctColor === HCD_UP ? 'is-up' : (m.pctColor === HCD_DOWN ? 'is-down' : 'is-flat');
             const goalInfo = holdCollectionLevel(item);
+            const rbFx = m.isHk ? (Number(hkFxRate) || 1) : 1;
+            let rbEx = '';
+            try{
+                const rb = statsTRebase(item, rbFx, buildTExDivEvents(item, rbFx), null);
+                const hasRb = (rb.rebought && rb.rebought.length) || (rb.open && rb.open.length);
+                const netP = Number(rb.netProfitCny) || 0;
+                if(hasRb && Math.abs(netP) > 0.01){
+                    const rbCls = netP > 0.01 ? 'is-up' : (netP < -0.01 ? 'is-down' : 'is-flat');
+                    const rbFee = Number(rb.feeCny) || 0;
+                    const rbExcess = Number(rb.excessTotal) || 0;
+                    const rbTip = '卖出−回补价差扣除往返佣金/印花税/过户费后的真实做T净盈利；未回补部分按现价估算' + (rbFee > 0.01 ? '；往返税费 −' + fmtMoney(rbFee) + '，未扣费价差 ' + formatPnl(rbExcess) : '');
+                    rbEx = '<div class="ha-hero-ex" title="' + rbTip + '"><span>做T净盈利</span><b class="' + rbCls + '">' + formatPnl(netP) + '</b></div>';
+                }
+            }catch(e){ rbEx = ''; }
             const lvBadge = '<span class="hold-card-v2-level' + (marketLv.level === 0 ? ' is-zero' : '') + '" title="市值等级 LV.' + marketLv.levelText + ' · ' + marketLv.title + ' · 市值 ' + marketLv.valueText + '"><small>LV</small><b>' + marketLv.levelText + '</b></span>';
             const tierSeal = tierInfo
                 ? '<span class="hold-card-v2-tier-seal" title="' + holdProfitTierTitle(itemPnl, tierInfo) + '" aria-label="' + holdProfitTierTitle(itemPnl, tierInfo) + '">' + tierInfo.seal + '</span>'
@@ -70805,6 +70868,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 + '<div class="ha-hero">'
                 + '<div class="ha-hero-mv"><span>持仓市值</span><b>' + fmtMoney(market) + '</b></div>'
                 + '<div class="ha-hero-pnl"><span>持仓盈亏</span><div><b class="' + pnlCls + '">' + formatPnl(itemPnl) + '</b>' + (m.pnlPctText && m.pnlPctText !== '--' ? '<em class="' + pnlCls + '">' + m.pnlPctText + '</em>' : '') + '</div></div>'
+                + rbEx
                 + '</div>'
                 + '<div class="ha-grid">'
                 + '<div class="ha-cell"><span>现价</span><b>' + m.priceText + '</b><em class="' + dayCls + '">' + m.dayChangeAmtText + ' · ' + m.pctText + '</em></div>'

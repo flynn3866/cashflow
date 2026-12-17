@@ -6469,19 +6469,15 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         .ha-hero-pnl em.is-up{color:#a13b46}
         .ha-hero-pnl em.is-down{color:#2f7d5e}
 
-        .ha-hero-ex{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:-3px;line-height:1}
+        .ha-hero-ex{display:flex;align-items:baseline;justify-content:flex-start;gap:3px;margin-top:-3px;line-height:1}
         .ha-hero-ex > span{font-size:8px;line-height:1;color:#948475;letter-spacing:.02em;white-space:nowrap}
         .ha-hero-ex > b{font-family:"Space Grotesk","Noto Sans SC",sans-serif;font-size:8px;font-weight:400;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
         .ha-hero-ex b.is-up{color:#a13b46}
         .ha-hero-ex b.is-down{color:#2f7d5e}
         .ha-hero-ex b.is-flat{color:#8a7354}
         .ha-hero-ex b.is-neutral{color:#6d5138}
-        .ha-hero-ex-row{display:flex;gap:12px;margin-top:-3px;line-height:1}
-        .ha-hero-ex-row .ha-hero-ex{flex:1;min-width:0;margin-top:0}
-        @media (max-width:480px){
-            .ha-hero-ex-row{flex-direction:column;gap:2px}
-            .ha-hero-ex-row .ha-hero-ex{flex:1}
-        }
+        .ha-hero-ex-row{display:flex;justify-content:space-between;gap:6px;margin-top:-3px;line-height:1}
+        .ha-hero-ex-row .ha-hero-ex{flex:0 0 auto;min-width:0;margin-top:0}
 
         .ha-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
         .ha-cell{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -14248,6 +14244,19 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         #statsTCard .stats-tp-fee{text-align:right;font-size:7.5px;color:#a3917e;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         #statsTCard .stats-tp-net{font-weight:700}
         #statsTCard .stats-tp-empty{padding:13px 4px 8px;text-align:center;font-size:9px;color:#a3917e;line-height:1.6}
+        #statsTCard .stats-tp-rebsum{display:flex;align-items:baseline;gap:6px;padding:2px 2px 7px}
+        #statsTCard .stats-tp-rebsum-label{font-size:8.5px;font-weight:600;color:#5d4a45}
+        #statsTCard .stats-tp-rebsum-meta{font-size:6.5px;color:#ab9986;letter-spacing:.03em}
+        #statsTCard .stats-tp-rebsum-val{margin-left:auto;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+        #statsTCard .stats-tp-rebsum-val.is-up{color:#a13b46}
+        #statsTCard .stats-tp-rebsum-val.is-down{color:#2f7d5e}
+        #statsTCard .stats-tp-rebsum-val.is-flat{color:#8a7354}
+        #statsTCard .stats-tc-row.is-closed{background:#faf7f2;opacity:.72}
+        #statsTCard .stats-tc-row.is-closed:active{background:#f4eee6}
+        #statsTCard .stats-t-closed-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border:1px dashed #e7dccb;border-radius:12px;background:#fbf8f3;cursor:pointer}
+        #statsTCard .stats-t-closed-toggle .tog-label{font-size:9px;font-weight:600;color:#8a7354}
+        #statsTCard .stats-t-closed-toggle .tog-arrow{font-size:8px;color:#ab9986;transition:transform .15s}
+        #statsTCard .stats-t-closed-toggle.is-open .tog-arrow{transform:rotate(180deg)}
         #statsTCard .stats-tp-foot{margin-top:5px;font-size:7px;color:#ab9986;line-height:1.55}
         #statsTCard .stats-tc-columns{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;padding:4px 2px;border-bottom:1px solid #f0e7da;font-size:6.8px;letter-spacing:.03em;color:#a08d7a;text-align:right}
         #statsTCard .stats-tc-columns span:first-child{text-align:left}
@@ -19529,6 +19538,11 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                         <span id="statsTPairChip" class="stats-tp-chip">闭环 -- 笔</span>
                     </div>
                     <div class="stats-tp-table">
+                        <div class="stats-tp-rebsum" id="statsTRebaseSumWrap">
+                            <span class="stats-tp-rebsum-label">较长持合计</span>
+                            <span class="stats-tp-rebsum-meta">已扣费 · 相对长持</span>
+                            <b id="statsTRebaseSum" class="stats-tp-rebsum-val">--</b>
+                        </div>
                         <div class="stats-tc-columns">
                             <span>股票</span>
                             <span class="text-right">较长持盈亏</span>
@@ -59811,6 +59825,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         let statsTPairPageCount = 10;
         let _statsTPairExpanded = {};
+        let _statsTClosedOpen = false;
         function fmtTPairPrice(v){ v = Number(v) || 0; return v > 0 ? v.toFixed(2) : '--'; }
         function statsTPairDetailHtml(p){
             const win = p.net > 0.01, loss = p.net < -0.01;
@@ -59840,7 +59855,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             if(rebQty > 0 || openQty > 0){
                 const parts = [];
                 if(rebQty > 0) parts.push('已回补 ' + rebQty.toLocaleString('zh-CN') + ' 股');
-                if(openQty > 1e-9) parts.push('待回补 ' + openQty.toLocaleString('zh-CN') + ' 股');
+                if(openQty > 1e-9) parts.push((x.closed ? '未配对 ' : '待回补 ') + openQty.toLocaleString('zh-CN') + ' 股');
                 h += '<div class="stats-rb-progress">' + parts.join(' · ') + '</div>';
             }
             h += '<div class="stats-rb-summary">'
@@ -59859,7 +59874,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 const key = String(x.code || x.name || '');
                 const open = !!_statsTPairExpanded[key];
                 const rb = x.rebase || null;
-                const excessTotal = rb ? Number(rb.excessTotal) || 0 : 0;
+                const excessTotal = rb ? Number(rb.netProfitCny) || 0 : 0;
                 const exUp = excessTotal > 0.01, exDown = excessTotal < -0.01;
                 const exCls = exUp ? 'is-up' : (exDown ? 'is-down' : 'is-flat');
                 const pairs = (x.pairs || []).slice().sort(function(a,b){ return (b.sellTs||0)-(a.sellTs||0); });
@@ -59868,17 +59883,17 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 if(rb && (rb.reboughtQty > 1e-9 || rb.openQty > 1e-9)){
                     const metaParts = [];
                     if(rb.reboughtQty > 1e-9) metaParts.push('回补 ' + Math.round(rb.reboughtQty).toLocaleString('zh-CN'));
-                    if(rb.openQty > 1e-9) metaParts.push('待回补 ' + Math.round(rb.openQty).toLocaleString('zh-CN'));
+                    if(rb.openQty > 1e-9) metaParts.push((x.closed ? '未配对 ' : '待回补 ') + Math.round(rb.openQty).toLocaleString('zh-CN'));
                     meta += ' · ' + metaParts.join(' / ');
                 }
                 let beLine = '';
-                if(rb && rb.openQty > 1e-9 && rb.breakevenPrice > 0){
+                if(!x.closed && rb && rb.openQty > 1e-9 && rb.breakevenPrice > 0){
                     beLine += '<small class="stats-tc-be">回补 ≤ ' + fmtTPairPrice(rb.breakevenPrice) + ' 不跑输长持</small>';
                 }
-                if(rb && rb.openQty > 1e-9 && rb.costBreakevenPrice > 0){
+                if(!x.closed && rb && rb.openQty > 1e-9 && rb.costBreakevenPrice > 0){
                     beLine += '<small class="stats-tc-be2">回补 ≤ ' + fmtTPairPrice(rb.costBreakevenPrice) + ' 低吸锁利润</small>';
                 }
-                html += '<div class="stats-tc-row' + (open ? ' is-open' : '') + '" onclick="toggleStatsTPair(\'' + statsTEsc(key) + '\')">'
+                html += '<div class="stats-tc-row' + (open ? ' is-open' : '') + (x.closed ? ' is-closed' : '') + '" onclick="toggleStatsTPair(\'' + statsTEsc(key) + '\')">'
                     + '<div class="stats-tc-name"><b title="' + statsTEsc(x.name||x.code||'') + '">' + statsTEsc(x.name||x.code||'') + '</b><small>' + meta + '</small>' + beLine + '</div>'
                     + '<div class="stats-tc-reb ' + exCls + '"><span class="stats-tc-tag">较长持</span>' + fmtPnlNum(excessTotal) + '</div>'
                     + '</div>';
@@ -59896,8 +59911,19 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const el = document.querySelector('#statsTPairLedger');
             if(!el) return;
             const rows = (data.rows || []).slice().sort(function(a,b){ return b.profit - a.profit; });
-            el.innerHTML = statsTPairContribRowsHtml(rows.slice(0, statsTPairPageCount));
-            const total = rows.length;
+            const activeRows = rows.filter(function(x){ return !x.closed; });
+            const closedRows = rows.filter(function(x){ return x.closed; });
+            let html = statsTPairContribRowsHtml(activeRows.slice(0, statsTPairPageCount));
+            if(closedRows.length){
+                html += '<div class="stats-t-closed-toggle' + (_statsTClosedOpen ? ' is-open' : '') + '" onclick="toggleStatsTClosed()">'
+                    + '<span class="tog-label">历史已清仓 ' + closedRows.length + ' 只</span>'
+                    + '<span class="tog-arrow">▾</span></div>';
+                if(_statsTClosedOpen){
+                    html += '<div class="stats-tc-list" style="margin-top:8px">' + statsTPairContribRowsHtml(closedRows) + '</div>';
+                }
+            }
+            el.innerHTML = html;
+            const total = activeRows.length;
             const moreWrap = document.querySelector('#statsTPairMoreWrap');
             const moreBtn = document.querySelector('#statsTPairMoreBtn');
             const collapseBtn = document.querySelector('#statsTPairCollapseBtn');
@@ -59909,6 +59935,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         }
         function loadMoreStatsTPair(){ statsTPairPageCount += 10; renderStatsTStats(); }
         function collapseStatsTPair(){ statsTPairPageCount = 10; renderStatsTStats(); }
+        function toggleStatsTClosed(){
+            _statsTClosedOpen = !_statsTClosedOpen;
+            renderStatsTStats();
+        }
         function toggleStatsTPair(code){
             const k = String(code || '');
             _statsTPairExpanded[k] = !_statsTPairExpanded[k];
@@ -59954,6 +59984,14 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             if(plrEl) plrEl.innerText = data.pairPLRatio != null ? data.pairPLRatio.toFixed(2) + 'x' : '--';
             const pairChipEl = document.querySelector('#statsTPairChip');
             if(pairChipEl) pairChipEl.innerText = '闭环 ' + (data.pairTotal || 0) + ' 笔';
+            const rebaseSumWrap = document.querySelector('#statsTRebaseSumWrap');
+            const rebaseSumEl = document.querySelector('#statsTRebaseSum');
+            if(rebaseSumWrap) rebaseSumWrap.style.display = data.stockCount ? '' : 'none';
+            if(rebaseSumEl){
+                const rs = data.rows.reduce(function(acc, x){ return acc + ((x.rebase && Number(x.rebase.netProfitCny)) || 0); }, 0);
+                rebaseSumEl.innerText = fmtPnlNum(rs);
+                rebaseSumEl.className = 'stats-tp-rebsum-val ' + (rs > 0.005 ? 'is-up' : (rs < -0.005 ? 'is-down' : 'is-flat'));
+            }
             const pairLedgerEl = document.querySelector('#statsTPairLedger');
             if(pairLedgerEl) renderStatsTPairContrib(data);
             const contribChip = document.querySelector('#statsTContribChip');
@@ -60123,6 +60161,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             statsTPeriod = periodKey;
             statsTPairPageCount = 10;
             _statsTPairExpanded = {};
+            _statsTClosedOpen = false;
             renderStatsTStats();
         }
         async function renderStatsTrade(){
@@ -70861,7 +70900,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     const rbFee = Number(rb.feeCny) || 0;
                     const rbExcess = Number(rb.excessTotal) || 0;
                     const rbTip = '卖出−回补价差扣除往返佣金/印花税/过户费后的真实做T净盈利；未回补部分按现价估算' + (rbFee > 0.01 ? '；往返税费 −' + fmtMoney(rbFee) + '，未扣费价差 ' + formatPnl(rbExcess) : '');
-                    rbExHtml = '<div class="ha-hero-ex" title="' + rbTip + '"><span>做T净盈利</span><b class="' + rbCls + '">' + formatPnl(netP) + '</b></div>';
+                    rbExHtml = '<div class="ha-hero-ex" title="' + rbTip + '"><span>做T盈利</span><b class="' + rbCls + '">' + formatPnl(netP) + '</b></div>';
                 }
             }catch(e){ rbExHtml = ''; }
             let costAdjHtml = '';

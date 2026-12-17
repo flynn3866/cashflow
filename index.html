@@ -6475,6 +6475,13 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         .ha-hero-ex b.is-up{color:#a13b46}
         .ha-hero-ex b.is-down{color:#2f7d5e}
         .ha-hero-ex b.is-flat{color:#8a7354}
+        .ha-hero-ex b.is-neutral{color:#6d5138}
+        .ha-hero-ex-row{display:flex;gap:12px;margin-top:-3px;line-height:1}
+        .ha-hero-ex-row .ha-hero-ex{flex:1;min-width:0;margin-top:0}
+        @media (max-width:480px){
+            .ha-hero-ex-row{flex-direction:column;gap:2px}
+            .ha-hero-ex-row .ha-hero-ex{flex:1}
+        }
 
         .ha-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
         .ha-cell{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -35791,7 +35798,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         // 今日盈亏 = 收盘市值 − 昨日市值 + 卖出总额 − 买入总额（总账口径，含昨日归属）
         // 当日已兑现（做T）= 全历史 FIFO 账本中“后一笔成交”落在当日的已闭环配对
         // 做T累计总盈利 = 同一账本成立以来全部已闭环配对（含跨日/跨月/跨年）
-        // 成本变动 = 最新成本 − 上一交易日收盘成本（每股，成本下降为绿色）
+        // 成本变动 = 最新成本 − 上一交易日收盘成本（每股，中性色，不套盈亏红绿）
         function refreshTradeLogDayBar(){
             const wrap = document.querySelector('#tradeLogDayWrap');
             if(!wrap) return;
@@ -35811,13 +35818,13 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const dayTNum = Number(dayTTotal) || 0;
             fEl.style.color = dayTNum > 0.005 ? '#FF9D92' : (dayTNum < -0.005 ? '#8FE3C0' : 'rgba(255,248,238,.90)');
             fEl.innerText = fmtPnlNum(dayTTotal);
-            // 成本变动：成本下降为绿色（好），上升为红色（差）；深色卡上使用高对比色
+            // 成本变动：成本归因指标，不套盈亏红绿，深色卡上统一暖米金中性色
             const prevCost = tradeLogPrevCloseCost(item);
             const curCost = Number(item.costPrice);
             const costDelta = (prevCost == null || !isFinite(curCost)) ? null : (curCost - prevCost);
             if(costEl){
                 costEl.innerText = costDelta == null ? '--' : fmtCostDelta(costDelta);
-                costEl.style.color = (costDelta == null || Math.abs(costDelta) < 0.00005) ? 'rgba(255,248,238,.90)' : (costDelta < 0 ? '#8FE3C0' : '#FF9D92');
+                costEl.style.color = 'rgba(255,248,238,.90)';
             }
             if(!flow.hasBase){
                 pnlEl.style.color = 'rgba(255,248,238,.90)'; pnlEl.innerText = '--';
@@ -36185,7 +36192,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const divEl = document.querySelector('#tlCostDiv');
             if(changeEl){
                 changeEl.innerText = isHk && data.change ? 'HK$' + tlCostSigned(data.change, 4) : tlCostSigned(data.change, 4);
-                changeEl.style.color = Math.abs(data.change) < 0.00005 ? '#8a8175' : (data.change > 0 ? '#b3384a' : '#2f8f6b');
+                changeEl.style.color = Math.abs(data.change) < 0.00005 ? '#8a8175' : '';
             }
             if(changeSubEl){
                 changeSubEl.innerText = data.changePct == null ? '较建仓成本' : fmtPctNum(data.changePct) + ' · 较建仓';
@@ -36201,7 +36208,12 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             }
             if(typeof echarts === 'undefined') return;
             try{ tlCostChart = echarts.init(el); }catch(e){ return; }
-            const pointData = data.points.map(function(p){
+            // 仅曲线渲染：持股 ≤100 股的尾段低点成本易失真，不画进曲线；
+            // 下方「累计变动」KPI 与卡牌成本摊薄仍用全量 data.points，不受影响。
+            const LOW_QTY = 100;
+            const visAll = data.points.filter(function(p){ return p.isCurrent || p.count == null || p.count > LOW_QTY; });
+            const plotPoints = visAll.length ? visAll : data.points;
+            const pointData = plotPoints.map(function(p){
                 const kinds = {};
                 p.events.forEach(function(ev){ kinds[ev.kind] = true; });
                 let marker = '#b06a3a';
@@ -36215,18 +36227,18 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     itemStyle: { color: marker, borderColor: '#fff', borderWidth: 1 }
                 };
             });
-            const costs = data.points.map(function(p){ return p.cost; });
+            const costs = plotPoints.map(function(p){ return p.cost; });
             let cMin = Math.min.apply(null, costs);
             let cMax = Math.max.apply(null, costs);
             if(Math.abs(cMax - cMin) < 0.005){ cMin -= 0.02; cMax += 0.02; }
             const pad = Math.max((cMax - cMin) * 0.12, 0.015);
-            const spanDays = (data.points[data.points.length - 1].ts - data.points[0].ts) / 86400000;
-            const xLabels = data.points.map(function(p){
+            const spanDays = (plotPoints[plotPoints.length - 1].ts - plotPoints[0].ts) / 86400000;
+            const xLabels = plotPoints.map(function(p){
                 const d = new Date(p.ts);
                 if(spanDays > 400) return String(d.getFullYear()).slice(2) + '/' + String(d.getMonth() + 1).padStart(2, '0');
                 return String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0');
             });
-            const lastIdx = data.points.length - 1;
+            const lastIdx = plotPoints.length - 1;
             tlCostChart.setOption({
                 animationDuration: 680,
                 animationEasing: 'cubicOut',
@@ -36241,9 +36253,9 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     extraCssText: 'border-radius:9px;box-shadow:0 6px 18px rgba(0,0,0,.20);',
                     formatter: function(ps){
                         const p = (ps && ps[0]) || {};
-                        const d = data.points[p.dataIndex];
+                        const d = plotPoints[p.dataIndex];
                         if(!d) return '';
-                        const prev = p.dataIndex > 0 ? data.points[p.dataIndex - 1] : null;
+                        const prev = p.dataIndex > 0 ? plotPoints[p.dataIndex - 1] : null;
                         const delta = prev ? d.cost - prev.cost : null;
                         let evText = d.events.length ? d.events.slice(0, 3).map(tlCostEventText).join('<br>') : (d.calibrated ? '成本快照校准' : '当日无成本事件');
                         return '<div style="font-size:10px;color:#e8d9bc">' + d.date + '</div>'
@@ -70839,7 +70851,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const dayCls = m.pctColor === HCD_UP ? 'is-up' : (m.pctColor === HCD_DOWN ? 'is-down' : 'is-flat');
             const goalInfo = holdCollectionLevel(item);
             const rbFx = m.isHk ? (Number(hkFxRate) || 1) : 1;
-            let rbEx = '';
+            let rbExHtml = '';
             try{
                 const rb = statsTRebase(item, rbFx, buildTExDivEvents(item, rbFx), null);
                 const hasRb = (rb.rebought && rb.rebought.length) || (rb.open && rb.open.length);
@@ -70849,9 +70861,23 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     const rbFee = Number(rb.feeCny) || 0;
                     const rbExcess = Number(rb.excessTotal) || 0;
                     const rbTip = '卖出−回补价差扣除往返佣金/印花税/过户费后的真实做T净盈利；未回补部分按现价估算' + (rbFee > 0.01 ? '；往返税费 −' + fmtMoney(rbFee) + '，未扣费价差 ' + formatPnl(rbExcess) : '');
-                    rbEx = '<div class="ha-hero-ex" title="' + rbTip + '"><span>做T净盈利</span><b class="' + rbCls + '">' + formatPnl(netP) + '</b></div>';
+                    rbExHtml = '<div class="ha-hero-ex" title="' + rbTip + '"><span>做T净盈利</span><b class="' + rbCls + '">' + formatPnl(netP) + '</b></div>';
                 }
-            }catch(e){ rbEx = ''; }
+            }catch(e){ rbExHtml = ''; }
+            let costAdjHtml = '';
+            try{
+                if(typeof buildCostTrendSeries === 'function'){
+                    const cs = buildCostTrendSeries(item);
+                    const costAdj = (Number(cs.change) || 0) + (Number(cs.divPer) || 0);
+                    if(Math.abs(costAdj) >= 0.00005){
+                        const adjLabel = costAdj > 0.00005 ? '成本抬升' : '成本摊薄';
+                        const adjTip = '剔除分红除权后，买卖做T对每股成本的累计影响（含手续费）；负值为摊低，正值为抬高';
+                        costAdjHtml = '<div class="ha-hero-ex" title="' + adjTip + '"><span>' + adjLabel + '</span><b class="is-neutral">' + tlCostSigned(costAdj, 3) + '/股</b></div>';
+                    }
+                }
+            }catch(e){ costAdjHtml = ''; }
+            const rbExItems = [rbExHtml, costAdjHtml].filter(Boolean);
+            const rbEx = rbExItems.length ? '<div class="ha-hero-ex-row">' + rbExItems.join('') + '</div>' : '';
             const lvBadge = '<span class="hold-card-v2-level' + (marketLv.level === 0 ? ' is-zero' : '') + '" title="市值等级 LV.' + marketLv.levelText + ' · ' + marketLv.title + ' · 市值 ' + marketLv.valueText + '"><small>LV</small><b>' + marketLv.levelText + '</b></span>';
             const tierSeal = tierInfo
                 ? '<span class="hold-card-v2-tier-seal" title="' + holdProfitTierTitle(itemPnl, tierInfo) + '" aria-label="' + holdProfitTierTitle(itemPnl, tierInfo) + '">' + tierInfo.seal + '</span>'

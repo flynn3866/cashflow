@@ -6443,7 +6443,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
 
         .ha-top{display:flex;align-items:flex-start;gap:8px;min-width:0}
         .ha-logo{flex:0 0 auto;width:32px;height:32px;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#FFFDF7,#F5EAD7);border:1px solid rgba(226,205,166,.52)}
-        .ha-logo img,.ha-logo svg{width:27px!important;height:27px!important}
+        .ha-logo > span{display:flex;align-items:center;justify-content:center;background:transparent!important;border-radius:8px}
+        .ha-logo img,.ha-logo svg{width:27px!important;height:27px!important;object-fit:contain!important;margin:auto;mix-blend-mode:multiply;background:transparent!important;box-shadow:none!important;border-radius:8px!important}
         .ha-top-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
         .ha-name-row{display:flex;align-items:center;gap:4px;min-width:0}
         .ha-name{font-family:"Noto Serif SC","Songti SC",serif;font-size:12.5px;font-weight:650;color:#33241c;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
@@ -34513,8 +34514,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 el.innerText = fmt ? fmt(target) : String(Math.round(target));
                 return;
             }
-            const _placeholder = !String(el.innerText || '').trim()
-                || /^(--|0\.00)$/.test(String(el.innerText || '').trim())
+            const _raw = String(el.innerText || '').trim();
+            // 占位短路只认空文本、--、骨架加载态；0 / 0.00 等数字初始值放行首帧 0→目标跳动
+            const _placeholder = !_raw
+                || /^--$/.test(_raw)
                 || (el.classList && el.classList.contains('is-loading'));
             if(!(key in _numAnims) && _placeholder){
                 // 占位符/骨架阶段不做首帧 tween：requestAnimationFrame 在后台窗口会暂停，

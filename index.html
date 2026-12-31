@@ -11505,6 +11505,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         #pageBalanceSheet .asset-bridge-range{flex:0 0 auto;padding:4px 8px;border-radius:999px;font-size:8px;color:#8A7354;background:#F7EEDF;border:1px solid #EADAC0;white-space:nowrap;}
         #pageBalanceSheet .asset-bridge-stats{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:8px;align-items:end;}
         #pageBalanceSheet .asset-bridge-stats small{display:block;font-size:8px;letter-spacing:.08em;color:#9C8A76;margin-bottom:3px;}
+        #pageBalanceSheet .asset-bridge-stats small .asset-bridge-date{font-style:normal;margin-left:4px;font-size:8px;letter-spacing:.01em;color:#A88454;font-variant-numeric:tabular-nums;white-space:nowrap;}
         #pageBalanceSheet .asset-bridge-stats b{display:block;font-size:12px;line-height:1.2;font-weight:650;font-variant-numeric:tabular-nums;color:#2E2721;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
         #pageBalanceSheet .asset-bridge-stats .is-mid{text-align:center;padding:0 6px;border-left:1px solid #EEE2CF;border-right:1px solid #EEE2CF;}
         #pageBalanceSheet .asset-bridge-stats .is-end b{color:#722A3A;}
@@ -22104,10 +22105,13 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             }
             #pageAssetAnnual .aar-bridge-delta.is-down{color:#B5452B}
             #pageAssetAnnual .aar-bridge-delta.is-flat{color:#8A7A72;font-size:18px}
-            #pageAssetAnnual .aar-bridge-range{display:flex;align-items:center;gap:7px;margin-top:8px;min-width:0;font-size:8.5px;line-height:1.2;color:#9A8774}
-            #pageAssetAnnual .aar-bridge-range span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+            #pageAssetAnnual .aar-bridge-range{display:block;margin-top:8px;min-width:0;font-size:8.5px;line-height:1.2;color:#9A8774}
+            #pageAssetAnnual .aar-bridge-range-row{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0}
+            #pageAssetAnnual .aar-bridge-range-row span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
             #pageAssetAnnual .aar-bridge-range b{font-size:10px;font-weight:700;color:#3B2A1E;font-variant-numeric:tabular-nums}
-            #pageAssetAnnual .aar-bridge-range i{font-style:normal;font-size:8px;color:#C0A987;flex:0 0 auto}
+            #pageAssetAnnual .aar-bridge-range-row i{font-style:normal;font-size:8px;color:#C0A987;flex:0 0 auto}
+            #pageAssetAnnual .aar-bridge-range-dates{display:flex;justify-content:space-between;gap:8px;margin-top:2px;font-size:8px;line-height:1.2;letter-spacing:.02em;color:#9C8A76;font-variant-numeric:tabular-nums}
+            #pageAssetAnnual .aar-bridge-range-dates span{white-space:nowrap;overflow:visible}
             #pageAssetAnnual .aar-bridge-svg{height:178px;margin-top:2px;padding:0 1px}
             #pageAssetAnnual .aar-bridge-svg svg{display:block;width:100%;height:100%}
             #pageAssetAnnual .aar-bridge-empty{
@@ -23359,7 +23363,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     <em id="assetBridgeRange" class="asset-bridge-range">首次盘点</em>
                 </div>
                 <div class="asset-bridge-stats">
-                    <div><small>上期</small><b id="assetBridgeStart">--</b></div>
+                    <div><small>上期<em id="assetBridgeStartDate" class="asset-bridge-date"></em></small><b id="assetBridgeStart">--</b></div>
                     <div class="is-mid"><small>变化</small><b id="assetBridgeDelta">--</b></div>
                     <div class="is-end"><small>本期</small><b id="assetBridgeEnd">--</b></div>
                 </div>
@@ -38901,9 +38905,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const net = invest + liquid + receivable - liab;
             return { invest:invest, liquid:liquid, fixed:fixed, receivable:receivable, liab:liab, assets:assets, net:net };
         }
-        // ===== 上一次盘点（记录级，不是月度快照） =====
+        // ===== 上一次盘点（跨天基线，记录级，不是月度快照） =====
         // 每条记录保存 invest/liquid/fixed/receivable/liability/assets/net 与 at；
-        // 同一月内多次记录会依次把上一条推进为 prev，因此顶卡比较的是“上一次记录日”。
+        // prev 只保留“当天之前最后一次记录”，同一天内多次修改不推进 prev，
+        // 因此顶卡比较的永远是与前一个日历日的最后一次盘点，而不是当天上一次。
         function assetLedgerRow(t){
             const round = function(v){ return Math.round((Number(v) || 0) * 100) / 100; };
             return {
@@ -38919,6 +38924,21 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 const bv = b[k] != null ? Number(b[k]) : 0;
                 return av === bv;
             });
+        }
+        // 两个时间点是否落在同一个自然日：盘点对比只在跨天时推进基线，同一天的多次修改不互相比较。
+        function assetLedgerSameDay(a, b){
+            if(!a || !b) return false;
+            const da = new Date(a), db = new Date(b);
+            if(isNaN(da.getTime()) || isNaN(db.getTime())) return false;
+            return da.getFullYear() === db.getFullYear() && da.getMonth() === db.getMonth() && da.getDate() === db.getDate();
+        }
+        // 可用作对比的“上期基线”：必须是当天之前最后一次记录。
+        // 旧存档可能把同一天的记录推进成了 prev，这里统一过滤，改由跨天后自然重建。
+        function assetLedgerPrevForCompare(rec){
+            rec = rec || loadAssetLedgerRecord();
+            if(!rec || !rec.prev || !rec.prev.at) return null;
+            if(rec.current && rec.current.at && assetLedgerSameDay(rec.prev.at, rec.current.at)) return null;
+            return rec.prev;
         }
         function loadAssetLedgerRecord(){
             try{
@@ -38945,12 +38965,15 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 return rec;
             }
             if(!assetLedgerRowSame(rec.current, row)){
-                rec = {
-                    prev:{ invest:rec.current.invest, liquid:rec.current.liquid, fixed:rec.current.fixed,
+                // 对比基线只在跨天时推进：同一天内多次修改，统一与“当天之前最后一次记录”比较，
+                // 不与当天上一次记录比，避免把日内微调累计成一次盘点涨幅。
+                const dayChanged = !assetLedgerSameDay(rec.current && rec.current.at, stamp);
+                const nextPrev = dayChanged
+                    ? { invest:rec.current.invest, liquid:rec.current.liquid, fixed:rec.current.fixed,
                         receivable:rec.current.receivable, liability:rec.current.liability,
-                        assets:rec.current.assets, net:rec.current.net, at:rec.current.at },
-                    current:Object.assign({}, row, { at:stamp })
-                };
+                        assets:rec.current.assets, net:rec.current.net, at:rec.current.at }
+                    : (rec.prev || null);
+                rec = { prev:nextPrev, current:Object.assign({}, row, { at:stamp }) };
                 writeAssetLedgerRecord(rec);
             }
             return rec;
@@ -38969,6 +38992,18 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 return sameDay ? base + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) : base;
             }catch(e){ return '上次盘点'; }
         }
+        // 变化桥“上期”右侧的紧凑日期：同年只给月日，跨年补两位年份，保证窄屏也放得下。
+        function assetCompareShortDate(iso, currentIso){
+            if(!iso) return '';
+            try{
+                const d = new Date(iso);
+                if(isNaN(d.getTime())) return '';
+                const cur = currentIso ? new Date(currentIso) : new Date();
+                const p2 = function(x){ return (x < 10 ? '0' : '') + x; };
+                const md = p2(d.getMonth() + 1) + '.' + p2(d.getDate());
+                return d.getFullYear() === cur.getFullYear() ? md : String(d.getFullYear()).slice(2) + '.' + md;
+            }catch(e){ return ''; }
+        }
         function assetCompareAmount(v){
             if(assetMasked) return '••••';
             const abs = Math.abs(Number(v) || 0);
@@ -38983,11 +39018,16 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const pillEl = document.getElementById('assetComparePill');
             if(!labelEl || !pillEl) return;
             const rec = loadAssetLedgerRecord();
-            const prev = rec && rec.prev;
+            const prev = assetLedgerPrevForCompare(rec);
             if(!prev){
+                // 同日内的多笔记录不作为对比基线：提示同日不互比，跨天后自动对齐当天之前最后一次记录。
+                const sameDayHint = !!(rec && rec.prev && rec.current && rec.current.at
+                    && assetLedgerSameDay(rec.prev.at, rec.current.at));
                 labelEl.innerText = '资产盘点';
                 pillEl.className = 'asset-compare-pill is-empty';
-                pillEl.innerText = '首次盘点 · 下次记录后显示变化';
+                pillEl.innerText = sameDayHint
+                    ? '同一天多次盘点不互比 · 跨天后显示变化'
+                    : '首次盘点 · 下次记录后显示变化';
                 return;
             }
             const currentIso = (rec.current && rec.current.at) || bsData.updatedAt;
@@ -39014,21 +39054,28 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             if(!card) return;
             const rangeEl = document.getElementById('assetBridgeRange');
             const startEl = document.getElementById('assetBridgeStart');
+            const startDateEl = document.getElementById('assetBridgeStartDate');
             const deltaEl = document.getElementById('assetBridgeDelta');
             const endEl = document.getElementById('assetBridgeEnd');
             const trackEl = document.getElementById('assetBridgeTrack');
             const legendEl = document.getElementById('assetBridgeLegend');
             const noteEl = document.getElementById('assetBridgeNote');
             const rec = loadAssetLedgerRecord();
-            const prev = rec && rec.prev;
+            const prev = assetLedgerPrevForCompare(rec);
             const currentNet = Number(t.net) || 0;
             if(!prev){
+                // 与顶卡口径一致：同一天的多次盘点不作为上期基线。
+                const sameDayHint = !!(rec && rec.prev && rec.current && rec.current.at
+                    && assetLedgerSameDay(rec.prev.at, rec.current.at));
                 card.classList.add('is-empty');
-                if(rangeEl) rangeEl.innerText = '首次盘点';
+                if(rangeEl) rangeEl.innerText = sameDayHint ? '同日不互比' : '首次盘点';
                 if(startEl) startEl.innerText = '待建立';
+                if(startDateEl) startDateEl.innerText = '';
                 if(deltaEl) deltaEl.innerText = '—';
                 if(endEl) endEl.innerText = assetMoneyText(currentNet);
-                if(noteEl) noteEl.innerText = '首次盘点只建立基线；下一次资产变动后，这里会拆出投资、流动、应收与负债各自的变化。固定资产不计入可用净资产。';
+                if(noteEl) noteEl.innerText = sameDayHint
+                    ? '当天内的多次盘点不互相比较；跨天保存后会与当天之前最后一次记录对齐，再拆出各项变化。固定资产不计入可用净资产。'
+                    : '首次盘点只建立基线；下一次资产变动后，这里会拆出投资、流动、应收与负债各自的变化。固定资产不计入可用净资产。';
                 return;
             }
             card.classList.remove('is-empty');
@@ -39037,6 +39084,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             const currentIso = (rec.current && rec.current.at) || bsData.updatedAt;
             if(rangeEl) rangeEl.innerText = '较 ' + assetCompareDateText(prev.at, currentIso) + ' 盘点';
             if(startEl) startEl.innerText = assetYuanText(prevNet);
+            if(startDateEl) startDateEl.innerText = assetCompareShortDate(prev.at, currentIso);
             if(deltaEl){
                 deltaEl.innerText = Math.abs(delta) < 0.005 ? '持平' : assetCompareAmount(delta);
                 deltaEl.style.color = delta > 0.005 ? '#15865B' : (delta < -0.005 ? '#B5452B' : '#6E5A48');
@@ -40024,6 +40072,14 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             if(!/^\d{4}-\d{2}$/.test(month || '')) return '—';
             return month.slice(0,4) + '.' + month.slice(5);
         }
+        // 年报桥期初/期末的具体日期：有快照日期用 YYYY.MM.DD，缺失时退回月份口径。
+        function aarBridgeDateText(dateStr, monthKey){
+            const d = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr || ''));
+            if(d) return d[1] + '.' + d[2] + '.' + d[3];
+            const m = /^(\d{4})-(\d{2})$/.exec(String(monthKey || ''));
+            if(m) return m[1] + '.' + m[2];
+            return '—';
+        }
         function aarValue(row, field){
             row = row || {};
             if(field === 'net') return (Number(row.invest)||0) + (Number(row.liquid)||0) + (Number(row.receivable)||0) - (Number(row.liability)||0);
@@ -40119,8 +40175,8 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 }
             }
             const closingRaw = data[closingKey] || {};
-            const opening = { invest:aarValue(openingRaw,'invest'), liquid:aarValue(openingRaw,'liquid'), fixed:aarValue(openingRaw,'fixed'), receivable:aarValue(openingRaw,'receivable'), liability:aarValue(openingRaw,'liability'), total:aarValue(openingRaw,'total'), net:aarReportNet(openingRaw) };
-            const closing = { invest:aarValue(closingRaw,'invest'), liquid:aarValue(closingRaw,'liquid'), fixed:aarValue(closingRaw,'fixed'), receivable:aarValue(closingRaw,'receivable'), liability:aarValue(closingRaw,'liability'), total:aarValue(closingRaw,'total'), net:aarReportNet(closingRaw) };
+            const opening = { invest:aarValue(openingRaw,'invest'), liquid:aarValue(openingRaw,'liquid'), fixed:aarValue(openingRaw,'fixed'), receivable:aarValue(openingRaw,'receivable'), liability:aarValue(openingRaw,'liability'), total:aarValue(openingRaw,'total'), net:aarReportNet(openingRaw), date:String(openingRaw.date || '') };
+            const closing = { invest:aarValue(closingRaw,'invest'), liquid:aarValue(closingRaw,'liquid'), fixed:aarValue(closingRaw,'fixed'), receivable:aarValue(closingRaw,'receivable'), liability:aarValue(closingRaw,'liability'), total:aarValue(closingRaw,'total'), net:aarReportNet(closingRaw), date:String(closingRaw.date || '') };
             const totalClose = closing.total;
             const rowOf = function(meta, mode){
                 const open = opening[meta.key];
@@ -41270,7 +41326,10 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                     + '<div><span class="aar-bridge-kicker">NET WORTH BRIDGE</span><div class="aar-bridge-title">净资产桥</div></div>'
                     + '<div class="aar-bridge-delta' + tone + '">' + deltaText + '</div>'
                 + '</div>'
-                + '<div class="aar-bridge-range"><span>期初 <b>' + aarShort(model.open) + '</b></span><i>→</i><span>期末 <b>' + aarShort(model.close) + '</b></span></div>'
+                + '<div class="aar-bridge-range">'
+                    + '<div class="aar-bridge-range-row"><span>期初 <b>' + aarShort(model.open) + '</b></span><i>→</i><span class="is-end">期末 <b>' + aarShort(model.close) + '</b></span></div>'
+                    + '<div class="aar-bridge-range-dates"><span>' + aarBridgeDateText(rep.opening && rep.opening.date, rep.openingKey) + '</span><span class="is-end">' + aarBridgeDateText(rep.closing && rep.closing.date, rep.closingKey) + '</span></div>'
+                + '</div>'
                 + '<div class="aar-bridge-svg">' + aarBridgeSvg(model) + '</div>'
                 + foot
                 + '<div class="aar-bridge-note">四项相加 = 期末 − 期初 · 固定资产不计入</div>'
@@ -41831,7 +41890,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             + '</section>';
             const bridge = '<section class="aar-bridge-card">'
                 + '<div class="aar-bridge-top"><div><span class="aar-bridge-kicker">NET WORTH BRIDGE</span><div class="aar-bridge-title">净资产桥</div></div><div class="aar-bridge-delta is-flat">—</div></div>'
-                + '<div class="aar-bridge-range"><span>期初 <b>—</b></span><i>→</i><span>期末 <b>—</b></span></div>'
+                + '<div class="aar-bridge-range"><div class="aar-bridge-range-row"><span>期初 <b>—</b></span><i>→</i><span class="is-end">期末 <b>—</b></span></div><div class="aar-bridge-range-dates"><span>—</span><span class="is-end">—</span></div></div>'
                 + '<div class="aar-bridge-svg"><div class="aar-bridge-empty"><b>尚无期初 / 期末</b><span>在资产页记下第一笔后，桥会从期初开始搭建。</span></div></div>'
                 + '<div class="aar-bridge-note">四项相加 = 期末 − 期初 · 固定资产不计入</div>'
             + '</section>';

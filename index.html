@@ -2270,7 +2270,7 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         /* Tab 切换微动效：淡入 + 14px 上滑 + 轻微缩放（320ms，只视觉过渡，不影响返回/吸顶逻辑） */
         .tab-fade-in{ animation: tabFadeIn .32s cubic-bezier(.22,1,.36,1) !important; }
         @keyframes tabFadeIn{ from{ opacity:0; transform:translateY(14px) scale(.992); } to{ opacity:1; transform:translateY(0) scale(1); } }
-        /* 卡片交错入场：页面出现时内部 .card-rise 卡片按序上浮淡入（switchTab 注入 60ms 步进 delay） */
+        /* 卡片交错入场：页面出现时内部 .card-rise 卡片按序上浮淡入（switchTab 注入 45ms 步进、最多 4 档封顶的 delay） */
         .page-enter .card-rise{ animation: cardRise .5s cubic-bezier(.22,1,.36,1) backwards; }
         @keyframes cardRise{ from{ opacity:0; transform:translateY(14px); } to{ opacity:1; transform:translateY(0); } }
         @media (prefers-reduced-motion: reduce){
@@ -37697,7 +37697,31 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
             }
             return s;
         }
+        // ---- 底部导航切页：二级页 / 浮层清单 ----
+        // 只有这些页面全部隐藏时，“再点一次当前 Tab”才属于无意义的重复点击；只要有一个开着，
+        // 点当前 Tab 仍然要走完整流程（等效左上角返回），不能在这里 return。
+        const TAB_SUBPAGES = ['pageStockDetail','pageSettings','pageStockScores','pageHealthCheck','pageTradeLog','pageStockEdit','pageTrade','pageAssetHigh','pageAnnualReport','pageNotifCenter','pageDivDetail','pageCostDetail','pageNavDetail','pageAssetCategory','pageYearSnapshot','pageCollection','pagePersona','pageIndustryMap','pageFundTransfer','pageFundTransferAdd','pageDivEntry','pageWatchManage','pageCashFlowAdd','pageBreakEven','pageMilestone','pageHoldCardDetail','pageTradeInsight','pageAssetAnnual'];
+        function tabSubpageVisible(){
+            for(let i = 0; i < TAB_SUBPAGES.length; i++){
+                const el = document.getElementById(TAB_SUBPAGES[i]);
+                // 保守判定：只要不是 hidden 就算“可能开着”，宁可多跑一次切页，也不要误吞用户的返回操作。
+                if(el && !el.classList.contains('hidden')) return true;
+            }
+            return false;
+        }
         function switchTab(tab){
+            // P0：已经停在该 Tab、主页面就在眼前、且没有二级页/浮层时，重复点击直接忽略。
+            // 以前这里会整套重跑：30 多个页面 class 切换 + 重启入场动画，刚淡入的内容又被清空重播，
+            // 用户看到的就是“点了没反应”，于是继续点，越点越卡。
+            const _mainNow = tab === 'watch' ? document.getElementById('pageWatchSel')
+                : (tab === 'asset' ? document.getElementById('pageBalanceSheet')
+                : document.getElementById('page' + tab.charAt(0).toUpperCase() + tab.slice(1)));
+            if(activeTab === tab && _mainNow && !_mainNow.classList.contains('hidden') && !tabSubpageVisible()){
+                // 保留“再点一次当前 Tab 回到顶部”的手感，但不再重跑渲染与入场动画。
+                if(window.scrollY > 4){ window.scrollTo(0, 0); }
+                if(_mainNow.scrollTop > 4){ _mainNow.scrollTop = 0; }
+                return;
+            }
             arHideAnnualAssetTip();
             const prevTab = activeTab;
             activeTab = tab;
@@ -37805,8 +37829,12 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
                 _pg.classList.remove('tab-fade-in');
                 // 卡片交错入场：页面内 .card-rise 按 DOM 顺序 60ms 步进上浮淡入
                 _pg.classList.remove('page-enter');
+                // 卡片交错入场：页面内 .card-rise 按 DOM 顺序上浮淡入。
+                // P0：交错延迟封顶 —— 前 5 张按 45ms 步进（最大 180ms），其余同批入场。
+                // 原来按 60ms 无限递增，统计页 14 张卡最后一张要等 840ms 才出现，整页像“没加载出来”。
                 const _risers = _pg.querySelectorAll('.card-rise');
-                for(let _ri = 0; _ri < _risers.length; _ri++){ _risers[_ri].style.animationDelay = (60 + _ri * 60) + 'ms'; }
+                const _riseStep = 45, _riseStaggerMax = 4;
+                for(let _ri = 0; _ri < _risers.length; _ri++){ _risers[_ri].style.animationDelay = (Math.min(_ri, _riseStaggerMax) * _riseStep) + 'ms'; }
                 void _pg.offsetWidth;
                 _pg.classList.add('page-enter');
                 _pg.classList.add('tab-fade-in');
@@ -75036,14 +75064,21 @@ url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A//www.w3.org/2000/svg'%20width%
         updateModeButtons();
 
         // 底部导航 Tab 切换
+        let __tabClickAt = 0, __tabClickTo = '';
         document.querySelectorAll('.bottomTab').forEach(function(btn){
             btn.addEventListener('click', function(){
+                const _tab = btn.getAttribute('data-tab');
+                const _now = Date.now();
+                // P0：同一目标 320ms 内的重复点击直接丢弃。切页本身有 200ms 级长任务，
+                // 用户在卡顿窗口里连点会叠加多轮渲染与动画重启，这是“要多点几次”的直接来源之一。
+                if(_tab === __tabClickTo && _now - __tabClickAt < 320) return;
+                __tabClickTo = _tab; __tabClickAt = _now;
                 // 详情浮层可见时，底部导航仍可操作；切页前先收起详情，避免浮层覆盖新页面
                 const detailEl = document.querySelector('#pageHoldCardDetail');
                 if(detailEl && !detailEl.classList.contains('hidden')) closeHoldCardDetail(true);
                 const annualEl = document.querySelector('#pageAssetAnnual');
                 if(annualEl && !annualEl.classList.contains('hidden')) closeAssetAnnualReport(true);
-                switchTab(btn.getAttribute('data-tab'));
+                switchTab(_tab);
             });
         });
 
